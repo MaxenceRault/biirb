@@ -58,6 +58,7 @@ import {
 } from "@/server/repositories/dev-ticket.repository";
 import type { CreateDevTicketInput, UpdateDevTicketInput } from "@/schemas/dev-ticket.schema";
 import { getBuyMeACoffeeConfig } from "@/server/config";
+import { findAiFilterBlocks } from "@/server/repositories/ai-filter.repository";
 import { findTripInternalId } from "@/server/repositories/trip.repository";
 import {
   assignTripPass,
@@ -125,13 +126,16 @@ function log(adminId: string, action: string, targetType: AdminActionTarget, tar
   });
 }
 
+const FILTER_HISTORY_DAYS = 30;
+
 export async function getDashboard() {
-  const [counts, openReports, aiPerDay, settings, recentUsers] = await Promise.all([
+  const [counts, openReports, aiPerDay, settings, recentUsers, filterBlocks] = await Promise.all([
     findDashboardCounts(),
     countOpenReports(),
     countAiCallsPerDay(AI_HISTORY_DAYS),
     findAppSettings(),
     findRecentUsers(RECENT_USERS),
+    findAiFilterBlocks(FILTER_HISTORY_DAYS),
   ]);
   return {
     counts: { ...counts, open_reports: openReports },
@@ -141,6 +145,8 @@ export async function getDashboard() {
       enabled: settings.ai_enabled,
       dailyCap: settings.ai_daily_cap,
       perUserLimit: aiDailyLimitPerUser(),
+      // Messages bloqués par les filtres sans IA, par motif : un motif qui bloque beaucoup est peut-être trop large.
+      filterBlocks,
     },
     recentUsers,
   };

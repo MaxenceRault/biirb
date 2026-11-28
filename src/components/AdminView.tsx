@@ -31,7 +31,15 @@ type Dashboard = {
     trips: number;
     open_reports: number;
   };
-  ai: { today: number; perDay: { day: string; total: number }[]; enabled: boolean; dailyCap: number; perUserLimit: number };
+  ai: {
+    today: number;
+    perDay: { day: string; total: number }[];
+    enabled: boolean;
+    dailyCap: number;
+    perUserLimit: number;
+    // Messages bloqués par les filtres sans IA, par motif (30 jours).
+    filterBlocks: { filter: string; count: number }[];
+  };
   recentUsers: { id: string; username: string; display_name: string; created_at: string }[];
 };
 
@@ -357,6 +365,30 @@ function DashboardTab({ call, onOpen }: { call: Call; onOpen: (tab: Tab) => void
               </li>
             ))}
           </ol>
+        </Card>
+
+        <Card className="flex flex-col gap-3 p-6 lg:order-last lg:col-span-2">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-headline-sm text-ink">{t("dashboard.filtersTitle")}</h2>
+            <p className="text-body-sm text-ink-soft">{t("dashboard.filtersHint")}</p>
+          </div>
+          {ai.filterBlocks.length === 0 ? (
+            <p className="text-body-sm text-ink-soft">{t("dashboard.filtersEmpty")}</p>
+          ) : (
+            <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+              {ai.filterBlocks.map(({ filter, count }) => {
+                const output = filter.startsWith("sortie-") && !["sortie-fuite", "sortie-langue"].includes(filter);
+                const key = output ? filter.slice("sortie-".length) : filter;
+                const label = t.has(`dashboard.filters.${key}`) ? t(`dashboard.filters.${key}`) : key;
+                return (
+                  <li key={filter} className="flex items-baseline justify-between gap-3 text-body-sm">
+                    <span className="min-w-0 text-ink">{output ? t("dashboard.filterOutput", { label }) : label}</span>
+                    <span className="shrink-0 font-display text-label-lg text-ink tabular-nums">{count}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
 
         <Card className="flex flex-col gap-3 p-6">
