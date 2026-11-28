@@ -20,6 +20,24 @@ export function tripMoment(trip: { start_date: string; end_date: string }, today
   return { kind: "during" as const, day: days.indexOf(today) + 1, total: days.length };
 }
 
+// « HH:MM » → minutes depuis minuit.
+export function minutesOf(time: string) {
+  return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+}
+
+// Heure de fin d'une activité (début + durée, au-delà de minuit : heure du lendemain) ; null si la durée est inconnue.
+export function endTime(start: string, durationMinutes: number | null | undefined) {
+  if (!durationMinutes) return null;
+  const end = (minutesOf(start) + durationMinutes) % (24 * 60);
+  return `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
+}
+
+// « 14:00 – 16:30 », ou l'heure de début seule si la durée est inconnue.
+export function timeLabel(start: string, durationMinutes: number | null | undefined) {
+  const end = endTime(start, durationMinutes);
+  return end ? `${start} – ${end}` : start;
+}
+
 export function tripDays(start: string, end: string) {
   const days: string[] = [];
   for (let date = parseDay(start); date <= parseDay(end); date.setDate(date.getDate() + 1)) {

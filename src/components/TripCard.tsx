@@ -11,7 +11,7 @@ export type TripSummary = {
   id: string;
   title: string;
   destination_country_code: string;
-  destination_city: string | null;
+  destination_name: string | null;
   start_date: string;
   end_date: string;
   archetype: Archetype;
@@ -36,7 +36,7 @@ export function TripCard({ trip }: { trip: TripSummary }) {
         <span className="flex items-center justify-between gap-2">
           <span className="font-display text-label-sm text-ink-soft uppercase">
             {flagEmoji(trip.destination_country_code)}{" "}
-            {trip.destination_city ?? countryName(trip.destination_country_code, "fr")}
+            {trip.destination_name ?? countryName(trip.destination_country_code, "fr")}
             {trip.destination_count > 1 && ` ${t("trip.moreStops", { count: trip.destination_count - 1 })}`}
           </span>
           {trip.role && trip.role !== "owner" && (

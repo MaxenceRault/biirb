@@ -19,20 +19,22 @@ type TripContextBarProps = {
   maxDestinations?: number;
   // Planificateur : nombre de voyageurs (champ « travelers »).
   maxTravelers?: number;
+  // Valeurs de départ (voyage importé d'un document) ; à changer, remonter le composant (key).
+  initial?: { destinations?: Place[]; startDate?: string | null; endDate?: string | null; travelers?: number | null };
 };
 
 const CONTEXT_INPUT_CLASS_NAME =
   "w-full min-w-0 bg-transparent text-body-md font-medium text-ink placeholder:text-ink-soft/50 focus:outline-none";
 
 // Partagée par l'éditeur de récit et le planificateur ; les champs partent avec le formulaire parent.
-export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, maxDestinations, maxTravelers }: TripContextBarProps) {
+export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, maxDestinations, maxTravelers, initial }: TripContextBarProps) {
   const t = useTranslations("TripContextBar");
 
   return (
     <Card className={`grid grid-cols-1 gap-2 p-2 ${maxTravelers ? "md:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)]" : "md:grid-cols-3"}`}>
       <ContextField icon="pin" label={t(maxDestinations ? "destinations" : "destination")} htmlFor={`${idPrefix}-destination`}>
         {maxDestinations ? (
-          <DestinationsField id={`${idPrefix}-destination`} max={maxDestinations} />
+          <DestinationsField id={`${idPrefix}-destination`} max={maxDestinations} initial={initial?.destinations} />
         ) : (
           <DestinationField id={`${idPrefix}-destination`} />
         )}
@@ -45,6 +47,8 @@ export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, max
           endName="endDate"
           maxDays={maxDays}
           disablePast={disablePast}
+          initialStart={initial?.startDate}
+          initialEnd={initial?.endDate}
         />
       </ContextField>
 
@@ -69,7 +73,7 @@ export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, max
 
       {maxTravelers && (
         <ContextField icon="group" label={t("travelers")} htmlFor={`${idPrefix}-travelers`}>
-          <select id={`${idPrefix}-travelers`} name="travelers" defaultValue="1" required className={`cursor-pointer ${CONTEXT_INPUT_CLASS_NAME}`}>
+          <select id={`${idPrefix}-travelers`} name="travelers" defaultValue={String(initial?.travelers ?? 1)} required className={`cursor-pointer ${CONTEXT_INPUT_CLASS_NAME}`}>
             {Array.from({ length: maxTravelers }, (_, index) => index + 1).map((count) => (
               <option key={count} value={count}>
                 {t("travelersCount", { count })}
@@ -82,11 +86,11 @@ export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, max
   );
 }
 
-// Seul un lieu choisi dans la liste est accepté (champs cachés pays / région / ville).
+// Seul un lieu choisi dans la liste est accepté (champ caché : son numéro GeoNames, revérifié par le serveur).
 function DestinationField({ id }: { id: string }) {
   const t = useTranslations("TripContextBar");
   const input = useRef<HTMLInputElement>(null);
-  const { query, places, error, changeQuery, reset } = usePlaceSearch();
+  const { query, places, error, noResult, changeQuery, reset } = usePlaceSearch();
   const [selected, setSelected] = useState<Place | null>(null);
 
   useEffect(() => {
@@ -94,7 +98,7 @@ function DestinationField({ id }: { id: string }) {
   }, [query, selected, t]);
 
   function handleSelect({ key }: Suggestion) {
-    const place = places.find((option) => option.key === key);
+    const place = places.find((option) => String(option.id) === key);
     if (!place) return;
     setSelected(place);
     reset(place.label);
@@ -110,30 +114,25 @@ function DestinationField({ id }: { id: string }) {
           changeQuery(value);
           setSelected(null);
         }}
-        suggestions={places.map(({ key, label }) => ({ key, label }))}
+        suggestions={places.map(({ id: key, label }) => ({ key: String(key), label }))}
         onSelect={handleSelect}
         placeholder={t("destinationPlaceholder")}
         required
         className={`truncate ${CONTEXT_INPUT_CLASS_NAME}`}
       />
-      {selected && (
-        <>
-          <input type="hidden" name="destinationCountry" value={selected.country} />
-          {selected.state && <input type="hidden" name="destinationState" value={selected.state} />}
-          {selected.city && <input type="hidden" name="destinationCity" value={selected.city} />}
-        </>
-      )}
+      {selected && <input type="hidden" name="destinationPlaceId" value={selected.id} />}
+      {noResult && !selected && <span className="text-label-sm text-ink-soft">{t("placeNotFound")}</span>}
       {error && <FormError>{t("placesError")}</FormError>}
     </>
   );
 }
 
 // Étapes choisies une à une dans la liste (Biirbou en fait le parcours le plus logique) ; requis tant qu'aucune n'est choisie.
-function DestinationsField({ id, max }: { id: string; max: number }) {
+function DestinationsField({ id, max, initial = [] }: { id: string; max: number; initial?: Place[] }) {
   const t = useTranslations("TripContextBar");
   const input = useRef<HTMLInputElement>(null);
-  const { query, places, error, changeQuery, reset } = usePlaceSearch();
-  const [selected, setSelected] = useState<Place[]>([]);
+  const { query, places, error, noResult, changeQuery, reset } = usePlaceSearch();
+  const [selected, setSelected] = useState<Place[]>(initial.slice(0, max));
   const full = selected.length >= max;
 
   useEffect(() => {
@@ -141,9 +140,9 @@ function DestinationsField({ id, max }: { id: string; max: number }) {
   }, [query, t]);
 
   function handleSelect({ key }: Suggestion) {
-    const place = places.find((option) => option.key === key);
+    const place = places.find((option) => String(option.id) === key);
     if (!place) return;
-    setSelected((current) => (current.some((option) => option.key === place.key) ? current : [...current, place].slice(0, max)));
+    setSelected((current) => (current.some((option) => option.id === place.id) ? current : [...current, place].slice(0, max)));
     reset("");
   }
 
@@ -152,23 +151,19 @@ function DestinationsField({ id, max }: { id: string; max: number }) {
       {selected.length > 0 && (
         <ul aria-label={t("destinations")} className="flex flex-wrap items-center gap-1 py-1">
           {selected.map((place) => (
-            <li key={place.key} className="flex items-center gap-1">
-              <span className="flex items-center gap-1 rounded-full bg-surface py-0.5 pr-1 pl-2.5 text-label-md text-ink">
-                {place.city ?? place.label}
+            <li key={place.id} className="flex items-center gap-1">
+              <span title={place.label} className="flex items-center gap-1 rounded-full bg-surface py-0.5 pr-1 pl-2.5 text-label-md text-ink">
+                {place.name}
                 <button
                   type="button"
-                  onClick={() => setSelected((current) => current.filter((option) => option.key !== place.key))}
+                  onClick={() => setSelected((current) => current.filter((option) => option.id !== place.id))}
                   aria-label={t("destinationRemove", { place: place.label })}
                   className="rounded-full p-0.5 text-ink-soft transition hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
                 >
                   <Icon name="close" className="size-3.5" />
                 </button>
               </span>
-              <input
-                type="hidden"
-                name="destination"
-                value={JSON.stringify({ country: place.country, state: place.state, city: place.city })}
-              />
+              <input type="hidden" name="destination" value={JSON.stringify({ placeId: place.id })} />
             </li>
           ))}
         </ul>
@@ -179,7 +174,7 @@ function DestinationsField({ id, max }: { id: string; max: number }) {
           id={id}
           value={query}
           onValueChange={changeQuery}
-          suggestions={places.filter((place) => !selected.some((option) => option.key === place.key)).map(({ key, label }) => ({ key, label }))}
+          suggestions={places.filter((place) => !selected.some((option) => option.id === place.id)).map(({ id: key, label }) => ({ key: String(key), label }))}
           onSelect={handleSelect}
           placeholder={t(selected.length > 0 ? "destinationAddPlaceholder" : "destinationPlaceholder")}
           required={selected.length === 0}
@@ -187,6 +182,7 @@ function DestinationsField({ id, max }: { id: string; max: number }) {
         />
       )}
       {full && <span className="text-label-sm text-ink-soft">{t("destinationsFull", { max })}</span>}
+      {noResult && <span className="text-label-sm text-ink-soft">{t("placeNotFoundTrip")}</span>}
       {error && <FormError>{t("placesError")}</FormError>}
     </>
   );

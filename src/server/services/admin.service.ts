@@ -64,15 +64,19 @@ import {
   findActiveTripPasses,
   findUnassignedTripPassEmailHash,
   findUnassignedTripPasses,
+  findWalletTripPasses,
   hasActiveTripPass,
   insertGiftTripPass,
+  insertWalletGiftPasses,
   revokeTripPass,
 } from "@/server/repositories/trip-pass.repository";
+import { findActiveUserIdByUsername } from "@/server/repositories/trip-share.repository";
 import { payerEmailHash } from "@/server/services/trip-pass.service";
 import type { CreateArchetypeInput, UpdateArchetypeInput } from "@/schemas/archetype.schema";
 import { ARCHETYPE_SLUG_PATTERN } from "@/schemas/archetype.schema";
 import type {
   AdminCreateBannedWordInput,
+  AdminGiftWalletPassesInput,
   AdminGrantTripPassInput,
   AdminSalesQuery,
   AdminUpdateSettingsInput,
@@ -92,7 +96,8 @@ export class AdminError extends Error {
       // Pass voyage.
       | "TRIP_NOT_FOUND"
       | "PASS_ALREADY_ACTIVE"
-      | "EMAIL_MISMATCH",
+      | "EMAIL_MISMATCH"
+      | "USER_NOT_FOUND",
   ) {
     super(code);
   }
@@ -467,10 +472,22 @@ export async function listUserTransactions(userId: string) {
 
 const TRIP_PASSES_LIMIT = 100;
 
-// Achats à rattacher (autre email, commande expirée) et pass actifs.
+// Achats à rattacher (sans compte Brb), pass actifs et pass possédés par des comptes pas encore activés.
 export async function listTripPasses() {
-  const [unassigned, active] = await Promise.all([findUnassignedTripPasses(), findActiveTripPasses(TRIP_PASSES_LIMIT)]);
-  return { unassigned, active };
+  const [unassigned, active, wallet] = await Promise.all([
+    findUnassignedTripPasses(),
+    findActiveTripPasses(TRIP_PASSES_LIMIT),
+    findWalletTripPasses(TRIP_PASSES_LIMIT),
+  ]);
+  return { unassigned, active, wallet };
+}
+
+// Pass offerts à un compte (bêta) : il les active lui-même sur ses voyages, avant expiresOn s'il est donné.
+export async function giftWalletPasses(adminId: string, { username, count, expiresOn }: AdminGiftWalletPassesInput) {
+  const userId = await findActiveUserIdByUsername(username);
+  if (!userId) throw new AdminError("USER_NOT_FOUND");
+  const ids = await insertWalletGiftPasses(userId, adminId, count, expiresOn ?? null);
+  await log(adminId, "trip_pass.gift_wallet", "user", userId, { passIds: ids, expiresOn: expiresOn ?? null });
 }
 
 // passId : rattache un achat payé, seulement si l'email déclaré par l'acheteur est bien celui du paiement

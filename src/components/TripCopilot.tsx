@@ -38,12 +38,14 @@ import { TripChangePreview } from "@/components/TripChangePreview";
 import {
   TRIP_DISRUPTIONS,
   TRIP_ENERGY_LEVELS,
+  TRIP_INSTRUCTIONS_MAX,
   TRIP_MEMORY_MAX,
   TRIP_MESSAGE_MAX,
   type TripDisruption,
   type TripEnergyLevel,
   type TripMessageContext,
 } from "@/schemas/trip.schema";
+import { timeLabel } from "@/lib/tripDates";
 
 type TripSuggestion = Omit<TripItem, "id" | "color" | "origin" | "version"> & {
   id: number;
@@ -720,7 +722,7 @@ function CopilotContext({ detail, mutate }: { detail: TripDetail; mutate: Mutate
   const today = localDay(new Date());
   const moment = tripMoment(trip, today);
   const todayCount = items.filter((item) => item.day === today).length;
-  const places = trip.destinations.length > 0 ? trip.destinations : [{ country_code: trip.destination_country_code, city: trip.destination_city }];
+  const places = trip.destinations.length > 0 ? trip.destinations.map((place) => place.name) : [trip.destination_name ?? countryName(trip.destination_country_code, "fr")];
   const money = (minor: number) =>
     format.number(minor / 10 ** currencyDecimals(spending.currency), {
       style: "currency",
@@ -738,7 +740,7 @@ function CopilotContext({ detail, mutate }: { detail: TripDetail; mutate: Mutate
       <ul className="mt-3 flex flex-col gap-2">
         <li>
           {t("copilot.context.trip", {
-            places: places.map((place) => place.city ?? countryName(place.country_code, "fr")).join(", "),
+            places: places.join(", "),
             dates: format.dateTimeRange(parseDay(trip.start_date), parseDay(trip.end_date), { day: "numeric", month: "short" }),
             travelers: trip.traveler_count,
           })}
@@ -756,15 +758,77 @@ function CopilotContext({ detail, mutate }: { detail: TripDetail; mutate: Mutate
             spent: money(spending.total_minor),
           })}
         </li>
-        {trip.instructions && <li>{t("copilot.context.wishes")}</li>}
         <li>{t("copilot.context.plan", { count: items.length })}</li>
         <li className="flex gap-1.5 text-ink">
           <Icon name="info" className="mt-0.5 size-4 shrink-0" />
           {t("copilot.context.limits")}
         </li>
       </ul>
+      <div className="mt-4">
+        <TripWishesEditor wishes={trip.instructions} canEdit={role !== "viewer"} mutate={mutate} />
+      </div>
       <CopilotMemory memory={trip.memory} canEdit={role !== "viewer"} mutate={mutate} />
     </details>
+  );
+}
+
+// Envies pour Biirbou (trip.instructions) : données à la création ou ajoutées après, modifiables par les éditeurs.
+// Contexte de chaque génération et de la discussion ; texte filtré par le serveur comme à la création.
+export function TripWishesEditor({ wishes, canEdit, mutate }: { wishes: string | null; canEdit: boolean; mutate: Mutate }) {
+  const t = useTranslations("Planner");
+  const [editing, setEditing] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function save(value: string) {
+    setPending(true);
+    if (await mutate("", "PATCH", { instructions: value })) setEditing(false);
+    setPending(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-surface-muted p-4 text-body-sm text-ink-soft">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-display text-label-lg text-ink">{t("trip.wishesTitle")}</p>
+        {canEdit && !editing && (
+          <button type="button" onClick={() => setEditing(true)} className="shrink-0 text-label-md font-medium text-accent hover:underline">
+            {wishes ? t("trip.wishesEdit") : t("trip.wishesAdd")}
+          </button>
+        )}
+      </div>
+      {editing ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save(String(new FormData(event.currentTarget).get("instructions") ?? ""));
+          }}
+          className="flex flex-col gap-2"
+        >
+          <label htmlFor="trip-wishes" className="sr-only">
+            {t("trip.wishesTitle")}
+          </label>
+          <Textarea
+            id="trip-wishes"
+            name="instructions"
+            defaultValue={wishes ?? ""}
+            maxLength={TRIP_INSTRUCTIONS_MAX}
+            rows={4}
+            placeholder={t("create.wishesPlaceholder")}
+            autoFocus
+          />
+          <p className="text-label-sm">{t("trip.wishesHint")}</p>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>
+              {t("item.cancel")}
+            </Button>
+            <Button type="submit" size="sm" disabled={pending}>
+              {t("item.save")}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <p className="whitespace-pre-line">{wishes ?? t("trip.wishesEmpty")}</p>
+      )}
+    </div>
   );
 }
 
@@ -867,7 +931,7 @@ function SuggestionCard({
         {t("chat.suggestionWhen", {
           number: days.indexOf(suggestion.day) + 1,
           date: format.dateTime(parseDay(suggestion.day), { day: "numeric", month: "short" }),
-          time: suggestion.start_time,
+          time: timeLabel(suggestion.start_time, suggestion.duration_minutes),
         })}
       </span>
       <span className={`font-display text-label-lg text-ink ${suggestion.action === "delete" ? "line-through" : ""}`}>

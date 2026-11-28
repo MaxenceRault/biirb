@@ -4,6 +4,8 @@ import type { TripItemColor, TripPdfTemplate } from "@/schemas/trip.schema";
 
 export type TripPdfItem = {
   time: string;
+  // Heure de fin estimée (début + durée) ; null : durée inconnue.
+  end: string | null;
   title: string;
   category: string;
   // Couleur de la case (choisie, ou celle de la catégorie).
@@ -16,7 +18,9 @@ export type TripPdfItem = {
 export type TripPdfContent = {
   title: string;
   subtitle: string;
-  header: { brand: string; documentTitle: string; exportedOn: string };
+  header: { documentTitle: string; exportedOn: string };
+  // « Le saviez-vous ? » : titre de l'anecdote du jour.
+  anecdoteTitle: string;
   note: { title: string; text: string } | null;
   budget: { title: string; rows: [string, string][]; total: [string, string] };
   days: {
@@ -29,11 +33,13 @@ export type TripPdfContent = {
       fullDate: string;
       empty: string | null;
       items: TripPdfItem[];
+      // Anecdote du jour écrite par Biirbou (null : aucune).
+      anecdote: string | null;
     }[];
   };
   tasks: { title: string; list: { label: string; detail: string | null; done: boolean }[] } | null;
   notesTitle: string;
-  footer: string;
+  // « Biirb · Page 2/5 » : seule mention de Biirb dans le document.
   pageLabel: (page: number, total: number) => string;
 };
 
@@ -69,10 +75,10 @@ const TIME_COLUMN = 48;
 export async function renderTripPdf(content: TripPdfContent, template: TripPdfTemplate): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(content.title);
-  pdf.setCreator(content.header.brand);
   const fonts = {
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
+    italic: await pdf.embedFont(StandardFonts.HelveticaOblique),
   };
 
   const writer =
@@ -81,7 +87,7 @@ export async function renderTripPdf(content: TripPdfContent, template: TripPdfTe
       : template === "booklet"
         ? renderBooklet(new PageWriter(pdf, fonts, A5_PORTRAIT), content)
         : renderClassic(new PageWriter(pdf, fonts, A4_PORTRAIT), content);
-  writer.footers(content.footer, content.pageLabel);
+  writer.footers(content.pageLabel);
   return pdf.save();
 }
 
@@ -100,6 +106,7 @@ function renderClassic(writer: PageWriter, content: TripPdfContent) {
     writer.text(day.heading, { size: 11.5, font: "bold", color: COLORS.accent, gapAfter: 4 });
     if (day.empty) writer.text(day.empty, { size: 9.5, color: COLORS.inkSoft, gapAfter: 8 });
     for (const item of day.items) writer.item(item);
+    if (day.anecdote) writer.anecdote(content.anecdoteTitle, day.anecdote);
     writer.space(8);
   }
   writeTasks(writer, content);
@@ -121,6 +128,7 @@ function renderBooklet(writer: PageWriter, content: TripPdfContent) {
     writer.text(day.fullDate, { size: 20, font: "bold", gapAfter: 14 });
     if (day.empty) writer.text(day.empty, { size: 9.5, color: COLORS.inkSoft, gapAfter: 8 });
     for (const item of day.items) writer.item(item, { colored: true });
+    if (day.anecdote) writer.anecdote(content.anecdoteTitle, day.anecdote);
     writer.notes(content.notesTitle);
   }
 
@@ -219,7 +227,7 @@ function writeTasks(writer: PageWriter, content: TripPdfContent) {
   }
 }
 
-type Fonts = { regular: PDFFont; bold: PDFFont };
+type Fonts = { regular: PDFFont; bold: PDFFont; italic: PDFFont };
 type TextOptions = { size: number; font?: keyof Fonts; color?: RGB; gapAfter?: number; indent?: number };
 
 class PageWriter {
@@ -236,7 +244,11 @@ class PageWriter {
     this.size = size;
     this.page = pdf.addPage([size.width, size.height]);
     this.y = size.height - size.margin;
-    this.charsets = { regular: new Set(fonts.regular.getCharacterSet()), bold: new Set(fonts.bold.getCharacterSet()) };
+    this.charsets = {
+      regular: new Set(fonts.regular.getCharacterSet()),
+      bold: new Set(fonts.bold.getCharacterSet()),
+      italic: new Set(fonts.italic.getCharacterSet()),
+    };
   }
 
   get left() {
@@ -247,23 +259,33 @@ class PageWriter {
     return this.size.width - this.size.margin * 2;
   }
 
-  header({ brand, documentTitle, exportedOn }: TripPdfContent["header"]) {
-    const top = this.y - 14;
-    this.drawAt(brand, this.left, top, { size: 18, font: "bold" });
-    const right = (text: string, y: number, options: TextOptions) => {
-      const width = this.fonts[options.font ?? "regular"].widthOfTextAtSize(this.clean(text, options.font), options.size);
-      this.drawAt(text, this.size.width - this.size.margin - width, y, options);
-    };
-    right(documentTitle.toUpperCase(), top + 4, { size: 9.5, font: "bold" });
-    right(exportedOn, top - 9, { size: 8.5, color: COLORS.inkSoft });
-    this.y = top - 18;
-    this.page.drawLine({
-      start: { x: this.left, y: this.y },
-      end: { x: this.left + this.contentWidth, y: this.y },
-      thickness: 1.5,
-      color: COLORS.accent,
-    });
-    this.y -= 26;
+  // En-tête sobre, sans marque : type de document à gauche, date d'export à droite.
+  header({ documentTitle, exportedOn }: TripPdfContent["header"]) {
+    const top = this.y - 8;
+    this.drawAt(documentTitle.toUpperCase(), this.left, top, { size: 8, font: "bold", color: COLORS.inkSoft });
+    const width = this.fonts.regular.widthOfTextAtSize(this.clean(exportedOn), 8);
+    this.drawAt(exportedOn, this.size.width - this.size.margin - width, top, { size: 8, color: COLORS.inkSoft });
+    this.y = top - 8;
+    this.hline(this.left, this.left + this.contentWidth, this.y);
+    this.y -= 22;
+  }
+
+  // « Le saviez-vous ? » : filet corail à gauche, titre puis texte en italique.
+  anecdote(title: string, text: string) {
+    const size = 9;
+    const lines = this.wrap(text, size, "italic", this.contentWidth - 12);
+    const height = 12 + lines.length * size * 1.4 + 6;
+    this.ensure(height + 6);
+    this.space(4);
+    this.page.drawLine({ start: { x: this.left + 1, y: this.y }, end: { x: this.left + 1, y: this.y - height }, thickness: 2, color: COLORS.accent });
+    this.drawAt(title, this.left + 10, this.y - 9, { size: 8, font: "bold", color: COLORS.accent });
+    let y = this.y - 12;
+    for (const line of lines) {
+      y -= size;
+      this.drawAt(line, this.left + 10, y, { size, font: "italic", color: COLORS.inkSoft });
+      y -= size * 0.4;
+    }
+    this.y -= height + 4;
   }
 
   sectionTitle(title: string) {
@@ -321,6 +343,7 @@ class PageWriter {
     this.y -= 10.5;
     if (colored) this.page.drawCircle({ x: this.left + 3, y: this.y + 3.5, size: 3, color: CELL[item.color].strong });
     this.drawAt(item.time, this.left + (colored ? 10 : 0), this.y, { size: 10.5, font: "bold" });
+    if (item.end) this.drawAt(item.end, this.left + (colored ? 10 : 0), this.y - 12, { size: 8.5, color: COLORS.inkSoft });
     this.lines(title, 10.5, "bold", COLORS.ink, true);
     this.lines(meta, 8.5, "regular", colored ? CELL[item.color].strong : COLORS.accent);
     this.lines(description, 9.5, "regular", COLORS.inkSoft);
@@ -372,16 +395,15 @@ class PageWriter {
     this.page.drawLine({ start: { x, y: fromY }, end: { x, y: toY }, thickness: 0.5, color: COLORS.line });
   }
 
-  footers(footer: string, pageLabel: TripPdfContent["pageLabel"]) {
+  // Seule mention de Biirb : en petit, à côté du numéro de page.
+  footers(pageLabel: TripPdfContent["pageLabel"]) {
     const pages = this.pdf.getPages();
     pages.forEach((page, index) => {
       this.page = page;
       const y = this.size.margin - 18;
-      this.hline(this.left, this.left + this.contentWidth, y + 12);
-      this.drawAt(footer, this.left, y, { size: 8, color: COLORS.inkSoft });
       const label = pageLabel(index + 1, pages.length);
-      const width = this.fonts.regular.widthOfTextAtSize(this.clean(label), 8);
-      this.drawAt(label, this.left + this.contentWidth - width, y, { size: 8, color: COLORS.inkSoft });
+      const width = this.fonts.regular.widthOfTextAtSize(this.clean(label), 7.5);
+      this.drawAt(label, this.left + this.contentWidth - width, y, { size: 7.5, color: COLORS.inkSoft });
     });
   }
 

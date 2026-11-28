@@ -34,10 +34,19 @@ import {
   BODY_UPLOAD_PREFIX,
   LONG_DESCRIPTION_MAX,
   type CreatePostInput,
-  type PlaceInput,
   type PostBody,
 } from "@/schemas/post.schema";
-import { describePlace, placeExists, searchPlaces, type PlaceNames } from "@/server/services/location.service";
+import {
+  countryPlace,
+  describePlace,
+  findPlace,
+  getPlace,
+  placeScope,
+  searchPlaces,
+  withPlaceName,
+  type Place,
+  type PlaceNames,
+} from "@/server/services/location.service";
 
 export const FEED_PAGE_SIZE = 10;
 
@@ -58,10 +67,9 @@ export async function createPost(
   authorId: string,
   input: CreatePostInput,
 ): Promise<{ id: number; slug: string; pendingReview: boolean }> {
-  const destination = { country: input.destinationCountry, state: input.destinationState, city: input.destinationCity };
-  const tags = uniquePlaces(input.tags);
-
-  if (![destination, ...tags].every(placeExists)) throw new PostError("INVALID_INPUT");
+  const destination = getPlace(input.destinationPlaceId);
+  const tags = [...new Set(input.tags)].map(getPlace);
+  if (!destination || tags.some((tag) => !tag)) throw new PostError("INVALID_INPUT");
 
   const image = await detectImage(input.photo);
   if (!image) throw new PostError("INVALID_INPUT");
@@ -108,8 +116,7 @@ export async function createPost(
       body: withPhotoUrls(input.body, bodyPhotoUrls),
       body_photo_urls: bodyPhotoUrls,
       destination_country_code: destination.country,
-      destination_state_code: destination.state ?? null,
-      destination_city: destination.city ?? null,
+      destination_place_id: destination.id,
       start_date: input.startDate,
       end_date: input.endDate,
       archetype_id: archetype.id,
@@ -126,9 +133,7 @@ export async function createPost(
 
     try {
       if (tags.length > 0) {
-        const tagIds = await upsertTags(
-          tags.map(({ country, state, city }) => ({ country_code: country, state_code: state ?? null, city: city ?? null })),
-        );
+        const tagIds = await upsertTags((tags as Place[]).map((tag) => ({ country_code: tag.country, place_id: tag.id })));
         await insertPostTags(postId, tagIds);
       }
       if (pendingReview) await insertSystemReport(postId, "Modération automatique indisponible : à vérifier avant publication.");
@@ -183,16 +188,6 @@ function withPhotoUrls(body: PostBody, urls: string[]): PostBody {
   };
 }
 
-function uniquePlaces(places: PlaceInput[]) {
-  const seen = new Set<string>();
-  return places.filter(({ country, state, city }) => {
-    const key = JSON.stringify([country, state ?? null, city ?? null]);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
 export async function getFeedPage({
   archetype,
   cursor,
@@ -213,15 +208,16 @@ export async function getFeedPage({
 }
 
 function toFeedPost(row: FeedPostRow): FeedPost {
-  const { destination_country_code: country, destination_state_code: state, destination_city: city } = row;
+  const place = row.destination_place_id !== null ? getPlace(row.destination_place_id) : null;
 
   return {
     id: row.id,
     title: row.title,
     slug: row.slug,
     shortDescription: row.short_description,
-    location: city ?? describePlace({ country, state }).state,
-    countryCode: country,
+    // Ville ou région ; null pour un pays entier (le drapeau et le pays sont déjà affichés).
+    location: place && place.kind !== "country" ? place.name : null,
+    countryCode: row.destination_country_code,
     archetype: row.archetype,
     photoUrl: row.photo_url,
     photoAlt: row.photo_alt,
@@ -278,7 +274,7 @@ export type PostDetail = {
   body: PostBody | null;
   // Affiché en texte brut, jamais en HTML.
   paragraphs: string[];
-  destination: PlaceNames & { countryCode: string; stateCode: string | null };
+  destination: PlaceNames & { countryCode: string; placeId: number | null };
   startDate: string;
   endDate: string;
   durationDays: number;
@@ -286,7 +282,7 @@ export type PostDetail = {
   createdAt: string;
   archetype: Archetype;
   author: { id: string; username: string; displayName: string; avatarUrl: string | null; avatarSeed: string | null; avatarBackgroundColor: string | null; role: UserRole };
-  tags: { label: string; countryCode: string; stateCode: string | null; city: string | null }[];
+  tags: { label: string; countryCode: string; placeId: number | null }[];
 };
 
 const WORDS_PER_MINUTE = 200;
@@ -297,11 +293,12 @@ export async function getPostDetail(slug: string): Promise<PostDetail | null> {
   if (!row) return null;
 
   const words = `${row.short_description} ${row.long_description}`.split(/\s+/).filter(Boolean).length;
-  const destination = describePlace({
-    country: row.destination_country_code,
-    state: row.destination_state_code,
-    city: row.destination_city,
-  });
+  const destination = (row.destination_place_id !== null ? describePlace(row.destination_place_id) : null) ?? {
+    name: countryLabel(row.destination_country_code),
+    region: null,
+    country: countryLabel(row.destination_country_code),
+    kind: "country" as const,
+  };
 
   return {
     id: row.id,
@@ -312,7 +309,7 @@ export async function getPostDetail(slug: string): Promise<PostDetail | null> {
     shortDescription: row.short_description,
     body: row.body,
     paragraphs: row.long_description.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean),
-    destination: { ...destination, countryCode: row.destination_country_code, stateCode: row.destination_state_code },
+    destination: { ...destination, countryCode: row.destination_country_code, placeId: row.destination_place_id },
     startDate: row.start_date,
     endDate: row.end_date,
     // Dates incluses : du 14 au 18 = 5 jours.
@@ -329,41 +326,46 @@ export async function getPostDetail(slug: string): Promise<PostDetail | null> {
       avatarBackgroundColor: row.author.avatar_background_color,
       role: row.author.role,
     },
-    tags: row.post_tag.map(({ tag }) => {
-      const names = describePlace({ country: tag.country_code, state: tag.state_code, city: tag.city });
-      return {
-        label: names.city ?? names.state ?? names.country,
-        countryCode: tag.country_code,
-        stateCode: tag.state_code,
-        city: tag.city,
-      };
-    }),
+    tags: row.post_tag.map(({ tag }) => ({
+      label: (tag.place_id !== null ? getPlace(tag.place_id)?.name : null) ?? countryLabel(tag.country_code),
+      countryCode: tag.country_code,
+      placeId: tag.place_id,
+    })),
   };
 }
 
 const PLACE_POSTS_LIMIT = 48;
 
-export type PlacePosts = { place: PlaceNames; posts: PostSummaryWithAuthor[] };
+export type PlacePosts = { place: PlaceNames & { id: number; countryCode: string }; posts: (PostSummaryWithAuthor & { destination_name: string | null })[] };
 
-export async function getPostsByPlace(place: PlaceFilter): Promise<PlacePosts | null> {
-  if (!placeExists(place)) return null;
+// Page d'un pays (/tags?country=FR) : le lieu GeoNames de ce pays.
+export function countryPlaceId(country: string): number | null {
+  return countryPlace(country)?.id ?? null;
+}
 
-  const ids = await findPostIdsByPlace(place);
+// Ancien lien de lieu (avant GeoNames) : la ville du même nom dans ce pays, sinon le pays.
+export function legacyPlaceId(country: string, city: string | null): number | null {
+  return (city ? findPlace(country, [city])?.id : null) ?? countryPlaceId(country);
+}
+
+// Page d'un lieu : récits dont la destination ou un tag est ce lieu (une région : aussi ses villes ; un pays : tout).
+export async function getPostsByPlace(placeId: number): Promise<PlacePosts | null> {
+  const place = getPlace(placeId);
+  const scope = placeScope(placeId);
+  if (!place || !scope) return null;
+
+  const ids = await findPostIdsByPlace(scope);
   return {
-    place: describePlace(place),
-    posts: await findPostSummariesByIds(ids, PLACE_POSTS_LIMIT),
+    place: { ...describePlace(placeId)!, id: place.id, countryCode: place.country },
+    posts: (await findPostSummariesByIds(ids, PLACE_POSTS_LIMIT)).map(withPlaceName),
   };
 }
 
 const SEARCH_LIMIT = 30;
 
-// Les lieux viennent de country-state-city : « Japon » trouve les posts du Japon même sans le mot.
+// Les lieux viennent de GeoNames : « Japon » trouve les posts du Japon même sans le mot, « Kyoto » ceux de Kyoto.
 export async function searchPosts(query: string): Promise<FeedPost[]> {
-  const places = searchPlaces(query).map(({ country, state, city }) => ({
-    country,
-    state: state ?? null,
-    city: city ?? null,
-  }));
+  const places: PlaceFilter[] = searchPlaces(query).flatMap((place) => placeScope(place.id) ?? []);
   const rows = await searchFeedPosts({ text: query, places, limit: SEARCH_LIMIT });
   return rows.map(toFeedPost);
 }
@@ -383,4 +385,8 @@ const TRENDING_DESTINATIONS = 5;
 export async function getTrendingDestinations(): Promise<TrendingDestination[]> {
   const rows = await findTrendingCountries(TRENDING_DESTINATIONS);
   return rows.map((row) => ({ countryCode: row.country_code, postCount: row.post_count }));
+}
+
+function countryLabel(code: string) {
+  return new Intl.DisplayNames(["fr"], { type: "region" }).of(code) ?? code;
 }

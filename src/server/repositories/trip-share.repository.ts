@@ -24,7 +24,7 @@ export type TripInvitationRow = {
 export type PendingInvitationRow = {
   id: number;
   role: TripMemberRole;
-  trip: { id: number; title: string; destination_country_code: string; destination_city: string | null; start_date: string; end_date: string };
+  trip: { id: number; title: string; destination_country_code: string; destination_place_id: number | null; start_date: string; end_date: string };
   invited_by: string | null;
   expires_at: string;
 };
@@ -138,7 +138,7 @@ export async function findPendingInvitations(userId: string): Promise<PendingInv
   const { rows } = await db.query<PendingInvitationRow>(
     `select i.id, i.role, i.expires_at,
        json_build_object('id', t.public_id, 'title', t.title, 'destination_country_code', t.destination_country_code,
-         'destination_city', t.destination_city, 'start_date', to_char(t.start_date, 'YYYY-MM-DD'),
+         'destination_place_id', t.destination_place_id, 'start_date', to_char(t.start_date, 'YYYY-MM-DD'),
          'end_date', to_char(t.end_date, 'YYYY-MM-DD')) as trip,
        inviter.display_name as invited_by
      from trip_invitation i

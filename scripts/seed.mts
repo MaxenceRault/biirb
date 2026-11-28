@@ -3,7 +3,7 @@
 // Les comptes de démo n'ont ni email ni mot de passe.
 
 import { AuthTypes, Connector, IpAddressTypes } from "@google-cloud/cloud-sql-connector";
-import { City, Country, State } from "country-state-city";
+import placesFile from "../src/server/places/places.json" with { type: "json" };
 import pg from "pg";
 
 const { CLOUD_SQL_INSTANCE, DB_USER, DB_NAME } = process.env;
@@ -50,7 +50,10 @@ const USERS = [
 
 const [elena, marcoSophie, ines, thomas, mai] = USERS.map((user) => user.id);
 
-type Place = { country: string; state?: string; city?: string };
+// Lieu GeoNames (src/server/places/places.json, même identifiant que l'app) et son pays.
+type Place = { country: string; placeId: number };
+// Tag « pays » ajouté à chaque récit (comme avant la migration vers GeoNames).
+const COUNTRY_PLACE_IDS: Record<string, number> = { JP: 1861060, GR: 390903, PE: 3932488, PT: 2264397, CA: 6251999, ID: 1643084, MA: 2542007 };
 
 type DemoPost = {
   author_id: string;
@@ -70,7 +73,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 2,
     days: 1,
     archetype: "slow_travel_photography",
-    destination: { country: "JP", state: "26", city: "Kyoto" },
+    destination: { country: "JP", placeId: 1857910 },
     title: "Kyoto au petit matin, avant la foule",
     long_description:
       "Réveil à 5h30 pour remonter les ruelles de Higashiyama jusqu'à la pagode Yasaka dans un silence total. La lumière dorée sur les toits en bois, c'est la sérénité absolue. Fin de balade avec un matcha chaud dans un salon de thé centenaire.",
@@ -82,7 +85,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 5,
     days: 4,
     archetype: "slow_travel_photography",
-    destination: { country: "GR", state: "L", city: "Oía" },
+    destination: { country: "GR", placeId: 6697808 },
     title: "Couchers de soleil sur les falaises d'Oia",
     long_description:
       "Quatre jours à Santorin entre maisons blanchies à la chaux et eaux turquoise. Notre conseil : dîner tôt à Oia puis redescendre vers Ammoudi pour éviter la foule du coucher de soleil. Budget complet et bonnes adresses ci-dessous.",
@@ -94,7 +97,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 9,
     days: 1,
     archetype: "culinary_heritage",
-    destination: { country: "JP", state: "13", city: "Tokyo" },
+    destination: { country: "JP", placeId: 1850147 },
     title: "Le meilleur ramen de ma vie (et il coûte 9 €)",
     long_description:
       "Bouillon tonkotsu mijoté 18 heures, œuf mariné parfait et crevettes grillées. Comptoir de huit places, pas de réservation : arrivez avant l'ouverture. J'ai listé mes cinq autres comptoirs préférés du quartier.",
@@ -106,7 +109,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 14,
     days: 4,
     archetype: "mountain_trek",
-    destination: { country: "PE", state: "CUS", city: "Cusco" },
+    destination: { country: "PE", placeId: 3941584 },
     title: "Machu Picchu par le chemin de l'Inca",
     long_description:
       "Quatre jours de marche, trois cols et une arrivée par la Porte du Soleil au lever du jour. L'itinéraire a été optimisé avec l'IA pour l'acclimatation à l'altitude : départ de Cusco, deux nuits à Ollantaytambo, puis le trek.",
@@ -118,7 +121,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 20,
     days: 2,
     archetype: "solo_architecture",
-    destination: { country: "PT", state: "11", city: "Lisbon" },
+    destination: { country: "PT", placeId: 2267057 },
     title: "Lisbonne en tram 28, de l'Alfama à Estrela",
     long_description:
       "Le tram 28 traverse les plus beaux quartiers de la ville. Montez au terminus de Martim Moniz pour avoir une place assise, puis descendez à chaque miradouro. Pastéis de nata obligatoires à chaque arrêt.",
@@ -130,7 +133,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 27,
     days: 3,
     archetype: "mountain_trek",
-    destination: { country: "CA", state: "AB", city: "Banff" },
+    destination: { country: "CA", placeId: 5892532 },
     title: "Moraine Lake, le lac le plus photogénique des Rocheuses",
     long_description:
       "Eau turquoise, dix sommets enneigés en arrière-plan. La route est fermée aux voitures : réservez la navette Parks Canada dès l'ouverture des ventes. Prévoyez trois jours à Banff pour combiner avec Lake Louise.",
@@ -142,7 +145,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 35,
     days: 1,
     archetype: "solo_architecture",
-    destination: { country: "ID", state: "BA", city: "Bedugul" },
+    destination: { country: "ID", placeId: 7087175 },
     title: "Le temple flottant d'Ulun Danu au lever du jour",
     long_description:
       "Posé sur le lac Bratan, dans les hauteurs fraîches de Bali. Arrivée à 6h pour la brume sur l'eau et le temple sans personne. Combinez avec les rizières de Jatiluwih, à quarante minutes.",
@@ -154,7 +157,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 44,
     days: 1,
     archetype: "culinary_heritage",
-    destination: { country: "JP", state: "13", city: "Tokyo" },
+    destination: { country: "JP", placeId: 1850147 },
     title: "Ruelles de nuit et izakayas cachés",
     long_description:
       "Les lanternes rouges indiquent les petits bars où l'on mange des brochettes yakitori debout au comptoir. Allez-y après 20h, quand les salariés sortent du bureau : c'est là que l'ambiance est la meilleure.",
@@ -166,7 +169,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 54,
     days: 7,
     archetype: "slow_travel_photography",
-    destination: { country: "GR", state: "L" },
+    destination: { country: "GR", placeId: 6697808 },
     title: "Escaliers blancs et criques secrètes des Cyclades",
     long_description:
       "Loin de l'agitation de Mykonos, on a passé une semaine à sauter d'île en île en ferry. Chaque matin une nouvelle crique, chaque soir des poissons grillés sur le port.",
@@ -178,7 +181,7 @@ const POSTS: DemoPost[] = [
     minutesAgo: 65,
     days: 5,
     archetype: "slow_travel_photography",
-    destination: { country: "MA", state: "08", city: "Zagora" },
+    destination: { country: "MA", placeId: 2526452 },
     title: "Cinq jours dans les oasis du Sud marocain",
     long_description:
       "Palmeraies, kasbahs en terre crue et nuits étoilées. L'IA a construit la boucle depuis Marrakech en évitant les trajets de plus de quatre heures par jour. On a dormi dans une kasbah restaurée au milieu de la palmeraie.",
@@ -187,12 +190,10 @@ const POSTS: DemoPost[] = [
   },
 ];
 
-// Même contrôle que post.service.
-function placeExists({ country, state, city }: Place) {
-  if (!Country.getCountryByCode(country)) return false;
-  if (!state) return !city;
-  if (!State.getStateByCodeAndCountry(state, country)) return false;
-  return !city || City.getCitiesOfState(country, state).some(({ name }) => name === city);
+// Même contrôle que post.service : le lieu existe dans la base de lieux de l'app.
+const knownPlaces = new Set((placesFile as unknown as { places: [number][] }).places.map(([id]) => id));
+function placeExists({ placeId }: Place) {
+  return knownPlaces.has(placeId);
 }
 
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
@@ -262,9 +263,9 @@ try {
 
     const { rows: inserted } = await client.query<{ id: number }>(
       `insert into post (author_id, title, photo_url, photo_alt, short_description, long_description,
-         destination_country_code, destination_state_code, destination_city, start_date, end_date,
+         destination_country_code, destination_place_id, start_date, end_date,
          archetype_id, created_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        returning id`,
       [
         post.author_id,
@@ -274,8 +275,7 @@ try {
         firstSentence(post.long_description),
         post.long_description,
         destination.country,
-        destination.state ?? null,
-        destination.city ?? null,
+        destination.placeId,
         isoDate(startDate),
         isoDate(endDate),
         archetypeId,
@@ -283,13 +283,13 @@ try {
       ],
     );
 
-    const places = destination.state ? [{ country: destination.country }, destination] : [destination];
+    const places: Place[] = [{ country: destination.country, placeId: COUNTRY_PLACE_IDS[destination.country] }, destination];
     const { rows: tags } = await client.query<{ id: number }>(
-      `insert into tag (country_code, state_code, city)
-       select * from unnest($1::char(2)[], $2::varchar[], $3::varchar[])
-       on conflict (country_code, state_code, city) do update set country_code = excluded.country_code
+      `insert into tag (country_code, place_id)
+       select * from unnest($1::char(2)[], $2::integer[])
+       on conflict (place_id) do update set place_id = excluded.place_id
        returning id`,
-      [places.map((p) => p.country), places.map((p) => p.state ?? null), places.map((p) => p.city ?? null)],
+      [places.map((p) => p.country), places.map((p) => p.placeId)],
     );
     await client.query("insert into post_tag (post_id, tag_id) select $1, unnest($2::int[])", [
       inserted[0].id,

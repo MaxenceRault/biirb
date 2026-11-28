@@ -12,32 +12,17 @@ export const BODY_PHOTO_MAX_BYTES = 1024 * 1024;
 // Tailles du texte proposées par l'éditeur (absente : taille normale).
 export const BODY_FONT_SIZES = ["14px", "20px", "24px"] as const;
 
-const countryCode = z.string().regex(/^[A-Z]{2}$/);
-const stateCode = z.string().regex(/^[A-Za-z0-9-]{1,10}$/);
-const cityName = z.string().trim().min(1).max(100);
+// Lieu GeoNames (src/server/places) : arrive en texte dans le formulaire multipart ; existence vérifiée par le service.
+const placeId = z.coerce.number().int().positive().max(2_147_483_647);
 
-// Une ville est toujours dans une région.
-export const placeSchema = z
-  .strictObject({
-    country: countryCode,
-    state: stateCode.optional(),
-    city: cityName.optional(),
-  })
-  .refine((place) => !place.city || place.state);
-
-// Un tag arrive en JSON : {"country":"JP","state":"26","city":"Kyoto"}.
-const tagSchema = z
-  .string()
-  .max(300)
-  .transform((value, context) => {
-    try {
-      return JSON.parse(value) as unknown;
-    } catch {
-      context.addIssue({ code: "custom", message: "INVALID_JSON" });
-      return z.NEVER;
-    }
-  })
-  .pipe(placeSchema);
+// Page d'un lieu : /tags?place=<numéro GeoNames> ou /tags?country=FR (tout le pays).
+export const placePageQuerySchema = z.union([z.strictObject({ place: placeId }), z.strictObject({ country: z.string().regex(/^[A-Z]{2}$/) })]);
+// Anciens liens (avant GeoNames) : /tags?country=FR&state=IDF&city=Montesson, redirigés vers le lieu.
+export const legacyPlaceQuerySchema = z.strictObject({
+  country: z.string().regex(/^[A-Z]{2}$/),
+  state: z.string().regex(/^[A-Za-z0-9-]{1,10}$/).optional(),
+  city: z.string().trim().min(1).max(100).optional(),
+});
 
 // Récit mis en page : sous-ensemble du JSON de l'éditeur (TipTap), tout autre nœud ou attribut est refusé.
 const markSchema = z.discriminatedUnion("type", [
@@ -102,18 +87,15 @@ export const createPostSchema = z
     shortDescription: z.string().trim().min(1).max(252),
     body: bodyFieldSchema,
     bodyPhotos: z.array(z.file().min(1).max(BODY_PHOTO_MAX_BYTES).mime([...PHOTO_TYPES])).max(BODY_PHOTO_MAX).default([]),
-    destinationCountry: countryCode,
-    destinationState: stateCode.optional(),
-    destinationCity: cityName.optional(),
+    destinationPlaceId: placeId,
     startDate: z.iso.date(),
     endDate: z.iso.date(),
     // Existence et état actif vérifiés par le service.
     archetype: archetypeSlugSchema,
-    tags: z.array(tagSchema).max(MAX_TAGS).default([]),
+    tags: z.array(placeId).max(MAX_TAGS).default([]),
   })
   // Dates AAAA-MM-JJ : l'ordre des chaînes est chronologique.
   .refine((post) => post.endDate >= post.startDate, { path: ["endDate"] })
-  .refine((post) => !post.destinationCity || post.destinationState, { path: ["destinationCity"] })
   // Chaque photo envoyée est placée exactement une fois dans le récit.
   .refine(
     (post) => {
@@ -125,7 +107,6 @@ export const createPostSchema = z
   );
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;
-export type PlaceInput = z.infer<typeof placeSchema>;
 
 export const FEED_MAX_LIMIT = 20;
 

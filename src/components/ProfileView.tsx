@@ -23,8 +23,7 @@ type Story = {
   photo_url: string;
   photo_alt: string;
   destination_country_code: string;
-  destination_state_code: string | null;
-  destination_city: string | null;
+  destination_name: string | null;
   start_date: string;
   created_at: string;
   is_hidden: boolean;

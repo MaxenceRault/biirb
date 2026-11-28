@@ -36,11 +36,14 @@ export const TRIP_INSTRUCTIONS_MAX = 1000;
 // Mémoire du voyage retenue par Biirbou : même limite que trip.memory.
 export const TRIP_MEMORY_MAX = 600;
 
-const countryCode = z.string().regex(/^[A-Z]{2}$/);
-const stateCode = z.string().regex(/^[A-Za-z0-9-]{1,10}$/);
-const cityName = z.string().trim().min(1).max(100);
+// Numéro GeoNames d'un lieu (src/server/places) : son existence est vérifiée par le serveur.
+export const placeIdSchema = z.number().int().positive().max(2_147_483_647);
 const isoDate = z.iso.date();
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+// Durée d'une activité en minutes : mêmes bornes que la contrainte SQL de trip_item.duration_minutes.
+export const TRIP_ITEM_MIN_DURATION = 5;
+export const TRIP_ITEM_MAX_DURATION = 1440;
+const duration = z.number().int().min(TRIP_ITEM_MIN_DURATION).max(TRIP_ITEM_MAX_DURATION);
 const euros = z.number().int().min(0).max(1_000_000);
 
 export const idParamSchema = z.coerce.number().int().positive().max(2_147_483_647);
@@ -54,10 +57,47 @@ export const ifMatchSchema = z
   .regex(/^"[1-9][0-9]{0,8}"$/)
   .transform((value) => Number(value.slice(1, -1)));
 
-// Étape du voyage : un lieu de country-state-city (ville → région obligatoire).
-const tripDestinationSchema = z
-  .strictObject({ country: countryCode, state: stateCode.optional(), city: cityName.optional() })
-  .refine((place) => !place.city || place.state, { path: ["city"] });
+// Étape du voyage : un lieu choisi dans la liste (ville, région, île ou pays).
+const tripDestinationSchema = z.strictObject({ placeId: placeIdSchema });
+
+// Réservations reprises d'un document importé (gardées à la création) : assez pour un long voyage, borné pour le prompt.
+export const TRIP_IMPORT_MAX_ITEMS = 60;
+
+// Curseurs « Affinez vos envies » (5 crans, -2 à +2 ; absent : peu importe). Valeurs fixes, jamais de texte.
+export const TRIP_PREFERENCE_KEYS = ["budget", "pace", "effort", "setting", "focus", "offbeat"] as const;
+export type TripPreferenceKey = (typeof TRIP_PREFERENCE_KEYS)[number];
+const preferenceLevel = z.number().int().min(-2).max(2);
+export const tripPreferencesSchema = z.strictObject({
+  budget: preferenceLevel.optional(),
+  pace: preferenceLevel.optional(),
+  effort: preferenceLevel.optional(),
+  setting: preferenceLevel.optional(),
+  focus: preferenceLevel.optional(),
+  offbeat: preferenceLevel.optional(),
+});
+export type TripPreferences = z.infer<typeof tripPreferencesSchema>;
+
+// PUT /api/v1/trips/[id]/days/[day]/lodging : logement de la nuit (titre obligatoire, adresse et lien facultatifs).
+// Lien en https uniquement (même contrainte qu'en base) : jamais javascript:, data: ni http:.
+export const tripLodgingSchema = z.strictObject({
+  title: z.string().trim().min(1).max(100),
+  address: z
+    .string()
+    .trim()
+    .max(300)
+    .transform((value) => value || null)
+    .nullable()
+    .optional(),
+  url: z
+    .union([z.literal(""), z.url({ protocol: /^https$/ }).max(500).regex(/^https:\/\/[^\s<>"]+$/)])
+    .transform((value) => value || null)
+    .nullable()
+    .optional(),
+});
+export type TripLodgingInput = z.infer<typeof tripLodgingSchema>;
+
+// Pass voyage offerts en une fois à un compte (administration).
+export const TRIP_PASS_GIFT_MAX = 10;
 
 export const createTripSchema = z
   .strictObject({
@@ -68,6 +108,30 @@ export const createTripSchema = z
     archetype: archetypeSlugSchema,
     // Pour le budget, l'hébergement et le rythme proposés par l'IA (même limite que le partage du voyage).
     travelers: z.number().int().min(1).max(TRIP_MAX_TRAVELERS),
+    preferences: tripPreferencesSchema.optional(),
+    // Réservations reprises d'un document importé, vérifiées par le voyageur : gardées (cadenas), Biirbou construit autour.
+    bookedItems: z
+      .array(
+        z.strictObject({
+          day: isoDate,
+          startTime: time,
+          durationMinutes: duration.nullable().optional(),
+          title: z.string().trim().min(1).max(120),
+          category: z.enum(TRIP_ITEM_CATEGORIES),
+        }),
+      )
+      .max(TRIP_IMPORT_MAX_ITEMS)
+      .optional(),
+    // Logements repris du document (une ligne par nuit) : enregistrés dans le bloc Logement de chaque journée.
+    importedLodgings: z
+      .array(tripLodgingSchema.extend({ day: isoDate }))
+      .max(TRIP_MAX_DAYS)
+      .optional(),
+    // Ville où dort le voyageur chaque soir (lieu GeoNames, revérifié par le serveur) : ville du jour du voyage.
+    importedDayPlaces: z
+      .array(z.strictObject({ day: isoDate, placeId: z.number().int().positive() }))
+      .max(TRIP_MAX_DAYS)
+      .optional(),
     // Envies du voyageur pour Biirbou : donnée non fiable (filtrée et cadrée dans trip.service).
     instructions: z
       .string()
@@ -77,7 +141,10 @@ export const createTripSchema = z
       .optional(),
   })
   // Dates AAAA-MM-JJ : l'ordre des chaînes est chronologique.
-  .refine((trip) => trip.endDate >= trip.startDate, { path: ["endDate"] });
+  .refine((trip) => trip.endDate >= trip.startDate, { path: ["endDate"] })
+  .refine((trip) => (trip.bookedItems ?? []).every((item) => item.day >= trip.startDate && item.day <= trip.endDate), { path: ["bookedItems"] })
+  .refine((trip) => (trip.importedLodgings ?? []).every((item) => item.day >= trip.startDate && item.day <= trip.endDate), { path: ["importedLodgings"] })
+  .refine((trip) => (trip.importedDayPlaces ?? []).every((item) => item.day >= trip.startDate && item.day <= trip.endDate), { path: ["importedDayPlaces"] });
 
 export const updateTripSchema = z
   .strictObject({
@@ -87,6 +154,13 @@ export const updateTripSchema = z
       .string()
       .trim()
       .max(TRIP_MEMORY_MAX)
+      .transform((value) => value || null)
+      .nullable(),
+    // Envies pour Biirbou, ajoutées ou corrigées après la création : contexte de la discussion et des re-générations.
+    instructions: z
+      .string()
+      .trim()
+      .max(TRIP_INSTRUCTIONS_MAX)
       .transform((value) => value || null)
       .nullable(),
     budgetTarget: euros.nullable(),
@@ -136,6 +210,8 @@ export const answerTripSuggestionSchema = z.strictObject({
 const tripItemFields = {
   day: isoDate,
   startTime: time,
+  // null : durée inconnue.
+  durationMinutes: duration.nullable().optional(),
   title: z.string().trim().min(1).max(120),
   description: z
     .string()
@@ -153,6 +229,7 @@ export const updateTripItemSchema = z
   .strictObject({ ...tripItemFields, color: z.enum(TRIP_ITEM_COLORS).nullable(), pinned: z.boolean() })
   .partial()
   .refine((changes) => Object.keys(changes).length > 0);
+
 
 // GET /api/v1/trips/current?day= : jour de l'appareil (en voyage, le jour local du voyageur).
 export const currentTripQuerySchema = z.strictObject({ day: isoDate });
@@ -182,3 +259,14 @@ export type TripItemCategory = (typeof TRIP_ITEM_CATEGORIES)[number];
 export type TripItemColor = (typeof TRIP_ITEM_COLORS)[number];
 export type TripSuggestionAction = (typeof TRIP_SUGGESTION_ACTIONS)[number];
 export type TripPdfTemplate = (typeof TRIP_PDF_TEMPLATES)[number];
+
+// PUT /api/v1/trips/[id]/journal : écarts d'un membre au programme (finalize : fige son carnet).
+export const TRIP_JOURNAL_MAX_ADDED = 60;
+export const tripJournalSchema = z.strictObject({
+  skipped: z.array(z.number().int().positive()).max(1000),
+  added: z
+    .array(z.strictObject({ day: isoDate, time, title: z.string().trim().min(1).max(120), category: z.enum(TRIP_ITEM_CATEGORIES) }))
+    .max(TRIP_JOURNAL_MAX_ADDED),
+  finalize: z.boolean(),
+});
+export type TripJournalInput = z.infer<typeof tripJournalSchema>;

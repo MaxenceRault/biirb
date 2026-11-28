@@ -20,12 +20,15 @@ import {
   tripPassCheckoutSchema,
   updateTripItemSchema,
   updateTripSchema,
+  tripJournalSchema,
+  tripLodgingSchema,
   updateTripTaskSchema,
 } from "@/schemas/trip.schema";
 import { createPostSchema, FEED_MAX_LIMIT, reportPostSchema, updatePostSchema } from "@/schemas/post.schema";
 import {
   adminCloseReportsSchema,
   adminCreateBannedWordSchema,
+  adminGiftWalletPassesSchema,
   adminGrantTripPassSchema,
   adminUpdatePostSchema,
   adminUpdateSettingsSchema,
@@ -222,10 +225,24 @@ const tripDetail = {
     role: { type: "string", enum: ["owner", "editor", "viewer"] },
     pass: {
       type: "object",
-      description: "Pass voyage : actif, en vente, prix",
-      properties: { active: { type: "boolean" }, available: { type: "boolean" }, priceEur: { type: "number", nullable: true } },
+      description: "Pass voyage : actif, en vente, prix ; wallet : pass du lecteur pas encore activés (nombre, date limite la plus proche)",
+      properties: {
+        active: { type: "boolean" },
+        available: { type: "boolean" },
+        priceEur: { type: "number", nullable: true },
+        wallet: {
+          type: "object",
+          properties: { count: { type: "integer" }, nextExpiry: { type: "string", format: "date-time", nullable: true } },
+        },
+      },
     },
     chatLimit: { type: "integer", description: "Messages possibles dans la discussion IA (50, 200 avec le pass)" },
+    lock: {
+      type: "object",
+      description: "today : jour du voyage sur place (serveur) ; frozen : terminé depuis la veille, programme figé (409 TRIP_FROZEN sur toute modification)",
+      properties: { today: { type: "string", format: "date" }, frozen: { type: "boolean" } },
+    },
+    journal: { type: "object", nullable: true, description: "Carnet du lecteur : skipped, added, finalized_at, reopen_until" },
     undo: {
       type: "object",
       nullable: true,
@@ -452,7 +469,7 @@ export function buildOpenApiDocument() {
       { name: "Utilisateurs", description: "Profil de l'utilisateur connecté" },
       { name: "Voyages", description: "Planificateur : voyages générés par l'IA (Gemini) à partir des posts, puis modifiables" },
       { name: "Posts", description: "Feed public, création, masquage et suppression de récits" },
-      { name: "Lieux", description: "Recherche de villes et pays (country-state-city)" },
+      { name: "Lieux", description: "Recherche de lieux (GeoNames, CC BY 4.0) : pays, régions, îles, villes de 5 000 habitants ou plus" },
       { name: "Réactions", description: "Likes et voyages enregistrés" },
       { name: "Mécène", description: "Rôle mécène obtenu par un don sur Buy Me a Coffee" },
       { name: "Support", description: "Tickets de support : création et suivi par l'utilisateur" },
@@ -628,9 +645,9 @@ export function buildOpenApiDocument() {
           tags: ["Posts"],
           summary: "Publier un récit",
           description:
-            "L'auteur est toujours celui du token. Destination et tags vérifiés dans country-state-city, " +
-            "type réel de la photo vérifié (JPEG, PNG, WebP, 5 Mo max). Chaque tag est un JSON : " +
-            '`{"country":"JP","state":"26","city":"Kyoto"}`. `body` : récit mis en page, document JSON de l\'éditeur ' +
+            "L'auteur est toujours celui du token. Destination (`destinationPlaceId`) et tags : numéros GeoNames de lieux " +
+            "existants (vérifiés par le serveur), type réel de la photo vérifié (JPEG, PNG, WebP, 5 Mo max). Un champ " +
+            "`tags` par lieu (numéro GeoNames). `body` : récit mis en page, document JSON de l'éditeur " +
             "(paragraph, bulletList, image ; marques bold, italic, underline, textStyle.fontSize 14px / 20px / 24px), " +
             "tout autre nœud ou attribut est refusé. Une image a pour src `upload:N` : N-ième fichier `bodyPhotos` " +
             "(5 max, 1 Mo chacun), chacun placé une seule fois. Texte vérifié par la liste de mots bannis, photos par l'IA.",
@@ -705,6 +722,36 @@ export function buildOpenApiDocument() {
           },
         }),
       },
+      "/trips/{id}/journal": {
+        put: tripRoute("Enregistrer ou finaliser mon carnet de voyage (après le voyage)", {
+          body: tripJournalSchema,
+          description:
+            "Écarts du membre connecté (lecteur compris) au programme commun, figé dès le lendemain de la fin du voyage : " +
+            "skipped = activités pas faites (de ce voyage seulement), added = ajouts hors programme (dans les dates, textes filtrés). " +
+            "finalize : fige le carnet (rouvrable 3 jours). Renvoie le voyage, avec journal.",
+          ok: {
+            200: json("Voyage à jour", tripDetail),
+            409: error("Voyage pas terminé, ou carnet finalisé", ["TRIP_NOT_OVER", "JOURNAL_LOCKED"]),
+          },
+        }),
+      },
+      "/trips/{id}/journal/reopen": {
+        post: tripRoute("Rouvrir mon carnet finalisé (3 jours au plus après)", {
+          ok: { 200: json("Voyage à jour", tripDetail), 409: error("Pas de carnet finalisé, ou délai passé", ["JOURNAL_LOCKED"]) },
+        }),
+      },
+      "/trips/{id}/pass/activate": {
+        post: tripRoute("Activer un de mes pass sur ce voyage (éditeur)", {
+          description:
+            "Rattache au voyage le pass du compte (offert ou acheté sans voyage) le plus proche de sa date limite d'activation ; " +
+            "tous les membres en profitent. Pass périmé (expires_at passé) : inutilisable.",
+          ok: {
+            204: { description: "Pass activé" },
+            403: error("Lecteur du voyage", ["FORBIDDEN"]),
+            409: error("Voyage déjà avec un pass, ou aucun pass à activer", ["PASS_ALREADY_ACTIVE", "NO_WALLET_PASS"]),
+          },
+        }),
+      },
       "/trips/{id}/days/{day}/regenerate": {
         post: {
           ...tripRoute("Re-générer un seul jour avec l'IA (pass voyage)", {
@@ -753,6 +800,22 @@ export function buildOpenApiDocument() {
           parameters: [tripIdParam, { name: "day", in: "path", required: true, schema: { type: "string", format: "date" } }],
         },
       },
+      "/trips/{id}/days/{day}/lodging": {
+        put: {
+          ...tripRoute("Enregistrer le logement d'une nuit", {
+            body: tripLodgingSchema,
+            description: "Titre (ville ou nom), adresse et lien de la réservation facultatifs ; lien en https uniquement. Éditeur ou propriétaire.",
+            ok: { 200: json("Voyage à jour", tripDetail), 403: error("Lecteur : action interdite", ["FORBIDDEN"]) },
+          }),
+          parameters: [tripIdParam, { name: "day", in: "path", required: true, schema: { type: "string", format: "date" } }],
+        },
+        delete: {
+          ...tripRoute("Retirer le logement d'une nuit", {
+            ok: { 200: json("Voyage à jour", tripDetail), 403: error("Lecteur : action interdite", ["FORBIDDEN"]) },
+          }),
+          parameters: [tripIdParam, { name: "day", in: "path", required: true, schema: { type: "string", format: "date" } }],
+        },
+      },
       "/trips/{id}/weather": {
         get: {
           ...tripRoute("Prévisions météo des prochains jours du voyage", {
@@ -784,6 +847,49 @@ export function buildOpenApiDocument() {
               429: tooManyRequests,
             },
           }),
+        },
+      },
+      "/trips/import": {
+        post: {
+          tags: ["Voyages"],
+          summary: "Lire un document de voyage (brouillon à vérifier, rien n'est enregistré)",
+          description:
+            "multipart, champ « file » : PDF (20 pages au plus), Excel .xlsx ou CSV, 5 Mo au plus. Type lu dans les octets ; .xlsx " +
+            "décompressé en comptant les octets (20 Mo au plus, 3 feuilles, 400 lignes). Fichier gardé en mémoire le temps de la " +
+            "requête seulement. Contenu traité comme une donnée non fiable : injection repérée dans un tableur ou un CSV → 400 " +
+            "IMPORT_REJECTED sans appeler l'IA ; réponse de Gemini revalidée (pays et villes existants, dates futures, titres " +
+            "nettoyés). Consomme un appel Biirbou (quota du jour, limite horaire).",
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: { "multipart/form-data": { schema: { type: "object", required: ["file"], properties: { file: { type: "string", format: "binary" } } } } },
+          },
+          responses: {
+            200: json("Brouillon", {
+              type: "object",
+              properties: {
+                draft: {
+                  type: "object",
+                  properties: {
+                    destinations: { type: "array", items: { type: "object" } },
+                    startDate: { type: "string", format: "date", nullable: true },
+                    endDate: { type: "string", format: "date", nullable: true },
+                    travelers: { type: "integer", nullable: true },
+                    items: { type: "array", items: { type: "object" }, description: "Trajets, repas et activités prévus (jamais un logement)" },
+                    lodgings: { type: "array", items: { type: "object" }, description: "Logements, une ligne par nuit (day, title, address, url https)" },
+                    dayPlaces: { type: "array", items: { type: "object" }, description: "Ville où dort le voyageur chaque soir (day, placeId GeoNames, name)" },
+                  },
+                },
+              },
+            }),
+            400: error("Fichier illisible ou injection repérée", ["INVALID_INPUT", "UNREADABLE_FILE", "IMPORT_REJECTED"]),
+            401: unauthorized,
+            411: error("Content-Length absent", ["LENGTH_REQUIRED"]),
+            413: error("Trop volumineux (taille, pages ou décompression)", ["FILE_TOO_LARGE"]),
+            415: error("Type de fichier non accepté", ["UNSUPPORTED_FILE"]),
+            429: tooManyRequests,
+            503: error("Biirbou indisponible", ["AI_UNAVAILABLE", "AI_DISABLED"]),
+          },
         },
       },
       "/trips/current": {
@@ -1034,7 +1140,7 @@ export function buildOpenApiDocument() {
       "/locations": {
         get: {
           tags: ["Lieux"],
-          summary: "Rechercher une ville ou un pays (8 suggestions max)",
+          summary: "Rechercher un lieu (8 suggestions max) : nom français, local ou anglais, début du nom ou d'un mot",
           parameters: [
             { name: "q", in: "query", required: true, schema: { type: "string", minLength: 2, maxLength: 60 } },
           ],
@@ -1047,11 +1153,11 @@ export function buildOpenApiDocument() {
                   items: {
                     type: "object",
                     properties: {
-                      key: { type: "string" },
-                      label: { type: "string", example: "Kyoto, Kyōto Prefecture, Japon" },
-                      country: { type: "string" },
-                      state: { type: "string" },
-                      city: { type: "string" },
+                      id: { type: "integer", description: "Numéro GeoNames (à enregistrer)", example: 256637 },
+                      kind: { type: "string", enum: ["country", "admin1", "region", "island", "city"] },
+                      country: { type: "string", example: "GR" },
+                      name: { type: "string", example: "Nauplie" },
+                      label: { type: "string", example: "Nauplie, Péloponnèse, Grèce" },
                     },
                   },
                 },
@@ -1546,8 +1652,10 @@ export function buildOpenApiDocument() {
         delete: adminRoute("Supprimer un ticket de développement", { params: [numericIdParam("id")], ok: noContent, description: "Inscrit au journal." }),
       },
       "/admin/trip-passes": {
-        get: adminRoute("Pass voyage : achats à rattacher et pass actifs", {
-          description: "Achat à rattacher : payé avec un email sans compte ou sans commande en cours. Email jamais renvoyé, seulement un aperçu masqué.",
+        get: adminRoute("Pass voyage : achats à rattacher, pass actifs et pass des comptes", {
+          description:
+            "Achat à rattacher : payé avec un email sans compte Brb (avec un compte, il va dans ses pass). wallet : pass possédés par un " +
+            "compte, pas encore activés (expires_at : date limite). Email jamais renvoyé, seulement un aperçu masqué.",
         }),
         post: adminRoute("Rattacher un achat à un voyage, ou offrir un pass", {
           body: adminGrantTripPassSchema,
@@ -1556,6 +1664,15 @@ export function buildOpenApiDocument() {
             "passId : rattache l'achat si payerEmail (déclaré par l'acheteur) correspond à l'empreinte de l'email du paiement, sinon 409 EMAIL_MISMATCH. " +
             "Sans passId : pass offert. 404 TRIP_NOT_FOUND, 409 PASS_ALREADY_ACTIVE. Inscrit au journal.",
           conflict: true,
+        }),
+      },
+      "/admin/trip-passes/wallet": {
+        post: adminRoute("Offrir des pass à un compte", {
+          body: adminGiftWalletPassesSchema,
+          ok: noContent,
+          description:
+            "Pass rangés dans « mes pass » du compte (non banni), qu'il active lui-même sur un voyage dont il est éditeur. " +
+            "expiresOn : dernier jour d'activation (heure de Paris), sinon aucune limite. 404 USER_NOT_FOUND. Inscrit au journal.",
         }),
       },
       "/admin/sales": {

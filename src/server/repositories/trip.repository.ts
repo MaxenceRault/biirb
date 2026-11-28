@@ -1,7 +1,14 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { getDb } from "@/server/infra/db";
-import { TRIP_UNDO_HOURS, type TripItemCategory, type TripItemColor, type TripPlanChangeKind, type TripSuggestionAction } from "@/schemas/trip.schema";
+import {
+  TRIP_UNDO_HOURS,
+  type TripItemCategory,
+  type TripItemColor,
+  type TripPlanChangeKind,
+  type TripPreferences,
+  type TripSuggestionAction,
+} from "@/schemas/trip.schema";
 import type { TripAccessRole } from "@/schemas/trip-share.schema";
 
 export type TripSummary = {
@@ -9,8 +16,8 @@ export type TripSummary = {
   id: string;
   title: string;
   destination_country_code: string;
-  destination_state_code: string | null;
-  destination_city: string | null;
+  // Lieu GeoNames de la première étape (src/server/places) ; null : voyage créé avant la migration, pays seul.
+  destination_place_id: number | null;
   start_date: string;
   end_date: string;
   archetype: { slug: string; label: string };
@@ -23,7 +30,8 @@ export type TripSummary = {
   owner_name: string;
 };
 
-export type TripDestinationRow = { country_code: string; state_code: string | null; city: string | null };
+// Étape : lieu GeoNames (ville, région, île ou pays) ; place_id null : ancienne étape non convertie, le pays fait foi.
+export type TripDestinationRow = { country_code: string; place_id: number | null };
 
 export type TripRow = Omit<TripSummary, "item_count" | "role" | "owner_name"> & {
   user_id: string;
@@ -40,10 +48,14 @@ export type TripRow = Omit<TripSummary, "item_count" | "role" | "owner_name"> & 
   destinations: TripDestinationRow[];
   instructions: string | null;
   traveler_count: number;
+  // Curseurs « Affinez vos envies » (-2 à +2 ; clé absente : peu importe).
+  preferences: TripPreferences;
   // Mémoire du voyage (contraintes retenues par Biirbou), null : rien retenu.
   memory: string | null;
   // Villes où séjourne le voyageur (carte) : vide pour un voyage généré avant la carte.
   stops: TripStopRow[];
+  // Ville (lieu GeoNames) de chaque jour : vide pour un voyage généré avant (la carte devine alors dans le texte).
+  days: TripDayRow[];
   // Verrouillage optimiste du titre et du budget (If-Match).
   version: number;
 };
@@ -54,6 +66,8 @@ export type TripItemRow = {
   id: number;
   day: string;
   start_time: string;
+  // Durée estimée sur place, en minutes (null : inconnue, activité créée avant).
+  duration_minutes: number | null;
   title: string;
   description: string | null;
   category: TripItemCategory;
@@ -84,12 +98,14 @@ export type NewTrip = {
   archetype_id: number;
   instructions: string | null;
   traveler_count: number;
+  preferences: TripPreferences;
 };
 
 export type TripPlan = {
   items: {
     day: string;
     start_time: string;
+    duration_minutes: number | null;
     title: string;
     description: string | null;
     category: TripItemCategory;
@@ -101,11 +117,16 @@ export type TripPlan = {
   source_post_count: number;
   season_note: string | null;
   stops: TripStopRow[];
+  // Ville (lieu GeoNames) de chaque jour, tirée des séjours : base de la carte et de la « ville du jour ».
+  days: TripDayRow[];
 };
+
+export type TripDayRow = { day: string; place_id: number };
 
 export type TripChanges = Partial<{
   title: string;
   memory: string | null;
+  instructions: string | null;
   budget_target: number | null;
   budget_lodging: number;
   budget_transit: number;
@@ -116,6 +137,7 @@ export type TripChanges = Partial<{
 export type TripItemFields = {
   day: string;
   start_time: string;
+  duration_minutes: number | null;
   title: string;
   description: string | null;
   category: TripItemCategory;
@@ -174,16 +196,16 @@ export type NewTripExchange = {
 };
 
 // Noms de colonnes issus de cette liste, jamais de l'entrée utilisateur.
-const TRIP_COLUMNS = ["title", "memory", "budget_target", "budget_lodging", "budget_transit", "budget_dining", "budget_activities"] as const;
-const ITEM_COLUMNS = ["day", "start_time", "title", "description", "category", "color", "origin", "pinned"] as const;
+const TRIP_COLUMNS = ["title", "memory", "instructions", "budget_target", "budget_lodging", "budget_transit", "budget_dining", "budget_activities"] as const;
+const ITEM_COLUMNS = ["day", "start_time", "duration_minutes", "title", "description", "category", "color", "origin", "pinned"] as const;
 const TASK_COLUMNS = ["label", "done"] as const;
 
-const TRIP_SUMMARY_COLUMNS = `t.public_id as id, t.title, t.destination_country_code, t.destination_state_code, t.destination_city,
+const TRIP_SUMMARY_COLUMNS = `t.public_id as id, t.title, t.destination_country_code, t.destination_place_id,
   t.start_date, t.end_date, json_build_object('slug', a.slug, 'label', a.label) as archetype, t.created_at,
   (select count(*)::int from trip_destination d where d.trip_id = t.id) as destination_count`;
 
 // Postgres renvoie « HH:MM:SS ».
-const ITEM_COLUMNS_SELECT = `i.id, i.day, to_char(i.start_time, 'HH24:MI') as start_time, i.title, i.description, i.category, i.color, i.place_name, i.origin, i.pinned, i.version,
+const ITEM_COLUMNS_SELECT = `i.id, i.day, to_char(i.start_time, 'HH24:MI') as start_time, i.duration_minutes, i.title, i.description, i.category, i.color, i.place_name, i.origin, i.pinned, i.version,
   case when p.id is null then null else json_build_object('id', p.id, 'title', p.title, 'slug', p.slug) end as source_post`;
 
 // Clé interne (suite du traitement) et identifiant public (renvoyé au client). Voyage et étapes dans une transaction.
@@ -193,32 +215,31 @@ export async function insertTrip(trip: NewTrip): Promise<{ id: number; publicId:
   try {
     await client.query("begin");
     const { rows } = await client.query<{ id: number; public_id: string }>(
-      `insert into trip (user_id, title, destination_country_code, destination_state_code, destination_city,
-         start_date, end_date, archetype_id, instructions, traveler_count)
+      `insert into trip (user_id, title, destination_country_code, destination_place_id,
+         start_date, end_date, archetype_id, instructions, traveler_count, preferences)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        returning id, public_id`,
       [
         trip.user_id,
         trip.title,
         first.country_code,
-        first.state_code,
-        first.city,
+        first.place_id,
         trip.start_date,
         trip.end_date,
         trip.archetype_id,
         trip.instructions,
         trip.traveler_count,
+        JSON.stringify(trip.preferences),
       ],
     );
     await client.query(
-      `insert into trip_destination (trip_id, position, country_code, state_code, city)
-       select $1, position, country_code, state_code, city
-         from unnest($2::char(2)[], $3::varchar[], $4::varchar[]) with ordinality as d (country_code, state_code, city, position)`,
+      `insert into trip_destination (trip_id, position, country_code, place_id)
+       select $1, position, country_code, place_id
+         from unnest($2::char(2)[], $3::integer[]) with ordinality as d (country_code, place_id, position)`,
       [
         rows[0].id,
         trip.destinations.map((place) => place.country_code),
-        trip.destinations.map((place) => place.state_code),
-        trip.destinations.map((place) => place.city),
+        trip.destinations.map((place) => place.place_id),
       ],
     );
     await client.query("commit");
@@ -259,7 +280,7 @@ export async function findTripById(id: number): Promise<TripRow | null> {
   const db = await getDb();
   const { rows } = await db.query<TripRow>(
     `select ${TRIP_SUMMARY_COLUMNS}, t.user_id, t.archetype_id, t.budget_lodging, t.budget_transit, t.budget_dining,
-       t.budget_activities, t.budget_target, t.source_post_count, t.generated_at, t.season_note, t.instructions, t.traveler_count, t.memory, t.version,
+       t.budget_activities, t.budget_target, t.source_post_count, t.generated_at, t.season_note, t.instructions, t.traveler_count, t.memory, t.version, t.preferences,
        coalesce(
          (select json_agg(json_build_object('name', s.name, 'country_code', s.country_code, 'latitude', s.latitude,
                    'longitude', s.longitude, 'start_day', s.start_day, 'end_day', s.end_day) order by s.position)
@@ -267,7 +288,12 @@ export async function findTripById(id: number): Promise<TripRow | null> {
          '[]'
        ) as stops,
        coalesce(
-         (select json_agg(json_build_object('country_code', d.country_code, 'state_code', d.state_code, 'city', d.city) order by d.position)
+         (select json_agg(json_build_object('day', to_char(d.day, 'YYYY-MM-DD'), 'place_id', d.place_id) order by d.day)
+            from trip_day d where d.trip_id = t.id),
+         '[]'
+       ) as days,
+       coalesce(
+         (select json_agg(json_build_object('country_code', d.country_code, 'place_id', d.place_id) order by d.position)
             from trip_destination d where d.trip_id = t.id),
          '[]'
        ) as destinations
@@ -287,8 +313,9 @@ export type ItemWrite = VersionedWrite | "locked";
 export async function updateTrip(id: number, changes: TripChanges, expectedVersion?: number): Promise<VersionedWrite> {
   const entries = TRIP_COLUMNS.filter((column) => changes[column] !== undefined).map((column) => [column, changes[column]] as const);
   if (entries.length === 0) return "done";
-  // La mémoire, réécrite par Biirbou après chaque message, ne rend pas périmé un titre ou un budget en cours de saisie.
-  const bump = entries.some(([column]) => column !== "memory");
+  // La mémoire (réécrite par Biirbou après chaque message) et les envies ne rendent pas périmé un titre ou un budget en
+  // cours de saisie.
+  const bump = entries.some(([column]) => column !== "memory" && column !== "instructions");
 
   const db = await getDb();
   const versionParam = entries.length + 2;
@@ -330,15 +357,24 @@ export async function findTripTasks(tripId: number): Promise<TripTaskRow[]> {
 
 // Une transaction : jamais de planning à moitié enregistré.
 // record : re-génération (annulable) ; false à la création du voyage (rien à restaurer).
-export async function replaceTripPlan(tripId: number, plan: TripPlan, { record }: { record: boolean }) {
+// keepBefore : pendant le voyage, les jours déjà passés ne sont jamais remplacés (activités et ville du jour).
+export async function replaceTripPlan(tripId: number, plan: TripPlan, { record, keepBefore = null }: { record: boolean; keepBefore?: string | null }) {
   const client = await (await getDb()).connect();
   try {
     await client.query("begin");
     const before = record ? await beginPlanChange(client, tripId, "regenerate") : null;
     // Activités gardées par le voyageur : jamais remplacées (le nouveau planning est construit autour).
-    await client.query("delete from trip_item where trip_id = $1 and not pinned", [tripId]);
+    await client.query("delete from trip_item where trip_id = $1 and not pinned and ($2::date is null or day >= $2)", [tripId, keepBefore]);
     await client.query("delete from trip_task where trip_id = $1", [tripId]);
     await client.query("delete from trip_stop where trip_id = $1", [tripId]);
+    await client.query("delete from trip_day where trip_id = $1 and ($2::date is null or day >= $2)", [tripId, keepBefore]);
+    if (plan.days.length > 0) {
+      await client.query("insert into trip_day (trip_id, day, place_id) select $1, * from unnest($2::date[], $3::integer[])", [
+        tripId,
+        plan.days.map((day) => day.day),
+        plan.days.map((day) => day.place_id),
+      ]);
+    }
 
     if (plan.stops.length > 0) {
       await client.query(
@@ -360,8 +396,8 @@ export async function replaceTripPlan(tripId: number, plan: TripPlan, { record }
 
     if (plan.items.length > 0) {
       await client.query(
-        `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name)
-         select $1, * from unnest($2::date[], $3::time[], $4::varchar[], $5::varchar[], $6::trip_item_category[], $7::int[], $8::varchar[])`,
+        `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes)
+         select $1, * from unnest($2::date[], $3::time[], $4::varchar[], $5::varchar[], $6::trip_item_category[], $7::int[], $8::varchar[], $9::smallint[])`,
         [
           tripId,
           plan.items.map((item) => item.day),
@@ -371,6 +407,7 @@ export async function replaceTripPlan(tripId: number, plan: TripPlan, { record }
           plan.items.map((item) => item.category),
           plan.items.map((item) => item.source_post_id),
           plan.items.map((item) => item.place_name),
+          plan.items.map((item) => item.duration_minutes),
         ],
       );
     }
@@ -408,8 +445,8 @@ export async function replaceTripDayItems(tripId: number, day: string, items: Tr
     await client.query("delete from trip_item where trip_id = $1 and day = $2 and not pinned", [tripId, day]);
     if (items.length > 0) {
       await client.query(
-        `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name)
-         select $1, * from unnest($2::date[], $3::time[], $4::varchar[], $5::varchar[], $6::trip_item_category[], $7::int[], $8::varchar[])`,
+        `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes)
+         select $1, * from unnest($2::date[], $3::time[], $4::varchar[], $5::varchar[], $6::trip_item_category[], $7::int[], $8::varchar[], $9::smallint[])`,
         [
           tripId,
           items.map((item) => item.day),
@@ -419,6 +456,7 @@ export async function replaceTripDayItems(tripId: number, day: string, items: Tr
           items.map((item) => item.category),
           items.map((item) => item.source_post_id),
           items.map((item) => item.place_name),
+          items.map((item) => item.duration_minutes),
         ],
       );
     }
@@ -432,13 +470,35 @@ export async function replaceTripDayItems(tripId: number, day: string, items: Tr
   }
 }
 
+// Réservations d'un document importé, à la création du voyage : saisies par le voyageur (manuel) et gardées (cadenas).
+export async function insertPinnedTripItems(
+  tripId: number,
+  items: { day: string; start_time: string; duration_minutes: number | null; title: string; category: TripItemCategory }[],
+) {
+  if (items.length === 0) return;
+  const db = await getDb();
+  await db.query(
+    `insert into trip_item (trip_id, day, start_time, title, category, duration_minutes, origin, pinned)
+     select $1, day, start_time, title, category, duration_minutes, 'manual', true
+       from unnest($2::date[], $3::time[], $4::varchar[], $5::trip_item_category[], $6::smallint[]) as i (day, start_time, title, category, duration_minutes)`,
+    [
+      tripId,
+      items.map((item) => item.day),
+      items.map((item) => item.start_time),
+      items.map((item) => item.title),
+      items.map((item) => item.category),
+      items.map((item) => item.duration_minutes),
+    ],
+  );
+}
+
 export async function insertTripItem(tripId: number, item: TripItemFields): Promise<number> {
   const db = await getDb();
   const { rows } = await db.query<{ id: number }>(
-    `insert into trip_item (trip_id, day, start_time, title, description, category, origin)
-     values ($1, $2, $3, $4, $5, $6, 'manual')
+    `insert into trip_item (trip_id, day, start_time, title, description, category, duration_minutes, origin)
+     values ($1, $2, $3, $4, $5, $6, $7, 'manual')
      returning id`,
-    [tripId, item.day, item.start_time, item.title, item.description, item.category],
+    [tripId, item.day, item.start_time, item.title, item.description, item.category, item.duration_minutes],
   );
   return rows[0].id;
 }
@@ -525,7 +585,7 @@ export async function findTripMessages(tripId: number): Promise<TripMessageRow[]
        case when u.id is null then null else json_build_object('id', u.id, 'display_name', u.display_name) end as author,
        coalesce(
          (select json_agg(json_build_object(
-             'id', s.id, 'day', to_char(s.day, 'YYYY-MM-DD'), 'start_time', to_char(s.start_time, 'HH24:MI'),
+             'id', s.id, 'day', to_char(s.day, 'YYYY-MM-DD'), 'start_time', to_char(s.start_time, 'HH24:MI'), 'duration_minutes', s.duration_minutes,
              'title', s.title, 'description', s.description, 'category', s.category, 'status', s.status, 'action', s.action,
              'source_post', case when p.id is null then null else json_build_object('id', p.id, 'title', p.title, 'slug', p.slug) end,
              'target', case when t.id is null then null else json_build_object(
@@ -609,9 +669,9 @@ export async function insertTripExchange(tripId: number, authorId: string, excha
     if (suggestions.length > 0) {
       await client.query(
         `insert into trip_suggestion (trip_id, message_id, day, start_time, title, description, category, source_post_id, action, target_item_id,
-           place_name)
+           place_name, duration_minutes)
          select $1, $2, * from unnest($3::date[], $4::time[], $5::varchar[], $6::varchar[], $7::trip_item_category[], $8::int[],
-           $9::trip_suggestion_action[], $10::int[], $11::varchar[])`,
+           $9::trip_suggestion_action[], $10::int[], $11::varchar[], $12::smallint[])`,
         [
           tripId,
           rows[0].id,
@@ -624,6 +684,7 @@ export async function insertTripExchange(tripId: number, authorId: string, excha
           suggestions.map((item) => item.action),
           suggestions.map((item) => item.target_item_id),
           suggestions.map((item) => item.place_name),
+          suggestions.map((item) => item.duration_minutes),
         ],
       );
     }
@@ -638,7 +699,8 @@ export async function insertTripExchange(tripId: number, authorId: string, excha
 
 // Acceptée, la proposition est appliquée au planning (ajout, modification ou suppression).
 // "outdated" : l'activité visée n'existe plus, la proposition est classée refusée. false : déjà traitée ou d'un autre voyage.
-export async function answerTripSuggestion(tripId: number, suggestionId: number, accepted: boolean): Promise<boolean | "outdated"> {
+// lockedBefore : pendant le voyage, rien ne change sur un jour déjà passé (proposition alors périmée).
+export async function answerTripSuggestion(tripId: number, suggestionId: number, accepted: boolean, lockedBefore: string | null): Promise<boolean | "outdated"> {
   const client = await (await getDb()).connect();
   try {
     await client.query("begin");
@@ -655,7 +717,7 @@ export async function answerTripSuggestion(tripId: number, suggestionId: number,
 
     if (accepted) {
       const before = await beginPlanChange(client, tripId, "suggestion");
-      const applied = await applySuggestion(client, tripId, suggestionId, suggestion);
+      const applied = await applySuggestion(client, tripId, suggestionId, suggestion, lockedBefore);
       if (!applied) {
         await client.query("update trip_suggestion set status = 'rejected' where id = $1", [suggestionId]);
         await client.query("commit");
@@ -676,7 +738,7 @@ export async function answerTripSuggestion(tripId: number, suggestionId: number,
 // « Tout accepter » : les propositions en attente d'une réponse de Biirbou, en une transaction et un seul changement
 // annulable. Une proposition périmée (activité disparue ou gardée depuis) est refusée, les autres sont appliquées.
 // null : aucune proposition en attente ; sinon le nombre appliqué (0 : toutes périmées).
-export async function acceptMessageSuggestions(tripId: number, messageId: number): Promise<number | null> {
+export async function acceptMessageSuggestions(tripId: number, messageId: number, lockedBefore: string | null): Promise<number | null> {
   const client = await (await getDb()).connect();
   try {
     await client.query("begin");
@@ -693,7 +755,7 @@ export async function acceptMessageSuggestions(tripId: number, messageId: number
     }
     const applied: number[] = [];
     for (const suggestion of rows) {
-      const ok = await applySuggestion(client, tripId, suggestion.id, suggestion);
+      const ok = await applySuggestion(client, tripId, suggestion.id, suggestion, lockedBefore);
       await client.query("update trip_suggestion set status = $2 where id = $1", [suggestion.id, ok ? "accepted" : "rejected"]);
       if (ok) applied.push(suggestion.id);
     }
@@ -714,29 +776,34 @@ async function applySuggestion(
   tripId: number,
   suggestionId: number,
   { action, target_item_id: targetId }: { action: TripSuggestionAction; target_item_id: number | null },
+  lockedBefore: string | null,
 ): Promise<boolean> {
   if (action === "add") {
-    await client.query(
-      `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name)
-       select trip_id, day, start_time, title, description, category, source_post_id, place_name
-       from trip_suggestion where id = $1`,
-      [suggestionId],
+    const { rowCount } = await client.query(
+      `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes)
+       select trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes
+       from trip_suggestion where id = $1 and ($2::date is null or day >= $2)`,
+      [suggestionId, lockedBefore],
     );
-    return true;
+    return rowCount === 1;
   }
   if (targetId === null) return false;
   // Épinglée depuis la proposition : le voyageur la garde, la proposition est périmée.
   if (action === "delete") {
-    const { rowCount } = await client.query("delete from trip_item where id = $1 and trip_id = $2 and not pinned", [targetId, tripId]);
+    const { rowCount } = await client.query(
+      "delete from trip_item where id = $1 and trip_id = $2 and not pinned and ($3::date is null or day >= $3)",
+      [targetId, tripId, lockedBefore],
+    );
     return rowCount === 1;
   }
   const { rowCount } = await client.query(
     `update trip_item i
-     set day = s.day, start_time = s.start_time, title = s.title, description = s.description, category = s.category,
+     set day = s.day, start_time = s.start_time, duration_minutes = s.duration_minutes, title = s.title, description = s.description, category = s.category,
        source_post_id = s.source_post_id, place_name = s.place_name, origin = 'ai', version = i.version + 1
      from trip_suggestion s
-     where s.id = $1 and i.id = $2 and i.trip_id = $3 and not i.pinned`,
-    [suggestionId, targetId, tripId],
+     where s.id = $1 and i.id = $2 and i.trip_id = $3 and not i.pinned
+       and ($4::date is null or (i.day >= $4 and s.day >= $4))`,
+    [suggestionId, targetId, tripId, lockedBefore],
   );
   return rowCount === 1;
 }
@@ -750,7 +817,7 @@ const PLAN_ITEMS = `coalesce((select json_agg(json_build_object('day', i.day, 's
 // Photo : ids, version, lieu, trajets et épingle en plus (hors de l'empreinte : le lieu ne change qu'avec le titre, déjà
 // dedans, ou par Biirbou ; épingler ne bloque pas l'annulation). Les ids rendent à « Annuler » les mêmes activités.
 const PLAN_ITEMS_SNAPSHOT = `coalesce((select json_agg(json_build_object('id', i.id, 'version', i.version, 'day', i.day,
-    'start_time', i.start_time, 'title', i.title, 'description', i.description, 'category', i.category,
+    'start_time', i.start_time, 'duration_minutes', i.duration_minutes, 'title', i.title, 'description', i.description, 'category', i.category,
     'source_post_id', i.source_post_id, 'color', i.color, 'origin', i.origin, 'place_name', i.place_name,
     'place_query', i.place_query, 'latitude', i.latitude, 'longitude', i.longitude, 'pinned', i.pinned)
     order by i.day, i.start_time, i.title, i.description, i.category, i.color, i.source_post_id, i.origin)
@@ -770,6 +837,8 @@ const PLAN_TASK_LABELS = `coalesce((select json_agg(json_build_array(t.label, t.
 const PLAN_STOPS = `coalesce((select json_agg(json_build_object('position', s.position, 'name', s.name, 'country_code', s.country_code,
     'latitude', s.latitude, 'longitude', s.longitude, 'start_day', s.start_day, 'end_day', s.end_day) order by s.position)
   from trip_stop s where s.trip_id = $1), '[]'::json)`;
+const PLAN_DAYS = `coalesce((select json_agg(json_build_object('day', d.day, 'place_id', d.place_id) order by d.day)
+  from trip_day d where d.trip_id = $1), '[]'::json)`;
 const PLAN_TRIP = `(select json_build_object('budget_lodging', t.budget_lodging, 'budget_transit', t.budget_transit,
     'budget_dining', t.budget_dining, 'budget_activities', t.budget_activities, 'source_post_count', t.source_post_count,
     'season_note', t.season_note, 'generated_at', t.generated_at)
@@ -784,7 +853,7 @@ type Queryable = Pick<PoolClient, "query">;
 async function readPlanState(db: Queryable, tripId: number, kind: TripPlanChangeKind): Promise<{ snapshot: unknown; fingerprint: string }> {
   const full = kind === "regenerate";
   const { rows } = await db.query<{ snapshot: unknown; fingerprint: string }>(
-    `select json_build_object('items', ${PLAN_ITEMS_SNAPSHOT}, 'links', ${PLAN_LINKS}${full ? `, 'tasks', ${PLAN_TASKS}, 'stops', ${PLAN_STOPS}, 'trip', ${PLAN_TRIP}` : ""}) as snapshot,
+    `select json_build_object('items', ${PLAN_ITEMS_SNAPSHOT}, 'links', ${PLAN_LINKS}${full ? `, 'tasks', ${PLAN_TASKS}, 'stops', ${PLAN_STOPS}, 'days', ${PLAN_DAYS}, 'trip', ${PLAN_TRIP}` : ""}) as snapshot,
        md5(json_build_array(${PLAN_ITEMS}${full ? `, ${PLAN_TASK_LABELS}, ${PLAN_STOPS}, ${PLAN_TRIP_FINGERPRINT}` : ""})::text) as fingerprint`,
     [tripId],
   );
@@ -846,14 +915,15 @@ export async function findUndoablePlanChange(tripId: number): Promise<{ kind: Tr
 // "none" : rien à annuler (ou délai passé). "changed" : planning modifié à la main depuis, rien n'est restauré.
 const SNAPSHOT_ITEMS = `select x.* from trip_plan_change c,
   jsonb_to_recordset(c.snapshot -> 'items')
-    as x (id int, version int, day date, start_time time, title varchar, description varchar, category trip_item_category,
+    as x (id int, version int, day date, start_time time, duration_minutes smallint, title varchar, description varchar, category trip_item_category,
       source_post_id int, color varchar, origin trip_item_origin, place_name varchar, place_query varchar, latitude float8,
       longitude float8, pinned boolean)
   where c.id = $2`;
-const ITEM_FIELDS = "day, start_time, title, description, category, source_post_id, color, origin, place_name, place_query, latitude, longitude";
+// Durée hors de l'empreinte (PLAN_ITEMS) : une photo prise avant les durées reste annulable ; elle remet une durée vide.
+const ITEM_FIELDS = "day, start_time, duration_minutes, title, description, category, source_post_id, color, origin, place_name, place_query, latitude, longitude";
 // Récit supprimé depuis : l'activité restaurée perd seulement son lien (comme le on delete set null de trip_item).
 // Photo prise avant la provenance, le lieu ou l'épingle : origin absent = activité de Biirbou, sinon null / non gardée.
-const SNAPSHOT_VALUES = `x.day, x.start_time, x.title, x.description, x.category, (select p.id from post p where p.id = x.source_post_id),
+const SNAPSHOT_VALUES = `x.day, x.start_time, x.duration_minutes, x.title, x.description, x.category, (select p.id from post p where p.id = x.source_post_id),
   x.color, coalesce(x.origin, 'ai'), x.place_name, x.place_query, x.latitude, x.longitude`;
 
 // Remet les activités de la photo avec leurs ids : une proposition en attente ou un imprévu qui visait une activité la
@@ -937,6 +1007,15 @@ export async function undoLastPlanChange(tripId: number): Promise<"undone" | "no
          where c.id = $2 order by x.n`,
         [tripId, change.id],
       );
+      // Villes du jour d'avant la re-génération (photo plus ancienne sans « days » : rien à remettre).
+      await client.query("delete from trip_day where trip_id = $1", [tripId]);
+      await client.query(
+        `insert into trip_day (trip_id, day, place_id)
+         select $1, x.day, x.place_id
+         from trip_plan_change c, jsonb_to_recordset(coalesce(c.snapshot -> 'days', '[]'::jsonb)) as x (day date, place_id integer)
+         where c.id = $2`,
+        [tripId, change.id],
+      );
       await client.query("delete from trip_stop where trip_id = $1", [tripId]);
       await client.query(
         `insert into trip_stop (trip_id, position, name, country_code, latitude, longitude, start_day, end_day)
@@ -973,4 +1052,71 @@ export async function undoLastPlanChange(tripId: number): Promise<"undone" | "no
   } finally {
     client.release();
   }
+}
+
+// Logements du voyage, une ligne par nuit (bloc « Logement » de chaque journée).
+export type TripLodgingRow = { day: string; title: string; address: string | null; url: string | null };
+
+export async function findTripLodgings(tripId: number): Promise<TripLodgingRow[]> {
+  const db = await getDb();
+  const { rows } = await db.query<TripLodgingRow>(
+    "select to_char(day, 'YYYY-MM-DD') as day, title, address, url from trip_lodging where trip_id = $1 order by day",
+    [tripId],
+  );
+  return rows;
+}
+
+export async function upsertTripLodging(tripId: number, lodging: TripLodgingRow) {
+  const db = await getDb();
+  await db.query(
+    `insert into trip_lodging (trip_id, day, title, address, url) values ($1, $2, $3, $4, $5)
+     on conflict (trip_id, day) do update set title = excluded.title, address = excluded.address, url = excluded.url, updated_at = now()`,
+    [tripId, lodging.day, lodging.title, lodging.address, lodging.url],
+  );
+}
+
+export async function deleteTripLodging(tripId: number, day: string): Promise<boolean> {
+  const db = await getDb();
+  const { rowCount } = await db.query("delete from trip_lodging where trip_id = $1 and day = $2", [tripId, day]);
+  return rowCount === 1;
+}
+
+// Villes du jour d'un document importé (création du voyage, avant ou sans séjours de Biirbou) : remplacent celles
+// tirées de la génération pour ces jours-là.
+export async function upsertTripDays(tripId: number, days: TripDayRow[]) {
+  if (days.length === 0) return;
+  const db = await getDb();
+  await db.query(
+    `insert into trip_day (trip_id, day, place_id) select $1, * from unnest($2::date[], $3::integer[])
+     on conflict (trip_id, day) do update set place_id = excluded.place_id`,
+    [tripId, days.map((day) => day.day), days.map((day) => day.place_id)],
+  );
+}
+
+export type TripDayAnecdoteRow = { day: string; text: string; item_id: number | null; item_title: string | null; place_id: number | null };
+
+export async function findDayAnecdotes(tripId: number): Promise<TripDayAnecdoteRow[]> {
+  const db = await getDb();
+  const { rows } = await db.query<TripDayAnecdoteRow>(
+    "select to_char(day, 'YYYY-MM-DD') as day, text, item_id, item_title, place_id from trip_day_anecdote where trip_id = $1",
+    [tripId],
+  );
+  return rows;
+}
+
+// Anecdotes écrites par Biirbou : rattachées à l'activité du même jour et du même titre (sinon item_id null : périmée)
+// et à la ville du jour actuelle ; remplacent celles de ces jours-là.
+export async function saveDayAnecdotes(tripId: number, anecdotes: { day: string; text: string; item_title: string | null }[]) {
+  if (anecdotes.length === 0) return;
+  const db = await getDb();
+  await db.query(
+    `insert into trip_day_anecdote (trip_id, day, text, item_title, item_id, place_id)
+     select $1, a.day, a.text, a.item_title,
+       (select i.id from trip_item i where i.trip_id = $1 and i.day = a.day and i.title = a.item_title order by i.id limit 1),
+       (select d.place_id from trip_day d where d.trip_id = $1 and d.day = a.day)
+     from unnest($2::date[], $3::varchar[], $4::varchar[]) as a (day, text, item_title)
+     on conflict (trip_id, day) do update
+       set text = excluded.text, item_title = excluded.item_title, item_id = excluded.item_id, place_id = excluded.place_id, created_at = now()`,
+    [tripId, anecdotes.map((entry) => entry.day), anecdotes.map((entry) => entry.text), anecdotes.map((entry) => entry.item_title)],
+  );
 }

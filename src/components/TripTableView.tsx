@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useDismiss } from "@/client/hooks/useDismiss";
 import { CATEGORY_ICONS, parseDay, tripDays, type ItemCategory, type Trip, type TripItem } from "@/components/TripPlanner";
 import { TRIP_ITEM_COLORS, type TripItemColor } from "@/schemas/trip.schema";
+import { minutesOf, timeLabel } from "@/lib/tripDates";
 
 // Classes écrites en entier : Tailwind ne génère que les classes présentes telles quelles dans le code.
 export const CELL_COLORS: Record<TripItemColor, { fill: string; strong: string; swatch: string }> = {
@@ -48,8 +49,12 @@ export function TripTableView({
   const days = tripDays(trip.start_date, trip.end_date);
   const hourOf = (item: TripItem) => Number(item.start_time.slice(0, 2));
   // Plage élargie si une activité commence plus tôt ou plus tard.
+  // Dernière heure occupée (fin estimée, sans passer minuit) : la plage couvre la durée des activités du soir.
+  const lastHourOf = (item: TripItem) => Math.min(23, Math.floor((minutesOf(item.start_time) + (item.duration_minutes ?? 1) - 1) / 60));
+  // L'activité occupe encore cette heure (commencée avant, fin estimée après son début).
+  const continues = (item: TripItem, hour: number) => hourOf(item) < hour && lastHourOf(item) >= hour;
   const first = Math.min(FIRST_HOUR, ...items.map(hourOf));
-  const last = Math.max(LAST_HOUR, ...items.map(hourOf));
+  const last = Math.max(LAST_HOUR, ...items.map(lastHourOf));
   const hours = Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
   return (
@@ -88,8 +93,18 @@ export function TripTableView({
                 </th>
                 {days.map((day) => {
                   const cellItems = items.filter((item) => item.day === day && hourOf(item) === hour);
+                  const ongoing = items.filter((item) => item.day === day && continues(item, hour));
                   return (
                     <td key={day} className="h-12 border-t border-l border-line p-1 align-top">
+                      {/* Suite d'une activité commencée plus tôt : bande de sa couleur, sans texte (déjà annoncée au début). */}
+                      {ongoing.length > 0 && (
+                        <div aria-hidden="true" className="mb-1 flex gap-1">
+                          {ongoing.map((item) => {
+                            const color = CELL_COLORS[item.color ?? CATEGORY_COLORS[item.category]];
+                            return <span key={item.id} title={item.title} className={`h-3 flex-1 rounded-sm border-l-4 ${color.fill} ${color.strong}`} />;
+                          })}
+                        </div>
+                      )}
                       <ul className="flex flex-col gap-1">
                         {cellItems.map((item) => (
                           <TableCell key={item.id} item={item} canEdit={canEdit} onColor={onColor} />
@@ -126,7 +141,7 @@ function TableCell({
     <>
       <span className="flex items-center gap-1 text-label-sm text-ink-soft">
         <Icon name={CATEGORY_ICONS[item.category]} className="size-3.5" />
-        {item.start_time}
+        {timeLabel(item.start_time, item.duration_minutes)}
         {item.pinned && (
           <span title={t("item.pinnedHint")} className="ml-auto text-accent">
             <Icon name="lock" className="size-3.5" />

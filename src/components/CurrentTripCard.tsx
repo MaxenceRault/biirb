@@ -16,7 +16,7 @@ type CurrentTrip = {
     id: string;
     title: string;
     destination_country_code: string;
-    destination_city: string | null;
+    destination_name: string | null;
     start_date: string;
     end_date: string;
   };
@@ -65,7 +65,7 @@ export function CurrentTripCard({ className = "" }: { className?: string }) {
           </Link>
         </h2>
         <p className="text-body-sm text-ink-soft">
-          {trip.destination_city ?? countryName(trip.destination_country_code, "fr")} ·{" "}
+          {trip.destination_name ?? countryName(trip.destination_country_code, "fr")} ·{" "}
           {format.dateTimeRange(parseDay(trip.start_date), parseDay(trip.end_date), { day: "numeric", month: "short" })}
         </p>
 

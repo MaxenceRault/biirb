@@ -4,11 +4,13 @@ export type TripCalendarEvent = {
   id: number;
   day: string;
   startTime: string;
+  // Durée estimée (minutes) ; null : inconnue.
+  durationMinutes: number | null;
   title: string;
   description: string | null;
 };
 
-// Une activité n'a pas de fin : durée par défaut, jusqu'à la suivante du même jour au plus.
+// Durée inconnue (activité créée avant les durées) : une heure, jusqu'à la suivante du même jour au plus.
 const DEFAULT_MINUTES = 60;
 
 // Calendrier iCalendar (RFC 5545). Heures « flottantes » : l'heure locale de la destination, quel que soit le fuseau du téléphone.
@@ -30,7 +32,12 @@ export function buildTripCalendar({
   events.forEach((event, index) => {
     const next = events[index + 1];
     const start = toMinutes(event.startTime);
-    const end = next?.day === event.day && toMinutes(next.startTime) > start ? Math.min(toMinutes(next.startTime), start + DEFAULT_MINUTES) : start + DEFAULT_MINUTES;
+    const end =
+      event.durationMinutes !== null
+        ? start + event.durationMinutes
+        : next?.day === event.day && toMinutes(next.startTime) > start
+          ? Math.min(toMinutes(next.startTime), start + DEFAULT_MINUTES)
+          : start + DEFAULT_MINUTES;
     lines.push(
       "BEGIN:VEVENT",
       `UID:trip-${tripId}-item-${event.id}@brb`,

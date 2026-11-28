@@ -14,7 +14,7 @@ export type StoryCardData = {
   photo_url: string;
   photo_alt: string;
   destination_country_code: string;
-  destination_city: string | null;
+  destination_name: string | null;
   start_date: string;
   author?: {
     id: string;
@@ -66,7 +66,7 @@ export function StoryCard({ story, hidden = false, pendingReview = false, action
           </h3>
           <p className="flex flex-wrap items-center gap-1.5 text-body-sm text-ink-soft/70">
             <span>
-              {story.destination_city ?? countryName(story.destination_country_code, locale)}{" "}
+              {story.destination_name ?? countryName(story.destination_country_code, locale)}{" "}
               <span aria-hidden="true">{flagEmoji(story.destination_country_code)}</span>
             </span>
             <span aria-hidden="true">•</span>

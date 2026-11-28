@@ -14,6 +14,7 @@ import {
   editArchetype,
   getDashboard,
   getSettings,
+  giftWalletPasses,
   grantTripPass,
   listActions,
   listArchetypes,
@@ -42,6 +43,7 @@ import {
 import {
   adminCloseReportsSchema,
   adminCreateBannedWordSchema,
+  adminGiftWalletPassesSchema,
   adminGrantTripPassSchema,
   adminPostsQuerySchema,
   adminSalesQuerySchema,
@@ -234,6 +236,16 @@ export function grantTripPassController(request: Request) {
   });
 }
 
+// POST /api/v1/admin/trip-passes/wallet { username, count, expiresOn? }
+export function giftWalletPassesController(request: Request) {
+  return withAdmin(request, async (adminId) => {
+    const body = await parseBody(request, adminGiftWalletPassesSchema);
+    if (!body) return errorResponse(400, "INVALID_INPUT");
+    await giftWalletPasses(adminId, body);
+    return new Response(null, { status: 204 });
+  });
+}
+
 // DELETE /api/v1/admin/trip-passes/[id]
 export function revokeTripPassController(request: Request, { params }: Context) {
   return withAdmin(request, async (adminId) => {
@@ -358,6 +370,7 @@ const ADMIN_ERROR_STATUS: Record<AdminError["code"], number> = {
   TRIP_NOT_FOUND: 404,
   PASS_ALREADY_ACTIVE: 409,
   EMAIL_MISMATCH: 409,
+  USER_NOT_FOUND: 404,
 };
 
 function handleError(error: unknown) {

@@ -1,4 +1,5 @@
 import "server-only";
+import { withPlaceName } from "@/server/services/location.service";
 import { trackServerEvent } from "@/server/services/analytics.service";
 import { createHash, randomBytes } from "node:crypto";
 import {
@@ -78,8 +79,9 @@ export async function removeMember(userId: string, tripId: number, memberId: str
   if (!(await deleteMember(tripId, memberId))) throw new TripShareError("NOT_FOUND");
 }
 
-export function listMyInvitations(userId: string) {
-  return findPendingInvitations(userId);
+export async function listMyInvitations(userId: string) {
+  const invitations = await findPendingInvitations(userId);
+  return invitations.map((invitation) => ({ ...invitation, trip: withPlaceName(invitation.trip) }));
 }
 
 export async function answerInvitation(userId: string, invitationId: number, accepted: boolean) {

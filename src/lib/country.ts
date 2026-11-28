@@ -6,9 +6,7 @@ export function countryName(countryCode: string, locale: string) {
   return new Intl.DisplayNames([locale], { type: "region" }).of(countryCode) ?? countryCode;
 }
 
-export function placeHref({ country, state, city }: { country: string; state?: string | null; city?: string | null }) {
-  const params = new URLSearchParams({ country });
-  if (state) params.set("state", state);
-  if (state && city) params.set("city", city);
-  return `/tags?${params}`;
+// Page d'un lieu : un lieu GeoNames précis (/tags?place=…), sinon tout le pays (/tags?country=FR).
+export function placeHref({ country, placeId }: { country: string; placeId?: number | null }) {
+  return placeId ? `/tags?place=${placeId}` : `/tags?${new URLSearchParams({ country })}`;
 }

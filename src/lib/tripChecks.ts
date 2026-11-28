@@ -1,7 +1,18 @@
-// Contrôles du planning calculés sans IA, dans le navigateur (hors ligne compris) : doublons de lieux (#104) et
-// activités à la même heure (#25). Ce ne sont que des alertes : rien n'est jamais supprimé ni déplacé automatiquement.
+import { minutesOf } from "@/lib/tripDates";
 
-type PlannedItem = { id: number; day: string; start_time: string; title: string; category: string; place_name: string | null };
+// Contrôles du planning calculés sans IA, dans le navigateur (hors ligne compris) : doublons de lieux (#104) et
+// activités qui se chevauchent (#25 : même heure, ou début avant la fin estimée de la précédente). Ce ne sont que des alertes : rien n'est jamais supprimé ni déplacé automatiquement.
+
+type PlannedItem = {
+  id: number;
+  day: string;
+  start_time: string;
+  // Durée estimée (minutes) ; absente ou null : seule la même heure de début compte.
+  duration_minutes?: number | null;
+  title: string;
+  category: string;
+  place_name: string | null;
+};
 export type ItemCandidate = Omit<PlannedItem, "id">;
 
 // exact : même lieu (nom identique une fois normalisé) ; sinon lieu très proche, doublon seulement possible.
@@ -39,13 +50,20 @@ function similarity(a: string[], b: string[]) {
   return { exact, close };
 }
 
+function overlaps(a: ItemCandidate, b: ItemCandidate) {
+  if (a.day !== b.day) return false;
+  if (a.start_time === b.start_time) return true;
+  const [first, second] = minutesOf(a.start_time) < minutesOf(b.start_time) ? [a, b] : [b, a];
+  return Boolean(first.duration_minutes) && minutesOf(first.start_time) + first.duration_minutes! > minutesOf(second.start_time);
+}
+
 // Alertes d'une activité (existante ou proposée par Biirbou) face au reste du planning ; ignoreId : l'activité elle-même.
 export function itemWarnings(candidate: ItemCandidate, items: PlannedItem[], ignoreId?: number): ItemWarning[] {
   const warnings: ItemWarning[] = [];
   const tokens = comparable(candidate) ? placeTokens(candidate) : [];
   for (const other of items) {
     if (other.id === ignoreId) continue;
-    if (other.day === candidate.day && other.start_time === candidate.start_time && other.category !== "lodging" && candidate.category !== "lodging") {
+    if (overlaps(candidate, other) && other.category !== "lodging" && candidate.category !== "lodging") {
       warnings.push({ kind: "sameTime", other });
     }
     if (tokens.length === 0 || !comparable(other)) continue;

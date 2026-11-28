@@ -13,7 +13,13 @@ import { trackEvent } from "@/client/analytics";
 import { apiFetch } from "@/client/session";
 import type { TripRole } from "@/components/TripSharePanel";
 
-export type TripPass = { active: boolean; available: boolean; priceEur: number | null };
+export type TripPass = {
+  active: boolean;
+  available: boolean;
+  priceEur: number | null;
+  // Pass du lecteur pas encore activés (offerts ou achetés à l'avance) ; nextExpiry : date limite la plus proche.
+  wallet: { count: number; nextExpiry: string | null };
+};
 
 const BENEFITS = ["ai", "travel", "day", "exports"] as const;
 
@@ -37,9 +43,9 @@ export function TripPassCard({ pass, onOpen }: { pass: TripPass; onOpen: () => v
         <Icon name="sparkles" className="size-5 text-accent" />
         {t("pass.title")}
       </h2>
-      <p className="text-body-sm text-ink-soft">{t("pass.teaser")}</p>
+      <p className="text-body-sm text-ink-soft">{pass.wallet.count > 0 ? t("pass.walletTeaser", { count: pass.wallet.count }) : t("pass.teaser")}</p>
       <Button onClick={onOpen} className="gap-1.5">
-        {price && pass.available ? t("pass.discoverPrice", { price }) : t("pass.discover")}
+        {pass.wallet.count > 0 ? t("pass.walletOpen") : price && pass.available ? t("pass.discoverPrice", { price }) : t("pass.discover")}
       </Button>
     </Card>
   );
@@ -86,6 +92,7 @@ export function TripPassDialog({ feature, onClose, ...props }: OfferProps & { fe
 // Avantages + achat. Le pass est activé par le webhook Buy Me a Coffee, jamais par le navigateur.
 function TripPassOffer({ tripId, pass, role, feature, onRefresh }: OfferProps & { feature: TripPassFeature }) {
   const t = useTranslations("Planner");
+  const format = useFormatter();
   const price = usePrice(pass);
   const [checkout, setCheckout] = useState<{ url: string; email: string | null } | null>(null);
   const [pending, setPending] = useState(false);
@@ -123,6 +130,18 @@ function TripPassOffer({ tripId, pass, role, feature, onRefresh }: OfferProps & 
     setPending(false);
   }
 
+  // Un pass du compte, activé sur ce voyage par le serveur (rôle et date limite revérifiés).
+  async function activate() {
+    setPending(true);
+    setError(null);
+    const result = await apiFetch(`/api/v1/trips/${tripId}/pass/activate`, { method: "POST" });
+    if ("data" in result) {
+      trackEvent("trip_pass_activated", { source: feature });
+      await onRefresh();
+    } else setError(["PASS_ALREADY_ACTIVE", "NO_WALLET_PASS", "FORBIDDEN", "TOO_MANY_REQUESTS"].includes(result.error) ? result.error : "INTERNAL_ERROR");
+    setPending(false);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col gap-2">
@@ -133,6 +152,20 @@ function TripPassOffer({ tripId, pass, role, feature, onRefresh }: OfferProps & 
           </li>
         ))}
       </ul>
+      {pass.wallet.count > 0 && role !== "viewer" ? (
+        <div className="flex flex-col gap-3 rounded-lg bg-accent/5 p-4">
+          <p className="text-body-sm text-ink">
+            {t("pass.walletOwned", { count: pass.wallet.count })}
+            {pass.wallet.nextExpiry &&
+              ` ${t("pass.walletExpiry", { date: format.dateTime(new Date(pass.wallet.nextExpiry), { day: "numeric", month: "long", year: "numeric" }) })}`}
+          </p>
+          <Button onClick={() => void activate()} disabled={pending} className="gap-1.5">
+            <Icon name="sparkles" className="size-4" />
+            {t("pass.walletActivate")}
+          </Button>
+        </div>
+      ) : null}
+
       <p className="text-body-sm text-ink-soft">{t("pass.terms")}</p>
 
       {!pass.available || price === null ? (

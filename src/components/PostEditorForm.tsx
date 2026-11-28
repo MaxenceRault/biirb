@@ -210,11 +210,11 @@ function TagsField() {
   const [selected, setSelected] = useState<Place[]>([]);
 
   const suggestions = places
-    .filter((place) => !selected.some((tag) => tag.key === place.key))
-    .map(({ key, label }) => ({ key, label }));
+    .filter((place) => !selected.some((tag) => tag.id === place.id))
+    .map(({ id, label }) => ({ key: String(id), label }));
 
   function addTag({ key }: Suggestion) {
-    const place = places.find((option) => option.key === key);
+    const place = places.find((option) => String(option.id) === key);
     if (place) setSelected((current) => [...current, place]);
     reset();
   }
@@ -224,26 +224,20 @@ function TagsField() {
       {selected.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {selected.map((tag) => {
-            const name = tag.city ?? tag.label;
-
             return (
-              <li key={tag.key}>
+              <li key={tag.id}>
                 <button
                   type="button"
                   title={tag.label}
-                  onClick={() => setSelected((current) => current.filter(({ key }) => key !== tag.key))}
+                  onClick={() => setSelected((current) => current.filter(({ id }) => id !== tag.id))}
                   aria-label={t("tags.remove", { name: tag.label })}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 font-display text-label-md text-surface transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
                 >
-                  #{name}
+                  #{tag.name}
                   <Icon name="close" className="size-3.5" />
                 </button>
                 {/* Un champ « tags » par lieu, revalidé côté serveur. */}
-                <input
-                  type="hidden"
-                  name="tags"
-                  value={JSON.stringify({ country: tag.country, state: tag.state, city: tag.city })}
-                />
+                <input type="hidden" name="tags" value={tag.id} />
               </li>
             );
           })}

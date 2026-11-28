@@ -3,7 +3,14 @@ import { createHmac } from "node:crypto";
 import { getBuyMeACoffeeConfig, type TripPassConfig } from "@/server/config";
 import { logInfo } from "@/server/logger";
 import { findActiveUserIdByEmail, findUserEmail } from "@/server/repositories/patron.repository";
-import { hasActiveTripPass, recordTripPassPurchase, refundTripPass, saveTripPassOrder } from "@/server/repositories/trip-pass.repository";
+import {
+  activateWalletPass,
+  findWalletPasses,
+  hasActiveTripPass,
+  recordTripPassPurchase,
+  refundTripPass,
+  saveTripPassOrder,
+} from "@/server/repositories/trip-pass.repository";
 import { aiDailyLimitPerUser, aiDailyLimitWithTripPass } from "@/server/services/ai-quota.service";
 import { trackServerEvent } from "@/server/services/analytics.service";
 import { requireTripRole } from "@/server/services/trip-access.service";
@@ -11,7 +18,7 @@ import { bmcExtraPurchaseSchema } from "@/schemas/patron.schema";
 import { LEGAL_VERSIONS } from "@/lib/legal";
 
 export class TripPassError extends Error {
-  constructor(public readonly code: "PASS_REQUIRED" | "PASS_UNAVAILABLE" | "PASS_ALREADY_ACTIVE" | "INVALID_PAYLOAD") {
+  constructor(public readonly code: "PASS_REQUIRED" | "PASS_UNAVAILABLE" | "PASS_ALREADY_ACTIVE" | "NO_WALLET_PASS" | "INVALID_PAYLOAD") {
     super(code);
   }
 }
@@ -21,15 +28,32 @@ export type TripPassStatus = {
   // false : pass pas en vente (Buy Me a Coffee non configuré).
   available: boolean;
   priceEur: number | null;
+  // Pass de l'utilisateur qui lit le voyage, pas encore activés (offerts ou achetés à l'avance).
+  wallet: { count: number; nextExpiry: string | null };
 };
 
 function tripPassConfig(): TripPassConfig | null {
   return getBuyMeACoffeeConfig()?.tripPass ?? null;
 }
 
-export async function getTripPassStatus(tripId: number): Promise<TripPassStatus> {
+export async function getTripPassStatus(tripId: number, userId?: string): Promise<TripPassStatus> {
   const config = tripPassConfig();
-  return { active: await hasActiveTripPass(tripId), available: config !== null, priceEur: config?.priceEur ?? null };
+  const [active, wallet] = await Promise.all([hasActiveTripPass(tripId), userId ? findWalletPasses(userId) : []]);
+  return {
+    active,
+    available: config !== null,
+    priceEur: config?.priceEur ?? null,
+    wallet: { count: wallet.length, nextExpiry: wallet[0]?.expires_at ?? null },
+  };
+}
+
+// Un éditeur active un de ses pass sur le voyage (tous les membres en profitent) : jamais celui d'un autre compte.
+export async function activateTripPassFromWallet(userId: string, tripId: number) {
+  await requireTripRole(userId, tripId, "editor");
+  const result = await activateWalletPass(userId, tripId);
+  if (result === "already_active") throw new TripPassError("PASS_ALREADY_ACTIVE");
+  if (result === "no_pass") throw new TripPassError("NO_WALLET_PASS");
+  logInfo("trip-pass", { activated: "wallet", tripId });
 }
 
 export type TripPassOffer = { available: boolean; priceEur: number | null; aiDailyLimit: number; aiDailyLimitPass: number };

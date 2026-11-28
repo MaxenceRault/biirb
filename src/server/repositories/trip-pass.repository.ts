@@ -2,6 +2,8 @@ import "server-only";
 import { getDb } from "@/server/infra/db";
 
 const ACTIVE = "refunded_at is null and revoked_at is null";
+// Pass d'un compte encore utilisables : pas activés, ni remboursés, ni retirés, ni périmés (date limite d'activation).
+const USABLE = `${ACTIVE} and trip_id is null and user_id is not null and (expires_at is null or expires_at > now())`;
 
 export type TripPassPurchase = {
   bmcPaymentId: number;
@@ -109,7 +111,7 @@ export async function findUnassignedTripPasses(): Promise<UnassignedTripPassRow[
     `select p.id, p.amount, p.currency, p.payer_email_hint, p.created_at,
        case when u.id is null then null else json_build_object('username', u.username) end as payer
      from trip_pass p left join users u on u.id = p.user_id
-     where p.trip_id is null and p.refunded_at is null and p.revoked_at is null
+     where p.trip_id is null and p.user_id is null and p.refunded_at is null and p.revoked_at is null
      order by p.created_at`,
   );
   return rows;
@@ -176,4 +178,70 @@ export async function revokeTripPass(id: number): Promise<{ trip_public_id: stri
     [id],
   );
   return rows[0] ?? null;
+}
+
+// Pass utilisables d'un compte (« mes pass »), le plus proche de sa date limite d'abord.
+export async function findWalletPasses(userId: string): Promise<{ expires_at: string | null }[]> {
+  const db = await getDb();
+  const { rows } = await db.query<{ expires_at: string | null }>(
+    `select expires_at from trip_pass where user_id = $1 and ${USABLE} order by expires_at nulls last, created_at`,
+    [userId],
+  );
+  return rows;
+}
+
+// Active sur le voyage le pass du compte le plus proche de sa date limite (voyage verrouillé : jamais deux pass actifs).
+export async function activateWalletPass(userId: string, tripId: number): Promise<"activated" | "already_active" | "no_pass"> {
+  const client = await (await getDb()).connect();
+  try {
+    await client.query("begin");
+    await client.query("select 1 from trip where id = $1 for update", [tripId]);
+    const { rows: active } = await client.query(`select 1 from trip_pass where trip_id = $1 and ${ACTIVE} limit 1`, [tripId]);
+    if (active.length > 0) {
+      await client.query("rollback");
+      return "already_active";
+    }
+    const { rowCount } = await client.query(
+      `update trip_pass set trip_id = $2, assigned_at = now()
+       where id = (select id from trip_pass where user_id = $1 and ${USABLE}
+                   order by expires_at nulls last, created_at limit 1 for update)`,
+      [userId, tripId],
+    );
+    await client.query(rowCount === 1 ? "commit" : "rollback");
+    return rowCount === 1 ? "activated" : "no_pass";
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+// Pass offerts par un admin à un compte (bêta) : date limite d'activation à la fin de expiresOn (heure de Paris), ou aucune.
+export async function insertWalletGiftPasses(userId: string, adminId: string, count: number, expiresOn: string | null): Promise<number[]> {
+  const db = await getDb();
+  const { rows } = await db.query<{ id: number }>(
+    `insert into trip_pass (user_id, granted_by, expires_at)
+     select $1, $2, case when $4::date is null then null else ($4::date + 1)::timestamp at time zone 'Europe/Paris' end
+     from generate_series(1, $3)
+     returning id`,
+    [userId, adminId, count, expiresOn],
+  );
+  return rows.map((row) => row.id);
+}
+
+export type WalletTripPassRow = { id: number; owner: string; gift: boolean; expires_at: string | null; created_at: string };
+
+// Admin : pass possédés par des comptes et pas encore activés (périmés compris, pour les retirer).
+export async function findWalletTripPasses(limit: number): Promise<WalletTripPassRow[]> {
+  const db = await getDb();
+  const { rows } = await db.query<WalletTripPassRow>(
+    `select p.id, u.username as owner, p.bmc_payment_id is null as gift, p.expires_at, p.created_at
+     from trip_pass p join users u on u.id = p.user_id
+     where p.trip_id is null and ${ACTIVE.replace(/(refunded_at|revoked_at)/g, "p.$1")}
+     order by p.created_at desc
+     limit $1`,
+    [limit],
+  );
+  return rows;
 }
