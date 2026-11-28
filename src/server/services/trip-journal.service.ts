@@ -2,7 +2,8 @@ import "server-only";
 import { findTripById, findTripItems } from "@/server/repositories/trip.repository";
 import { reopenTripJournal as reopenTripJournalRow, saveTripJournal as saveTripJournalRow } from "@/server/repositories/trip-journal.repository";
 import { requireTripRole } from "@/server/services/trip-access.service";
-import { cleanLine, isPromptAttack, leaksInstructions, planLock, TripError } from "@/server/services/trip.service";
+import { cleanLine, isPromptAttack, leaksInstructions } from "@/server/aiGuard";
+import { planLock, TripError } from "@/server/services/trip.service";
 import type { TripJournalInput } from "@/schemas/trip.schema";
 
 // Carnet de voyage (après le voyage) : chaque membre, lecteur compris, note ce qu'il n'a pas fait et ce qu'il a fait en

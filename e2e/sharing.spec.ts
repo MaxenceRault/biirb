@@ -1,0 +1,39 @@
+import { expect, test } from "@playwright/test";
+import { auth, createTrip, createUser, day } from "./support";
+
+test.describe("Voyages partagés", () => {
+  test("invitation par pseudo acceptée : le lecteur consulte mais ne modifie pas", async ({ request }) => {
+    const [owner, friend] = [await createUser(request), await createUser(request)];
+    const tripId = await createTrip(request, owner);
+    const invite = await request.post(`/api/v1/trips/${tripId}/members`, { headers: auth(owner), data: { username: friend.username, role: "viewer" } });
+    expect(invite.ok()).toBe(true);
+
+    const { invitations } = await (await request.get("/api/v1/trips/invitations", { headers: auth(friend) })).json();
+    expect(invitations).toHaveLength(1);
+    expect((await request.patch(`/api/v1/trips/invitations/${invitations[0].id}`, { headers: auth(friend), data: { accepted: true } })).ok()).toBe(true);
+
+    expect((await request.get(`/api/v1/trips/${tripId}`, { headers: auth(friend) })).status()).toBe(200);
+    const add = await request.post(`/api/v1/trips/${tripId}/items`, {
+      headers: auth(friend),
+      data: { day: day(31), startTime: "10:00", durationMinutes: 60, title: "Pas permis", description: "", category: "activity" },
+    });
+    expect(add.status()).toBe(403);
+    expect((await request.delete(`/api/v1/trips/${tripId}`, { headers: auth(friend) })).status()).toBe(403);
+  });
+
+  test("un éditeur modifie le planning, seul le propriétaire gère les membres", async ({ request }) => {
+    const [owner, editor, third] = [await createUser(request), await createUser(request), await createUser(request)];
+    const tripId = await createTrip(request, owner);
+    await request.post(`/api/v1/trips/${tripId}/members`, { headers: auth(owner), data: { username: editor.username, role: "editor" } });
+    const { invitations } = await (await request.get("/api/v1/trips/invitations", { headers: auth(editor) })).json();
+    await request.patch(`/api/v1/trips/invitations/${invitations[0].id}`, { headers: auth(editor), data: { accepted: true } });
+
+    const add = await request.post(`/api/v1/trips/${tripId}/items`, {
+      headers: auth(editor),
+      data: { day: day(31), startTime: "10:00", durationMinutes: 60, title: "Ajout de l'éditeur", description: "", category: "activity" },
+    });
+    expect(add.status()).toBe(201);
+    const invite = await request.post(`/api/v1/trips/${tripId}/members`, { headers: auth(editor), data: { username: third.username, role: "viewer" } });
+    expect(invite.status()).toBe(403);
+  });
+});

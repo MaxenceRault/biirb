@@ -4,7 +4,8 @@ import { z } from "zod";
 import { generateJson } from "@/server/infra/ai";
 import { logError } from "@/server/logger";
 import { countryPlace, findPlace, type Place } from "@/server/services/location.service";
-import { chargeAiCall, cleanLine, isPromptAttack, leaksInstructions, TripError } from "@/server/services/trip.service";
+import { chargeAiCall, countFilterBlock, TripError } from "@/server/services/trip.service";
+import { cleanLine, isPromptAttack, leaksInstructions, promptAttack } from "@/server/aiGuard";
 import { ImportFileError, checkPdf, detectImportKind, IMPORT_MAX_BYTES, readCsv, readSpreadsheet } from "@/server/tripImport";
 import {
   TRIP_IMPORT_MAX_ITEMS,
@@ -185,7 +186,11 @@ export async function importTripDocument(userId: string, file: File): Promise<Im
     throw error;
   }
   // Injection grossière dans un tableur ou un CSV : refusé sans appeler l'IA (comme la discussion).
-  if (text !== null && isPromptAttack(text)) throw new TripError("IMPORT_REJECTED");
+  const blocked = text === null ? null : promptAttack(text);
+  if (blocked) {
+    countFilterBlock(blocked);
+    throw new TripError("IMPORT_REJECTED");
+  }
 
   await chargeAiCall(userId);
   const today = new Date().toISOString().slice(0, 10);

@@ -54,3 +54,41 @@ jobs:
       - run: npm ci
       - name: Build de production
         run: npm run build
+
+  # Tests de bout en bout (Playwright) : app construite et lancée comme en production, sur une base Postgres jetable
+  # (toutes les migrations appliquées, connexion en brb_app) ; Gemini, le bucket, les taux de change et la météo sont
+  # simulés (mode test, src/server/config.ts). Aucun accès GCP, aucun secret : ceux de l'app sont tirés à chaque run.
+  e2e:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Navigateur des tests (Chromium)
+        run: npx playwright install --with-deps chromium
+      - name: Tests de bout en bout
+        run: npx playwright test
+      # Rapport (traces, captures des échecs) téléchargeable depuis l'onglet Actions.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: rapport-playwright
+          path: playwright-report/
+          retention-days: 7

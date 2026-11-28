@@ -47,3 +47,8 @@ next-env.d.ts
 
 # Worker de la carte, copié depuis node_modules (scripts/copy-maplibre-worker.mjs)
 /public/maplibre/
+
+# Tests de bout en bout (Playwright)
+/playwright-report/
+/test-results/
+/blob-report/

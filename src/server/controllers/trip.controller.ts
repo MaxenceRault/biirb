@@ -3,33 +3,10 @@ import type { z } from "zod";
 import { getUserIdFromRequest } from "@/server/jwt";
 import { getConfig } from "@/server/config";
 import { isRateLimited } from "@/server/rateLimit";
-import {
-  addTripItem,
-  addTripTask,
-  answerTripSuggestion,
-  createTrip,
-  deleteTrip,
-  deleteTripItem,
-  deleteTripTask,
-  exportTripCalendar,
-  exportTripPdf,
-  getCurrentTrip,
-  getTrip,
-  getTripMessages,
-  listTrips,
-  regenerateTrip,
-  regenerateTripDay,
-  undoPlanChange,
-  sendTripMessage,
-  acceptMessageSuggestions,
-  TripError,
-  updateTrip,
-  updateTripItem,
-  updateTripTask,
-  getTripWeather,
-  setTripLodging,
-  removeTripLodging,
-} from "@/server/services/trip.service";
+import { addTripItem, addTripTask, deleteTrip, deleteTripItem, deleteTripTask, getCurrentTrip, getTrip, getTripWeather, listTrips, removeTripLodging, setTripLodging, TripError, undoPlanChange, updateTrip, updateTripItem, updateTripTask } from "@/server/services/trip.service";
+import { acceptMessageSuggestions, answerTripSuggestion, getTripMessages, sendTripMessage } from "@/server/services/trip-chat.service";
+import { createTrip, regenerateTrip, regenerateTripDay } from "@/server/services/trip-plan.service";
+import { exportTripCalendar, exportTripPdf } from "@/server/services/trip-export.service";
 import { getDayTravel } from "@/server/services/trip-travel.service";
 import { importTripDocument } from "@/server/services/trip-import.service";
 import { IMPORT_MAX_BYTES } from "@/server/tripImport";

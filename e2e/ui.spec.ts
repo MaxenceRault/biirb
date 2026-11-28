@@ -1,0 +1,49 @@
+import { expect, test } from "@playwright/test";
+import { createTrip, createUser, expectNoHorizontalScroll, login } from "./support";
+
+test.describe("Parcours dans l'interface", () => {
+  test("accueil et Explorer s'affichent sans défilement horizontal @mobile", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("h1")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page.goto("/explore");
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("page d'un voyage : fresque, compte à rebours, planning avec heures de fin @mobile", async ({ page, request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    const phases = page.getByRole("navigation", { name: "Étapes du voyage" });
+    await expect(phases).toBeVisible();
+    await expect(phases.getByText(/Départ dans \d+ jours/)).toBeVisible();
+    // Faux Gemini : visite de 09:00 à 11:30.
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
+    await expect(page.getByText("11:30").first()).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("vue Tableau : l'activité affiche son créneau", async ({ page, request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    await page.getByRole("tab", { name: "Tableau" }).click();
+    await expect(page.getByText("09:00 – 11:30").first()).toBeVisible();
+  });
+
+  test("ajout d'une activité avec sa durée depuis le formulaire", async ({ page, request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    await page.getByRole("button", { name: "Ajouter une activité" }).click();
+    await page.locator("#item-time").fill("15:00");
+    await page.locator("#item-duration").selectOption("90");
+    await page.locator("#item-title").fill("Atelier azulejos");
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    await expect(page.getByText("Atelier azulejos", { exact: true })).toBeVisible();
+    await expect(page.getByText("16:30").first()).toBeVisible();
+  });
+});

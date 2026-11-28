@@ -14,7 +14,8 @@ import {
 } from "@/server/repositories/trip-travel.repository";
 import { requireTripRole } from "@/server/services/trip-access.service";
 import { requireTripPass } from "@/server/services/trip-pass.service";
-import { TripError, liveTripDay, tripDayAreas, type DayArea } from "@/server/services/trip.service";
+import { TripError } from "@/server/services/trip.service";
+import { type DayArea, liveTripDay, tripDayAreas } from "@/server/services/trip-map.service";
 import type { TravelProfile } from "@/schemas/trip.schema";
 
 // À vol d'oiseau (la marche est plus longue, ≈ 2 km) : au-delà, le trajet en voiture (ou taxi) est donné aussi.

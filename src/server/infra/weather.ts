@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { getSiteUrl } from "@/server/config";
+import { isE2eMode } from "@/server/config";
 
 // Prévisions de MET Norway (api.met.no, institut météorologique norvégien) : gratuites y compris en usage commercial,
 // sans clé, licence CC BY 4.0 (source affichée à l'écran). Appelé côté serveur uniquement ; réponses revalidées.
@@ -44,6 +45,8 @@ function userAgent() {
 
 // Prévisions heure par heure (puis par 6 h) des 9 prochains jours environ autour d'un point.
 export async function getForecast({ latitude, longitude }: { latitude: number; longitude: number }): Promise<ForecastStep[]> {
+  // Tests de bout en bout : jamais d'appel réseau, « prévisions indisponibles ».
+  if (isE2eMode()) throw new WeatherUnavailableError("mode test");
   const lat = latitude.toFixed(DECIMALS);
   const lon = longitude.toFixed(DECIMALS);
   const key = `${lat},${lon}`;
