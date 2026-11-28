@@ -12,6 +12,9 @@ type DateRangePickerProps = {
   maxDays?: number;
   id?: string;
   className?: string;
+  // Valeurs de départ (voyage importé d'un document) ; à changer, remonter le composant (key).
+  initialStart?: string | null;
+  initialEnd?: string | null;
 };
 
 // Dates « AAAA-MM-JJ » calculées en UTC : aucun décalage de fuseau.
@@ -71,21 +74,30 @@ function monthCells(month: Date) {
   ];
 }
 
-export function DateRangePicker({ startName, endName, disablePast = false, maxDays, id, className = "" }: DateRangePickerProps) {
+export function DateRangePicker({
+  startName,
+  endName,
+  disablePast = false,
+  maxDays,
+  id,
+  className = "",
+  initialStart = null,
+  initialEnd = null,
+}: DateRangePickerProps) {
   const t = useTranslations("DateRangePicker");
   const format = useFormatter();
   const popoverId = useId();
   const root = useRef<HTMLDivElement>(null);
   const validity = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  const [start, setStart] = useState<string | null>(null);
-  const [end, setEnd] = useState<string | null>(null);
+  const [start, setStart] = useState<string | null>(initialStart);
+  const [end, setEnd] = useState<string | null>(initialStart ? initialEnd : null);
   const [hovered, setHovered] = useState<string | null>(null);
   // Calculés à l'ouverture, côté navigateur (pas au pré-rendu serveur).
   const [view, setView] = useState<Date | null>(null);
   const [today, setToday] = useState<string | null>(null);
   // Champs à taper (en plus du calendrier) et erreur de saisie.
-  const [typed, setTyped] = useState({ start: "", end: "" });
+  const [typed, setTyped] = useState({ start: toTyped(initialStart), end: initialStart ? toTyped(initialEnd) : "" });
   const [typedError, setTypedError] = useState<string | null>(null);
 
   const minDay = disablePast ? today : null;

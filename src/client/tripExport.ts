@@ -1,5 +1,6 @@
 import type { TripDetail } from "@/components/TripPlanner";
 import { exportFileName } from "@/lib/fileName";
+import { endTime } from "@/lib/tripDates";
 
 type CsvLabels = { headers: string[]; category: (category: string) => string; dayLabel: (number: number) => string };
 
@@ -12,6 +13,7 @@ export function buildTripCsv({ trip, items }: Pick<TripDetail, "trip" | "items">
       labels.dayLabel(days.indexOf(item.day) + 1),
       item.day,
       item.start_time,
+      endTime(item.start_time, item.duration_minutes) ?? "",
       labels.category(item.category),
       item.title,
       item.description ?? "",

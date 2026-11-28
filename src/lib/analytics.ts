@@ -11,6 +11,7 @@ export type AnalyticsEvent =
   | "companion_invited"
   | "trip_pass_viewed"
   | "trip_pass_checkout_started"
+  | "trip_pass_activated"
   | "trip_pass_purchased";
 
 export type AnalyticsData = Record<string, string | number | boolean>;

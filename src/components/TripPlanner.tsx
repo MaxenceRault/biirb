@@ -19,7 +19,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { countryName, flagEmoji } from "@/lib/country";
 import type { Archetype } from "@/lib/posts";
 import { apiDownload, apiFetch, getSessionSnapshot } from "@/client/session";
-import { CopilotCard, CopilotLauncher, TripCopilot, type CopilotAsk, type CopilotRequest } from "@/components/TripCopilot";
+import { CopilotCard, CopilotLauncher, TripCopilot, TripWishesEditor, type CopilotAsk, type CopilotRequest } from "@/components/TripCopilot";
 import { TripConflictDialog, type TripConflict } from "@/components/TripConflictDialog";
 import { TripExpenses } from "@/components/TripExpenses";
 import { TripNotificationSettings } from "@/components/TripNotificationSettings";
@@ -38,6 +38,8 @@ import { TravelCredit, TravelLegRow } from "@/components/TripTravel";
 import { useDayTravel } from "@/client/hooks/useDayTravel";
 import { useTripWeather } from "@/client/hooks/useTripWeather";
 import { DayWeatherLine } from "@/components/TripWeather";
+import { LodgingBlock, type TripLodging } from "@/components/TripLodging";
+import { currentPhase, TripPhaseTimeline, type TripPhase } from "@/components/TripPhases";
 import {
   TRIP_PDF_TEMPLATES,
   TRIP_UNDO_HOURS,
@@ -46,7 +48,8 @@ import {
   type TripPlanChangeKind,
 } from "@/schemas/trip.schema";
 import { useDismiss } from "@/client/hooks/useDismiss";
-import { localDay, parseDay, tripDays } from "@/lib/tripDates";
+import { endTime, localDay, parseDay, tripDays } from "@/lib/tripDates";
+import { TripJournal, type TripJournalData } from "@/components/TripJournal";
 
 const ITEM_CATEGORIES = ["transport", "lodging", "activity", "food"] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
@@ -56,7 +59,7 @@ export type Trip = {
   id: string;
   title: string;
   destination_country_code: string;
-  destination_city: string | null;
+  destination_name: string | null;
   start_date: string;
   end_date: string;
   archetype: Archetype;
@@ -70,7 +73,8 @@ export type Trip = {
   // null pour un voyage généré avant l'ajout des notes de saison.
   season_note: string | null;
   // Étapes choisies (ordre de saisie ; la première est destination_*). Biirbou décide du parcours.
-  destinations: { country_code: string; state_code: string | null; city: string | null }[];
+  // Étapes choisies ; name : nom français du lieu (ville, région, île ou pays).
+  destinations: { country_code: string; place_id: number | null; name: string }[];
   // Envies données à Biirbou à la création.
   instructions: string | null;
   traveler_count: number;
@@ -84,6 +88,8 @@ export type TripItem = {
   id: number;
   day: string;
   start_time: string;
+  // Durée estimée en minutes (null : inconnue).
+  duration_minutes: number | null;
   title: string;
   description: string | null;
   category: ItemCategory;
@@ -112,6 +118,8 @@ const LOCKED_BUTTON = "text-ink-soft opacity-60 hover:opacity-90";
 export type TripDetail = {
   trip: Trip;
   items: TripItem[];
+  // Logements, une ligne par nuit (bloc « Logement » de chaque journée).
+  lodgings: TripLodging[];
   tasks: TripTask[];
   role: TripRole;
   pass: TripPass;
@@ -131,6 +139,10 @@ export type TripDetail = {
   live: { day: string; dayNumber: number } | null;
   // Total dépensé (unités mineures de la devise du voyage), pour le copilote.
   spending: { currency: string; total_minor: number; budget_minor: number | null };
+  // Jour du voyage sur place ; frozen : voyage terminé depuis la veille, programme figé pour tous.
+  lock: { today: string; frozen: boolean };
+  // Carnet de voyage du lecteur (ses écarts au programme), null s'il n'a encore rien noté.
+  journal: TripJournalData | null;
 };
 
 
@@ -145,6 +157,10 @@ const PLANNER_ERRORS = [
   "NOTHING_TO_UNDO",
   "PLAN_CHANGED",
   "ITEM_LOCKED",
+  "TRIP_FROZEN",
+  "PAST_LOCKED",
+  "TRIP_NOT_OVER",
+  "JOURNAL_LOCKED",
   "DAILY_LIMIT_REACHED",
   "AI_DISABLED",
   "FORBIDDEN",
@@ -186,6 +202,29 @@ type Mutate = (path: string, method: string, body?: unknown, version?: number) =
 
 type LoadState = { status: "loading" } | { status: "error"; error: PlannerError } | { status: "ready"; data: TripDetail };
 
+type TripView = "plan" | "table" | "today" | "expenses" | "recap";
+
+// Onglets de chaque vue : avant, on prépare ; pendant, la journée et les dépenses ; après, le bilan.
+const PHASE_VIEWS: Record<TripPhase, TripView[]> = {
+  before: ["plan", "table"],
+  during: ["today", "expenses"],
+  after: ["recap", "expenses"],
+};
+
+const VIEW_ICONS: Record<TripView, IconName> = { plan: "calendar", table: "category", today: "explore", expenses: "book", recap: "sparkles" };
+
+// Après le voyage : rien encore (récapitulatif, récit à écrire à partir du voyage…), annoncé honnêtement.
+function AfterTripSoon() {
+  const t = useTranslations("Planner.phases");
+  return (
+    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <Icon name="clock" className="size-8 text-accent" />
+      <h2 className="font-display text-headline-sm text-ink">{t("soonTitle")}</h2>
+      <p className="max-w-md text-body-sm text-ink-soft">{t("soonText")}</p>
+    </Card>
+  );
+}
+
 export function TripPlanner({ tripId }: { tripId: string }) {
   const t = useTranslations("Planner");
   const confirm = useConfirm();
@@ -204,7 +243,11 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   const [sharing, setSharing] = useState(false);
   // Pass tout juste activé : invitation à faire venir les compagnons (ils en profitent sans payer).
   const [passWelcome, setPassWelcome] = useState(false);
-  const [view, setView] = useState<"plan" | "table" | "expenses">("plan");
+  // Vue Avant / Pendant / Après (null : celle du moment) et onglet ouvert dans cette vue (null : le premier).
+  // Jour de l'appareil, fixé à l'ouverture : la phase du moment et le jour mis en avant.
+  const [today] = useState(() => localDay(new Date()));
+  const [chosenPhase, setChosenPhase] = useState<TripPhase | null>(null);
+  const [chosenView, setChosenView] = useState<TripView | null>(null);
   const [passFeature, setPassFeature] = useState<TripPassFeature | null>(null);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [copilotRequest, setCopilotRequest] = useState<CopilotRequest | null>(null);
@@ -396,8 +439,11 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   }
 
   const { trip, items, tasks, role, pass, mapsUrls, map, undo: lastChange } = state.data;
-  // Lecteur : consultation seule (l'API refuse de toute façon les modifications).
-  const canEdit = role !== "viewer";
+  const phase = chosenPhase ?? currentPhase(trip, today);
+  const view = chosenView && PHASE_VIEWS[phase].includes(chosenView) ? chosenView : PHASE_VIEWS[phase][0];
+  const { frozen } = state.data.lock;
+  // Lecteur, ou voyage terminé (programme figé) : consultation seule (l'API refuse de toute façon les modifications).
+  const canEdit = role !== "viewer" && !frozen;
 
   return (
     <div className="flex flex-col gap-6">
@@ -405,6 +451,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         trip={trip}
         items={items}
         role={role}
+        frozen={frozen}
         passActive={pass.active}
         mutate={mutate}
         onError={setError}
@@ -441,19 +488,39 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         </div>
       )}
 
-      <div role="tablist" aria-label={t("views.label")} className="grid grid-cols-3 gap-1 rounded-lg bg-surface-muted p-1 sm:flex sm:self-start">
-        {(["plan", "table", "expenses"] as const).map((value) => (
+      {frozen && phase !== "after" && (
+        <p role="status" className="flex items-center gap-2 rounded-lg bg-surface-muted px-4 py-3 text-body-sm text-ink">
+          <Icon name="lock" className="size-4.5 shrink-0 text-ink-soft" />
+          <span className="flex-1">{t("journal.frozenBanner")}</span>
+          <button type="button" onClick={() => { setChosenPhase("after"); setChosenView(null); }} className="font-medium text-accent hover:underline">
+            {t("journal.open")}
+          </button>
+        </p>
+      )}
+
+      <TripPhaseTimeline
+        trip={trip}
+        today={today}
+        phase={phase}
+        onChange={(value) => {
+          setChosenPhase(value);
+          setChosenView(null);
+        }}
+      />
+
+      <div role="tablist" aria-label={t("views.label")} className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1 sm:flex sm:self-start">
+        {PHASE_VIEWS[phase].map((value) => (
           <button
             key={value}
             type="button"
             role="tab"
             aria-selected={view === value}
-            onClick={() => setView(value)}
+            onClick={() => setChosenView(value)}
             className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 font-display text-label-lg transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none sm:px-4 ${
               view === value ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"
             }`}
           >
-            <Icon name={value === "plan" ? "calendar" : value === "table" ? "category" : "book"} className="size-4.5" />
+            <Icon name={VIEW_ICONS[value]} className="size-4.5" />
             {t(`views.${value}`)}
           </button>
         ))}
@@ -468,6 +535,19 @@ export function TripPlanner({ tripId }: { tripId: string }) {
           canEdit={canEdit}
           onColor={(item, color) => mutate(`/items/${item.id}`, "PATCH", { color }, item.version)}
         />
+      ) : view === "recap" ? (
+        <div className="flex flex-col gap-6">
+          {/* key : repart du carnet enregistré après chaque écriture (finalisation, réouverture). */}
+          <TripJournal
+            key={`${state.data.journal?.finalized_at ?? "draft"}-${frozen}`}
+            trip={trip}
+            items={items}
+            journal={state.data.journal}
+            frozen={frozen}
+            mutate={mutate}
+          />
+          {state.data.journal?.finalized_at && <AfterTripSoon />}
+        </div>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="flex min-w-0 flex-col gap-6">
@@ -479,6 +559,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
               passActive={pass.active}
               mapsUrls={mapsUrls}
               impacts={state.data.impacts}
+              lodgings={state.data.lodgings}
               onLocked={setPassFeature}
               onAsk={openCopilot}
               onBusyChange={setDayBusy}
@@ -490,12 +571,15 @@ export function TripPlanner({ tripId }: { tripId: string }) {
           </div>
           <aside className="flex flex-col gap-6">
             <CopilotCard detail={state.data} onOpen={openCopilot} />
-            {!pass.active && <TripPassCard pass={pass} onOpen={() => setPassFeature("info")} />}
-            <TaskChecklist tasks={tasks} mutate={mutate} canEdit={canEdit} />
+            {/* Avant le départ : préparer (pass, checklist, budget) ; pendant : seulement ce qui sert sur place. */}
+            {view === "plan" && !pass.active && <TripPassCard pass={pass} onOpen={() => setPassFeature("info")} />}
+            {view === "plan" && <TaskChecklist tasks={tasks} mutate={mutate} canEdit={canEdit} />}
             <TransportLinksCard
               countries={[...new Set([trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)])]}
             />
-            <BudgetCard trip={trip} mutate={mutate} canEdit={canEdit} onAsk={() => openCopilot({ kind: "chat", draft: t("copilot.prefill.budget") })} />
+            {view === "plan" && (
+              <BudgetCard trip={trip} mutate={mutate} canEdit={canEdit} onAsk={() => openCopilot({ kind: "chat", draft: t("copilot.prefill.budget") })} />
+            )}
           </aside>
         </div>
       )}
@@ -512,7 +596,8 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         onReload={reloadTrip}
         onUpsell={setPassFeature}
       />
-      {online && !copilotOpen && (
+      {/* Carnet de voyage : programme figé, Biirbou n'a plus rien à proposer (et son bouton cacherait « Finaliser »). */}
+      {online && !copilotOpen && view !== "recap" && (
         <CopilotLauncher
           onOpen={() => openCopilot()}
           mood={
@@ -540,6 +625,7 @@ function TripHeader({
   trip,
   items,
   role,
+  frozen,
   passActive,
   mutate,
   onError,
@@ -553,6 +639,8 @@ function TripHeader({
   trip: Trip;
   items: TripItem[];
   role: TripRole;
+  // Voyage terminé : programme figé, plus de réimagination.
+  frozen: boolean;
   passActive: boolean;
   mutate: Mutate;
   onError: (error: PlannerError) => void;
@@ -585,7 +673,7 @@ function TripHeader({
   function exportCsv() {
     const days = tripDays(trip.start_date, trip.end_date);
     const csv = buildTripCsv({ trip, items }, days, {
-      headers: ["day", "date", "time", "category", "title", "description", "source"].map((key) => t(`export.columns.${key}`)),
+      headers: ["day", "date", "time", "end", "category", "title", "description", "source"].map((key) => t(`export.columns.${key}`)),
       category: (category) => t(`categories.${category as ItemCategory}`),
       dayLabel: (number) => t("days.label", { number }),
     });
@@ -628,7 +716,7 @@ function TripHeader({
             </Link>
             <span aria-hidden="true"> / </span>
             {flagEmoji(trip.destination_country_code)}{" "}
-            {trip.destination_city ?? countryName(trip.destination_country_code, "fr")}
+            {trip.destination_name ?? countryName(trip.destination_country_code, "fr")}
           </nav>
 
           {editing ? (
@@ -722,7 +810,7 @@ function TripHeader({
               {t("trip.delete")}
             </Button>
           )}
-          {role !== "viewer" && (
+          {role !== "viewer" && !frozen && (
             <Button size="sm" onClick={onRegenerate} disabled={regenerating} className="gap-1.5">
               <Icon name="sparkles" className="size-4" />
               {regenerating ? t("trip.regenerating") : t("trip.regenerate")}
@@ -744,7 +832,7 @@ function TripHeader({
         {trip.destinations.length > 1 && (
           <Chip icon="pin">
             <span className="sr-only">{t("trip.route")} </span>
-            {trip.destinations.map((place) => place.city ?? countryName(place.country_code, "fr")).join(" · ")}
+            {trip.destinations.map((place) => place.name).join(" · ")}
           </Chip>
         )}
         <Chip icon="category">{trip.archetype.label}</Chip>
@@ -776,12 +864,7 @@ function TripHeader({
         </button>
       </p>
 
-      {trip.instructions && (
-        <details className="rounded-lg bg-surface-muted p-4 text-body-sm text-ink-soft">
-          <summary className="cursor-pointer font-display text-label-lg text-ink">{t("trip.wishesTitle")}</summary>
-          <p className="mt-2 whitespace-pre-line">{trip.instructions}</p>
-        </details>
-      )}
+      <TripWishesEditor wishes={trip.instructions} canEdit={role !== "viewer"} mutate={mutate} />
 
       {trip.season_note && (
         <div className="flex gap-3 rounded-lg bg-surface-muted p-4">
@@ -811,6 +894,7 @@ const WEATHER_HORIZON_DAYS = 9;
 function DayPlanner({
   trip,
   items,
+  lodgings,
   mutate,
   canEdit,
   passActive,
@@ -823,6 +907,7 @@ function DayPlanner({
 }: {
   trip: Trip;
   items: TripItem[];
+  lodgings: TripLodging[];
   mutate: Mutate;
   canEdit: boolean;
   passActive: boolean;
@@ -1003,7 +1088,7 @@ function DayPlanner({
         {!canEdit ? null : adding ? (
           <ItemForm
             days={days}
-            initial={{ day, start_time: "09:00", title: "", description: null, category: "activity" }}
+            initial={{ day, start_time: "09:00", duration_minutes: 60, title: "", description: null, category: "activity" }}
             onCancel={() => setAdding(false)}
             onSubmit={async (body) => {
               if (await mutate("/items", "POST", body)) setAdding(false);
@@ -1015,6 +1100,15 @@ function DayPlanner({
             {t("item.add")}
           </Button>
         )}
+
+        <LodgingBlock
+          key={day}
+          day={day}
+          lodging={lodgings.find((lodging) => lodging.day === day) ?? null}
+          previous={lodgings.find((lodging) => lodging.day === days[dayNumber - 2]) ?? null}
+          canEdit={canEdit}
+          mutate={mutate}
+        />
       </div>
     </Card>
   );
@@ -1101,7 +1195,14 @@ function ItemRow({
       onClick={openFromCard}
       className={`relative flex gap-3 rounded-lg bg-surface-muted p-4 sm:gap-4 ${impact ? "ring-1 ring-accent/60" : ""} ${canEdit ? "cursor-pointer active:bg-line/60 sm:cursor-auto sm:active:bg-surface-muted" : ""}`}
     >
-      <span className="w-11 shrink-0 font-display text-label-lg text-ink sm:w-12">{item.start_time}</span>
+      <span className="flex w-11 shrink-0 flex-col sm:w-12">
+        <span className="font-display text-label-lg text-ink">{item.start_time}</span>
+        {item.duration_minutes !== null && (
+          <span className="text-label-sm text-ink-soft tabular-nums" title={durationText(t, item.duration_minutes)}>
+            {endTime(item.start_time, item.duration_minutes)}
+          </span>
+        )}
+      </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-center gap-2 font-display text-label-lg text-ink">
           <Icon name={CATEGORY_ICONS[item.category]} className="size-4.5 text-ink-soft" />
@@ -1226,7 +1327,17 @@ function ItemOrigin({ item }: { item: TripItem }) {
   );
 }
 
-type ItemFormValues = Pick<TripItem, "day" | "start_time" | "title" | "description" | "category">;
+type ItemFormValues = Pick<TripItem, "day" | "start_time" | "duration_minutes" | "title" | "description" | "category">;
+
+// Durées proposées à la main (minutes) ; une durée estimée par Biirbou hors de la liste reste choisie.
+const DURATION_CHOICES = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720];
+
+// « 45 min », « 2 h », « 2 h 30 ».
+export function durationText(t: ReturnType<typeof useTranslations<"Planner">>, minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours === 0 ? t("item.durationMinutes", { minutes: rest }) : t("item.durationHours", { hours, minutes: String(rest).padStart(2, "0"), rest });
+}
 
 function ItemForm({
   days,
@@ -1236,7 +1347,7 @@ function ItemForm({
 }: {
   days: string[];
   initial: ItemFormValues;
-  onSubmit: (body: Record<string, string>) => Promise<void>;
+  onSubmit: (body: Record<string, string | number | null>) => Promise<void>;
   onCancel: () => void;
 }) {
   const t = useTranslations("Planner");
@@ -1250,6 +1361,7 @@ function ItemForm({
     await onSubmit({
       day: String(form.get("day")),
       startTime: String(form.get("startTime")),
+      durationMinutes: form.get("durationMinutes") ? Number(form.get("durationMinutes")) : null,
       title: String(form.get("title")),
       description: String(form.get("description") ?? ""),
       category: String(form.get("category")),
@@ -1259,7 +1371,7 @@ function ItemForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 rounded-lg border border-line p-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
         <Field id="item-day" label={t("days.title")}>
           <select id="item-day" name="day" defaultValue={initial.day} className={`h-11 ${FIELD_CLASS_NAME}`}>
             {days.map((value, index) => (
@@ -1274,6 +1386,18 @@ function ItemForm({
         </Field>
         <Field id="item-time" label={t("item.time")}>
           <Input id="item-time" name="startTime" type="time" defaultValue={initial.start_time} required />
+        </Field>
+        <Field id="item-duration" label={t("item.duration")}>
+          <select id="item-duration" name="durationMinutes" defaultValue={initial.duration_minutes ?? ""} className={`h-11 ${FIELD_CLASS_NAME}`}>
+            <option value="">{t("item.durationUnknown")}</option>
+            {[...new Set([...DURATION_CHOICES, ...(initial.duration_minutes ? [initial.duration_minutes] : [])])]
+              .sort((a, b) => a - b)
+              .map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {durationText(t, minutes)}
+                </option>
+              ))}
+          </select>
         </Field>
         <Field id="item-category" label={t("item.category")}>
           <select id="item-category" name="category" defaultValue={initial.category} className={`h-11 ${FIELD_CLASS_NAME}`}>

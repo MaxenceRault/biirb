@@ -14,7 +14,9 @@ import { TripCard, type TripSummary } from "@/components/TripCard";
 import { TripContextBar } from "@/components/TripContextBar";
 import type { Archetype } from "@/lib/posts";
 import { Textarea } from "@/components/ui/Textarea";
-import { TRIP_INSTRUCTIONS_MAX, TRIP_MAX_DAYS, TRIP_MAX_DESTINATIONS } from "@/schemas/trip.schema";
+import { TRIP_INSTRUCTIONS_MAX, TRIP_MAX_DAYS, TRIP_MAX_DESTINATIONS, type TripPreferences } from "@/schemas/trip.schema";
+import { TripPreferenceSliders } from "@/components/TripPreferenceSliders";
+import { TripImport, type BookedItem, type ImportDraft, type ImportedLodging } from "@/components/TripImport";
 import { TRIP_MAX_TRAVELERS } from "@/schemas/trip-share.schema";
 import { apiFetch, getSessionSnapshot } from "@/client/session";
 import { plannerError, type PlannerError } from "@/components/TripPlanner";
@@ -32,6 +34,13 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<PlannerError | null>(null);
+  // Création en deux temps dans le même encadré : le voyage (étapes, dates…), puis « Affinez vos envies » (curseurs).
+  const [step, setStep] = useState<"details" | "preferences">("details");
+  const [preferences, setPreferences] = useState<TripPreferences>({});
+  // Voyage importé d'un document : préremplit le formulaire (remonté par sa clé) ; réservations gardées à la création.
+  const [imported, setImported] = useState<{ draft: ImportDraft; version: number } | null>(null);
+  const [booked, setBooked] = useState<BookedItem[]>([]);
+  const [lodgings, setLodgings] = useState<ImportedLodging[]>([]);
 
   // Confort uniquement : la vraie protection est la vérification du JWT par l'API.
   useEffect(() => {
@@ -57,7 +66,10 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Étape 1 validée par le navigateur (champs requis) : on passe aux curseurs, sans appeler Biirbou.
+    if (step === "details") return setStep("preferences");
     const form = new FormData(event.currentTarget);
+    const inTrip = ({ day }: { day: string }) => day >= String(form.get("startDate") ?? "") && day <= String(form.get("endDate") ?? "");
     const body = {
       ...Object.fromEntries(
         ["startDate", "endDate", "archetype", "instructions"]
@@ -67,6 +79,11 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
       // Champs cachés du TripContextBar.
       destinations: form.getAll("destination").map((value) => JSON.parse(String(value)) as unknown),
       travelers: Number(form.get("travelers")),
+      preferences,
+      // Dates changées depuis l'import : seules les réservations encore dans le voyage partent.
+      bookedItems: booked.filter(inTrip),
+      importedLodgings: lodgings.filter(inTrip),
+      importedDayPlaces: (imported?.draft.dayPlaces ?? []).filter(inTrip).map(({ day, placeId }) => ({ day, placeId })),
     };
 
     setPending(true);
@@ -93,15 +110,54 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
           {t("create.title")}
         </h2>
         <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <TripContextBar
-            idPrefix="trip"
-            archetypes={archetypes}
-            maxDays={TRIP_MAX_DAYS}
-            maxDestinations={TRIP_MAX_DESTINATIONS}
-            maxTravelers={TRIP_MAX_TRAVELERS}
-            disablePast
-          />
-          <TripWishes />
+          {/* Étape 1 masquée (pas retirée) à l'étape 2 : ses champs partent avec le formulaire. */}
+          <div className={step === "details" ? "flex flex-col gap-3" : "hidden"}>
+            <TripImport
+              onUse={(draft) => {
+                setImported((current) => ({ draft, version: (current?.version ?? 0) + 1 }));
+                setBooked(draft.items);
+                setLodgings(draft.lodgings);
+              }}
+            />
+            <TripContextBar
+              key={imported?.version ?? 0}
+              initial={imported?.draft}
+              idPrefix="trip"
+              archetypes={archetypes}
+              maxDays={TRIP_MAX_DAYS}
+              maxDestinations={TRIP_MAX_DESTINATIONS}
+              maxTravelers={TRIP_MAX_TRAVELERS}
+              disablePast
+            />
+            {booked.length > 0 && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
+                <Icon name="lock" className="size-4 text-accent" />
+                {t("import.keptCount", { count: booked.length })}
+                <button type="button" onClick={() => setBooked([])} className="font-medium text-accent hover:underline">
+                  {t("import.dropKept")}
+                </button>
+              </p>
+            )}
+            {lodgings.length > 0 && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
+                <Icon name="hotel" className="size-4 text-accent" />
+                {t("import.lodgingCount", { count: lodgings.length })}
+                <button type="button" onClick={() => setLodgings([])} className="font-medium text-accent hover:underline">
+                  {t("import.dropLodgings")}
+                </button>
+              </p>
+            )}
+            <TripWishes />
+          </div>
+          {step === "preferences" && (
+            <Card className="flex flex-col gap-5 p-6">
+              <div className="flex flex-col gap-1">
+                <h3 className="font-display text-headline-sm text-ink">{t("preferences.title")}</h3>
+                <p className="text-body-sm text-ink-soft">{t("preferences.intro")}</p>
+              </div>
+              <TripPreferenceSliders value={preferences} onChange={setPreferences} />
+            </Card>
+          )}
           <div className="flex flex-col items-end gap-2">
             <FormError>{error && t(`errors.${error}`)}</FormError>
             {list.status === "ready" && list.aiQuota.limit !== null && (
@@ -110,10 +166,27 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
               </p>
             )}
             {pending && <ReasoningText phrases={t.raw("create.reasoning") as string[]} />}
-            <Button type="submit" disabled={pending} className="w-full gap-2 sm:w-auto">
-              <Icon name="sparkles" className="size-4.5" />
-              {t("create.submit")}
-            </Button>
+            <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+              {step === "preferences" && (
+                <Button variant="secondary" onClick={() => setStep("details")} disabled={pending} className="w-full gap-2 sm:w-auto">
+                  <Icon name="arrowBack" className="size-4.5" />
+                  {t("create.back")}
+                </Button>
+              )}
+              <Button type="submit" disabled={pending} className="w-full gap-2 sm:w-auto">
+                {step === "details" ? (
+                  <>
+                    {t("create.next")}
+                    <Icon name="arrowBack" className="size-4.5 rotate-180" />
+                  </>
+                ) : (
+                  <>
+                    <Icon name="sparkles" className="size-4.5" />
+                    {t("create.submit")}
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </form>
       </section>

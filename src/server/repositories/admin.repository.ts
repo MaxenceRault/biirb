@@ -113,7 +113,7 @@ export async function findSales(from: string, to: string): Promise<{ rows: Sales
     db.query<SalesCounts>(
       `select
          (select count(*)::int from trip_pass where bmc_payment_id is null and created_at >= $1 and created_at < $2) as gifts,
-         (select count(*)::int from trip_pass where trip_id is null and refunded_at is null and revoked_at is null) as unassigned,
+         (select count(*)::int from trip_pass where trip_id is null and user_id is null and refunded_at is null and revoked_at is null) as unassigned,
          (select count(*)::int from trip_pass_order where created_at > now() - interval '24 hours') as open_orders,
          (select count(*)::int from trip where created_at >= $1 and created_at < $2) as trips_created,
          (select count(distinct t.id)::int from trip t join trip_pass p on p.trip_id = t.id
@@ -143,8 +143,8 @@ export async function findUserTransactions(userId: string): Promise<UserTransact
     `select 'trip_pass' as kind, p.id, p.bmc_payment_id::text, p.amount::text, p.currency,
             case when p.refunded_at is not null then 'refunded'
                  when p.revoked_at is not null then 'revoked'
-                 when p.trip_id is null then 'unassigned'
                  when p.bmc_payment_id is null then 'gift'
+                 when p.trip_id is null then 'unassigned'
                  else 'active' end as status,
             t.public_id as trip_public_id, t.title as trip_title, p.created_at
        from trip_pass p left join trip t on t.id = p.trip_id

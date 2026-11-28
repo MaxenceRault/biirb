@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export type Place = { key: string; label: string; country: string; state?: string; city?: string };
+// Lieu GeoNames renvoyé par /api/v1/locations : id (enregistré), nom et libellé en français.
+export type Place = { id: number; kind: "country" | "admin1" | "region" | "island" | "city"; country: string; name: string; label: string };
 
 const SEARCH_DELAY_MS = 250;
 
@@ -10,6 +11,8 @@ export function usePlaceSearch() {
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
   const [error, setError] = useState(false);
+  // Recherche terminée sans résultat : le champ propose d'écrire le lieu dans les envies pour Biirbou.
+  const [noResult, setNoResult] = useState(false);
   const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Une réponse plus ancienne (frappe rapide) est ignorée.
   const lastRequest = useRef(0);
@@ -19,6 +22,7 @@ export function usePlaceSearch() {
   function changeQuery(value: string) {
     setQuery(value);
     setError(false);
+    setNoResult(false);
     clearTimeout(searchTimer.current);
 
     if (value.trim().length < 2) {
@@ -36,7 +40,9 @@ export function usePlaceSearch() {
     if (requestId !== lastRequest.current) return;
 
     setError(!data);
-    setPlaces((data?.places as Place[] | undefined) ?? []);
+    const found = (data?.places as Place[] | undefined) ?? [];
+    setPlaces(found);
+    setNoResult(Boolean(data) && found.length === 0);
   }
 
   function reset(nextQuery = "") {
@@ -44,7 +50,8 @@ export function usePlaceSearch() {
     lastRequest.current++;
     setQuery(nextQuery);
     setPlaces([]);
+    setNoResult(false);
   }
 
-  return { query, places, error, changeQuery, reset };
+  return { query, places, error, noResult, changeQuery, reset };
 }

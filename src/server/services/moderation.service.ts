@@ -66,7 +66,7 @@ async function moderateImages(images: Buffer[]): Promise<ModerationResult> {
       system: SYSTEM_PROMPT,
       prompt: images.length > 1 ? `${images.length} photos à vérifier.` : "Photo à vérifier.",
       schema: SCHEMA,
-      images: images.map((data) => ({ mimeType: "image/jpeg", data })),
+      attachments: images.map((data) => ({ mimeType: "image/jpeg", data })),
       temperature: 0,
       maxOutputTokens: 64,
       timeoutMs: 20_000,

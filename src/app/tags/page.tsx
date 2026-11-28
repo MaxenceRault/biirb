@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Footer } from "@/components/Footer";
@@ -9,18 +9,22 @@ import { StoryCard, StoryGrid } from "@/components/StoryCard";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { flagEmoji } from "@/lib/country";
-import { getPostsByPlace, type PlacePosts } from "@/server/services/post.service";
-import { placeSchema } from "@/schemas/post.schema";
+import { countryPlaceId, getPostsByPlace, legacyPlaceId, type PlacePosts } from "@/server/services/post.service";
+import { legacyPlaceQuerySchema, placePageQuerySchema } from "@/schemas/post.schema";
 
 type SearchParams = PageProps<"/tags">["searchParams"];
 
-// /tags?country=FR[&state=IDF&city=Montesson]. Lieu invalide ou inconnu → 404.
-const getPlacePosts = cache(async (params: Awaited<SearchParams>): Promise<(PlacePosts & { countryCode: string }) | null> => {
-  const place = placeSchema.safeParse(params);
-  if (!place.success) return null;
-
-  const result = await getPostsByPlace(place.data);
-  return result && { ...result, countryCode: place.data.country };
+// /tags?place=<numéro GeoNames> ou /tags?country=FR. Ancien lien (&state=…&city=…) → 308 vers le lieu. Inconnu → 404.
+const getPlacePosts = cache(async (params: Awaited<SearchParams>): Promise<PlacePosts | null> => {
+  const query = placePageQuerySchema.safeParse(params);
+  if (!query.success) {
+    const legacy = legacyPlaceQuerySchema.safeParse(params);
+    const placeId = legacy.success ? legacyPlaceId(legacy.data.country, legacy.data.city ?? null) : null;
+    if (placeId) permanentRedirect(`/tags?place=${placeId}`);
+    return null;
+  }
+  const placeId = "place" in query.data ? query.data.place : countryPlaceId(query.data.country);
+  return placeId ? getPostsByPlace(placeId) : null;
 });
 
 export async function generateMetadata({ searchParams }: PageProps<"/tags">): Promise<Metadata> {
@@ -28,7 +32,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/tags">): Pr
   if (!result) return {};
 
   const t = await getTranslations("Tags");
-  return { title: t("metaTitle", { place: result.place.city ?? result.place.state ?? result.place.country }) };
+  return { title: t("metaTitle", { place: result.place.name }) };
 }
 
 export default function TagsPage({ searchParams }: PageProps<"/tags">) {
@@ -54,10 +58,8 @@ async function PlacePostsList({ searchParams }: { searchParams: SearchParams }) 
 
   const t = await getTranslations("Tags");
   const { place, posts } = result;
-  const name = place.city ?? place.state ?? place.country;
-  const parent = [place.city ? place.state : null, place.city || place.state ? place.country : null]
-    .filter(Boolean)
-    .join(", ");
+  const name = place.name;
+  const parent = [place.region, place.kind === "country" ? null : place.country].filter(Boolean).join(", ");
 
   return (
     <div className="flex flex-col gap-8">
@@ -70,7 +72,7 @@ async function PlacePostsList({ searchParams }: { searchParams: SearchParams }) 
           {t("back")}
         </Link>
         <h1 className="font-display text-headline-xl-mobile text-ink md:text-headline-xl">
-          {t("title", { place: name })} <span aria-hidden="true">{flagEmoji(result.countryCode)}</span>
+          {t("title", { place: name })} <span aria-hidden="true">{flagEmoji(place.countryCode)}</span>
         </h1>
         <p className="flex flex-wrap items-center gap-2 text-body-md text-ink-soft">
           {parent && (

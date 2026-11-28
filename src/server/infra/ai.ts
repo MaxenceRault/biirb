@@ -1,20 +1,39 @@
 import "server-only";
-import { GoogleGenAI, type Schema } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type Schema } from "@google/genai";
 import { getConfig } from "@/server/config";
 
-// Gemini sur Vertex AI, authentifié par IAM : aucune clé API. Flash-Lite : le modèle le moins cher.
-const MODEL = "gemini-2.5-flash-lite";
+// Gemini sur Vertex AI, authentifié par IAM : aucune clé API.
+// Plannings et discussion : Gemini 3 Flash, qui réfléchit avant de répondre (niveau choisi par l'appel). Servi
+// seulement par le point d'accès « global » (Google choisit la région de traitement, pas forcément en Europe).
+// Photos (modération) : Flash-Lite, le moins cher, dans la région du projet (VERTEX_LOCATION, Paris).
+const REASONING_MODEL = "gemini-3-flash-preview";
+const REASONING_LOCATION = "global";
+const VISION_MODEL = "gemini-2.5-flash-lite";
 // Un planning d'un mois peut prendre une minute.
 const TIMEOUT_MS = 100_000;
 
-const globalForAi = globalThis as unknown as { genai?: GoogleGenAI };
+export type AiThinking = "high" | "medium" | "low";
 
-function getClient() {
+const THINKING_LEVELS: Record<AiThinking, ThinkingLevel> = {
+  high: ThinkingLevel.HIGH,
+  medium: ThinkingLevel.MEDIUM,
+  low: ThinkingLevel.LOW,
+};
+
+const globalForAi = globalThis as unknown as { genai?: Map<string, GoogleGenAI> };
+
+function getClient(location: string | null) {
   const vertex = getConfig().vertex;
   if (!vertex) throw new Error("GCP_PROJECT_ID et VERTEX_LOCATION doivent être définies");
 
-  globalForAi.genai ??= new GoogleGenAI({ vertexai: true, project: vertex.project, location: vertex.location });
-  return globalForAi.genai;
+  const where = location ?? vertex.location;
+  globalForAi.genai ??= new Map();
+  let client = globalForAi.genai.get(where);
+  if (!client) {
+    client = new GoogleGenAI({ vertexai: true, project: vertex.project, location: where });
+    globalForAi.genai.set(where, client);
+  }
+  return client;
 }
 
 type GenerateJsonOptions = {
@@ -22,9 +41,13 @@ type GenerateJsonOptions = {
   prompt: string;
   // Réponse imposée en JSON, mais toujours à revalider (donnée non fiable).
   schema: Schema;
+  // Réflexion avant la réponse (Gemini 3 Flash). Absent : Flash-Lite, sans réflexion (modération des photos).
+  thinking?: AiThinking;
   maxOutputTokens?: number;
+  // Flash-Lite seulement : Google recommande de laisser Gemini 3 à sa température par défaut (1).
   temperature?: number;
-  images?: { mimeType: string; data: Buffer }[];
+  // Pièces jointes lues par le modèle : photos (modération), PDF d'un voyage importé.
+  attachments?: { mimeType: string; data: Buffer }[];
   timeoutMs?: number;
 };
 
@@ -32,21 +55,22 @@ export async function generateJson({
   system,
   prompt,
   schema,
+  thinking,
   maxOutputTokens = 32_768,
   temperature = 0.7,
-  images = [],
+  attachments = [],
   timeoutMs = TIMEOUT_MS,
 }: GenerateJsonOptions): Promise<unknown> {
-  const request = getClient().models.generateContent({
-    model: MODEL,
+  const request = getClient(thinking ? REASONING_LOCATION : null).models.generateContent({
+    model: thinking ? REASONING_MODEL : VISION_MODEL,
     contents:
-      images.length > 0
+      attachments.length > 0
         ? [
             {
               role: "user",
               parts: [
                 { text: prompt },
-                ...images.map(({ mimeType, data }) => ({ inlineData: { mimeType, data: data.toString("base64") } })),
+                ...attachments.map(({ mimeType, data }) => ({ inlineData: { mimeType, data: data.toString("base64") } })),
               ],
             },
           ]
@@ -55,7 +79,8 @@ export async function generateJson({
       systemInstruction: system,
       responseMimeType: "application/json",
       responseSchema: schema,
-      temperature,
+      // La réflexion compte dans maxOutputTokens : la limite doit laisser la place au JSON après elle.
+      ...(thinking ? { thinkingConfig: { thinkingLevel: THINKING_LEVELS[thinking] } } : { temperature }),
       maxOutputTokens,
       abortSignal: AbortSignal.timeout(timeoutMs),
     },

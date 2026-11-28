@@ -1,4 +1,5 @@
 import "server-only";
+import { withPlaceName } from "@/server/services/location.service";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { logInfo } from "@/server/logger";
@@ -41,9 +42,9 @@ export class ProfileError extends Error {
 
 export type MyProfile = {
   user: ProfileUser;
-  stories: PostSummary[];
+  stories: (PostSummary & { destination_name: string | null })[];
   storyCount: number;
-  saved: PostSummaryWithAuthor[];
+  saved: (PostSummaryWithAuthor & { destination_name: string | null })[];
 };
 
 const STORIES_LIMIT = 12;
@@ -58,7 +59,7 @@ export async function getMyProfile(userId: string): Promise<MyProfile> {
 
   // Token valide mais compte supprimé entre-temps.
   if (!user) throw new ProfileError("NOT_FOUND");
-  return { user, stories: posts, storyCount: total, saved };
+  return { user, stories: posts.map(withPlaceName), storyCount: total, saved: saved.map(withPlaceName) };
 }
 
 // Identité affichée même sur un profil privé (jamais email, rôle interne ni réglages).
@@ -68,7 +69,7 @@ export type PublicIdentity = Pick<
 >;
 
 // Récit d'une grille publique : sans les champs internes (is_hidden, pending_review).
-export type PublicStory = Omit<PostSummary, "is_hidden" | "pending_review">;
+export type PublicStory = Omit<PostSummary, "is_hidden" | "pending_review"> & { destination_name: string | null };
 
 export type PublicProfile =
   | { isPrivate: true; user: PublicIdentity }
@@ -78,7 +79,7 @@ export type PublicProfile =
       stories: PublicStory[];
       storyCount: number;
       // null : l'utilisateur ne montre pas ses enregistrés.
-      saved: PostSummaryWithAuthor[] | null;
+      saved: (PostSummaryWithAuthor & { destination_name: string | null })[] | null;
     };
 
 // Profil vu par un visiteur (/profile/{pseudo}). Les réglages de confidentialité sont appliqués ICI :
@@ -102,14 +103,14 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     user: { ...identity, location: profile.location, created_at: profile.created_at },
     stories: posts.map(toPublicStory),
     storyCount: total,
-    saved,
+    saved: saved?.map(withPlaceName) ?? null,
   };
 }
 
 // Allowlist des champs d'un récit envoyés à un visiteur.
 function toPublicStory(story: PostSummary): PublicStory {
-  const { id, title, slug, photo_url, photo_alt, destination_country_code, destination_state_code, destination_city, start_date, created_at } = story;
-  return { id, title, slug, photo_url, photo_alt, destination_country_code, destination_state_code, destination_city, start_date, created_at };
+  const { id, title, slug, photo_url, photo_alt, destination_country_code, destination_place_id, start_date, created_at } = story;
+  return withPlaceName({ id, title, slug, photo_url, photo_alt, destination_country_code, destination_place_id, start_date, created_at });
 }
 
 // L'id vient du token, jamais du body.

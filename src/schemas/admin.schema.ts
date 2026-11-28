@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { BANNED_KINDS, BANNED_REASONS } from "@/server/moderationFilter";
 import { USER_ROLES } from "@/lib/roles";
+import { USERNAME_PATTERN } from "@/schemas/user.schema";
+import { TRIP_PASS_GIFT_MAX } from "@/schemas/trip.schema";
 
 // 50 lignes par page.
 const search = z.string().trim().min(1).max(60).optional();
@@ -55,7 +57,19 @@ export const adminGrantTripPassSchema = z
   })
   .refine((input) => input.passId === undefined || input.payerEmail !== undefined, { path: ["payerEmail"] });
 
+// POST /api/v1/admin/trip-passes/wallet : pass offerts à un compte, à activer avant expiresOn (facultatif).
+export const adminGiftWalletPassesSchema = z.strictObject({
+  username: z.string().trim().toLowerCase().regex(new RegExp(USERNAME_PATTERN)),
+  count: z.number().int().min(1).max(TRIP_PASS_GIFT_MAX),
+  // Jamais dans le passé : un pass déjà périmé ne servirait à rien.
+  expiresOn: z.iso
+    .date()
+    .refine((day) => day >= new Date().toISOString().slice(0, 10))
+    .optional(),
+});
+
 export type AdminGrantTripPassInput = z.infer<typeof adminGrantTripPassSchema>;
+export type AdminGiftWalletPassesInput = z.infer<typeof adminGiftWalletPassesSchema>;
 export type AdminCreateBannedWordInput = z.infer<typeof adminCreateBannedWordSchema>;
 export type AdminUpdateUserInput = z.infer<typeof adminUpdateUserSchema>;
 export type AdminUpdateSettingsInput = z.infer<typeof adminUpdateSettingsSchema>;

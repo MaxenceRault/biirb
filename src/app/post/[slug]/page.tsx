@@ -95,7 +95,9 @@ async function PostContent({ params }: Pick<PageProps<"/post/[slug]">, "params">
   const t = await getTranslations("Post");
   const format = await getFormatter();
   const { destination } = post;
-  const destinationLabel = [destination.city ?? destination.state, destination.country].filter(Boolean).join(", ");
+  // Lieu précis (ville, région, île) : null pour un pays entier.
+  const placeName = destination.kind === "country" ? null : destination.name;
+  const destinationLabel = [placeName, destination.country].filter(Boolean).join(", ");
   const dates = format.dateTimeRange(new Date(post.startDate), new Date(post.endDate), {
     day: "numeric",
     month: "short",
@@ -129,17 +131,7 @@ async function PostContent({ params }: Pick<PageProps<"/post/[slug]">, "params">
                       </Link>
                     </li>
                     <Crumb href={placeHref({ country: destination.countryCode })}>{destination.country}</Crumb>
-                    {destination.city && (
-                      <Crumb
-                        href={placeHref({
-                          country: destination.countryCode,
-                          state: destination.stateCode,
-                          city: destination.city,
-                        })}
-                      >
-                        {destination.city}
-                      </Crumb>
-                    )}
+                    {placeName && <Crumb href={placeHref({ country: destination.countryCode, placeId: destination.placeId })}>{placeName}</Crumb>}
                     <Crumb current>{post.title}</Crumb>
                   </ol>
                 </nav>
@@ -231,9 +223,9 @@ async function PostContent({ params }: Pick<PageProps<"/post/[slug]">, "params">
                 {post.tags.length > 0 && (
                   <ul aria-label={t("tagsLabel")} className="flex flex-wrap items-center gap-2">
                     {post.tags.map((tag) => (
-                      <li key={`${tag.countryCode}-${tag.stateCode}-${tag.city}`}>
+                      <li key={`${tag.countryCode}-${tag.placeId}`}>
                         <Link
-                          href={placeHref({ country: tag.countryCode, state: tag.stateCode, city: tag.city })}
+                          href={placeHref({ country: tag.countryCode, placeId: tag.placeId })}
                           className="block rounded-lg bg-surface-muted px-3.5 py-1.5 font-display text-label-md text-ink-soft transition hover:bg-line hover:text-ink"
                         >
                           #{tag.label} <span aria-hidden="true">{flagEmoji(tag.countryCode)}</span>
@@ -272,7 +264,7 @@ async function PostContent({ params }: Pick<PageProps<"/post/[slug]">, "params">
               <h2 className="mb-4 font-display text-headline-sm text-ink">{t("tripInfo")}</h2>
               <dl className="grid grid-cols-2 gap-3">
                 <TripFact icon="pin" label={t("destination")}>
-                  {destination.city ?? destination.country}{" "}
+                  {placeName ?? destination.country}{" "}
                   <span aria-hidden="true">{flagEmoji(destination.countryCode)}</span>
                 </TripFact>
                 <TripFact icon="calendar" label={t("duration")}>

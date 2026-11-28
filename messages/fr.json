@@ -560,7 +560,9 @@
     "archetypePlaceholder": "Choisir un type",
     "travelers": "Voyageurs",
     "travelersCount": "{count, plural, one {# voyageur} other {# voyageurs}}",
-    "placesError": "Impossible de charger les lieux. Réessayez."
+    "placesError": "Impossible de charger les lieux. Réessayez.",
+    "placeNotFound": "Lieu introuvable : choisissez la ville ou la région la plus proche.",
+    "placeNotFoundTrip": "Votre ville n'est pas dans la liste ? Choisissez la région ou la ville la plus proche, et écrivez-la dans vos envies pour Biirbou."
   },
   "Planner": {
     "map": {
@@ -573,7 +575,7 @@
     "subheading": "Choisissez une destination, vos dates et votre style de voyage : Biirbou compose un planning à partir des récits de la communauté, puis reste votre copilote pendant le séjour pour l'adapter au moindre imprévu.",
     "create": {
       "title": "Nouveau voyage",
-      "submit": "Planifier mon voyage avec Biirbou",
+      "submit": "Générer mon voyage avec Biirbou",
       "wishesLabel": "Vos envies pour Biirbou (facultatif)",
       "wishesPlaceholder": "Ex. : Je veux traverser le Japon du nord au sud, de Sapporo à Fukuoka en passant par Tokyo et Kyoto. Le 12 avril j'ai déjà réservé un ryokan à Hakone.",
       "wishesHint": "Ordre de visite, villes à ne pas manquer, jours déjà prévus, rythme, budget : Biirbou en tient compte et compose le parcours le plus logique.",
@@ -592,7 +594,9 @@
         "Biirbou picore les meilleures adresses",
         "Biirbou boucle sa valise"
       ],
-      "quota": "{count, plural, =0 {Biirbou a fini sa journée : il revient demain !} one {Biirbou peut encore vous aider # fois aujourd'hui.} other {Biirbou peut encore vous aider # fois aujourd'hui.}}"
+      "quota": "{count, plural, =0 {Biirbou a fini sa journée : il revient demain !} one {Biirbou peut encore vous aider # fois aujourd'hui.} other {Biirbou peut encore vous aider # fois aujourd'hui.}}",
+      "next": "Suivant : affiner mes envies",
+      "back": "Retour"
     },
     "list": {
       "title": "Vos voyages avec Biirbou",
@@ -650,7 +654,11 @@
       "seasonTitle": "À cette période",
       "idLabel": "ID du voyage :",
       "copyId": "Copier",
-      "idCopied": "Copié !"
+      "idCopied": "Copié !",
+      "wishesEdit": "Modifier",
+      "wishesAdd": "Ajouter",
+      "wishesEmpty": "Rien pour l'instant. Rythme, lieux à ne pas manquer, contraintes, réservations déjà faites : Biirbou s'en sert dans la discussion et quand il re-génère.",
+      "wishesHint": "Biirbou les relit à chaque message et à chaque re-génération."
     },
     "days": {
       "title": "Planning",
@@ -718,7 +726,11 @@
         "title": "Supprimer cette activité ?",
         "message": "« {title} » sera retirée du planning. Cette suppression ne pourra pas être annulée.",
         "action": "Supprimer"
-      }
+      },
+      "duration": "Durée",
+      "durationUnknown": "Non précisée",
+      "durationMinutes": "{minutes} min",
+      "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}"
     },
     "categories": {
       "transport": "Transport",
@@ -864,7 +876,12 @@
       "SUGGESTION_OUTDATED": "Cette proposition n'est plus valable : l'activité concernée a été modifiée ou supprimée entre-temps.",
       "NOTHING_TO_UNDO": "Il n'y a plus rien à annuler : le délai de 24 heures est passé.",
       "PLAN_CHANGED": "Le planning a été modifié depuis : ce changement de Biirbou ne peut plus être annulé.",
-      "ITEM_LOCKED": "Une activité est verrouillée : déverrouillez-la d'abord pour la modifier, la supprimer ou annuler ce changement."
+      "ITEM_LOCKED": "Une activité est verrouillée : déverrouillez-la d'abord pour la modifier, la supprimer ou annuler ce changement.",
+      "NO_WALLET_PASS": "Vous n'avez plus de pass à activer (déjà utilisé ou date limite passée).",
+      "TRIP_FROZEN": "Le voyage est terminé : son programme est figé. Notez ce que vous avez vraiment fait dans votre carnet (onglet Après).",
+      "PAST_LOCKED": "Biirbou ne modifie plus les jours déjà passés du voyage.",
+      "TRIP_NOT_OVER": "Le carnet de voyage s'ouvre le lendemain du dernier jour.",
+      "JOURNAL_LOCKED": "Ce carnet est finalisé et ne peut plus être modifié."
     },
     "pass": {
       "title": "Pass voyage",
@@ -897,7 +914,12 @@
       "soon": "Bientôt disponible",
       "terms": "Paiement unique, aucun abonnement. Un seul achat pour ce voyage : chaque membre invité en profite sans payer à son tour.",
       "welcome": "Pass voyage activé ! Invitez vos compagnons : ils en profitent aussitôt, sans rien payer.",
-      "welcomeClose": "Fermer"
+      "welcomeClose": "Fermer",
+      "walletTeaser": "{count, plural, one {Vous avez # pass voyage à utiliser : activez-le sur ce voyage pour tout le groupe.} other {Vous avez # pass voyage à utiliser : activez-en un sur ce voyage pour tout le groupe.}}",
+      "walletOpen": "Utiliser un de mes pass",
+      "walletOwned": "{count, plural, one {Vous avez # pass voyage à utiliser.} other {Vous avez # pass voyage à utiliser.}}",
+      "walletExpiry": "À activer avant le {date}.",
+      "walletActivate": "Activer un pass sur ce voyage"
     },
     "export": {
       "csv": "CSV",
@@ -910,7 +932,8 @@
         "category": "Catégorie",
         "title": "Activité",
         "description": "Description",
-        "source": "Récit source"
+        "source": "Récit source",
+        "end": "Fin"
       },
       "templatesLabel": "Modèle du PDF",
       "templates": {
@@ -997,7 +1020,9 @@
       "label": "Vue du voyage",
       "plan": "Planning",
       "expenses": "Dépenses",
-      "table": "Tableau"
+      "table": "Tableau",
+      "today": "Aujourd'hui",
+      "recap": "Mon carnet"
     },
     "expenses": {
       "add": "Nouvelle dépense",
@@ -1139,7 +1164,7 @@
     "checks": {
       "duplicate": "Déjà au programme : « {title} », jour {number} à {time}.",
       "maybeDuplicate": "Doublon possible avec « {title} », jour {number} à {time}.",
-      "sameTime": "À la même heure que « {title} »."
+      "sameTime": "En même temps que « {title} »."
     },
     "origin": {
       "post": "Récit de la communauté",
@@ -1256,6 +1281,189 @@
       "intro": "Sites officiels des transporteurs et des pass pour les pays de ce voyage. Biirbou indique dans les trajets du planning quand un pass vaut le coup.",
       "verify": "Vérifiez sur le site officiel le prix et ce que couvre un pass avant de l'acheter.",
       "backtrack": "Parcours : retour à {name} le {back} après l'avoir quittée le {left} ; si ce n'est pas voulu, demandez à Biirbou de réorganiser pour ne pas revenir sur vos pas."
+    },
+    "preferences": {
+      "title": "Affinez vos envies",
+      "intro": "Déplacez seulement les curseurs qui comptent pour vous : au milieu, Biirbou choisit selon le type de voyage.",
+      "budget": {
+        "label": "Budget",
+        "left": "Économique",
+        "right": "Confort",
+        "levels": [
+          "Très économique",
+          "Plutôt économique",
+          "Peu importe",
+          "Plutôt confort",
+          "Grand confort"
+        ]
+      },
+      "pace": {
+        "label": "Rythme",
+        "left": "Tranquille",
+        "right": "Intense",
+        "levels": [
+          "Très tranquille",
+          "Plutôt tranquille",
+          "Peu importe",
+          "Plutôt soutenu",
+          "Intense"
+        ]
+      },
+      "effort": {
+        "label": "Effort physique",
+        "left": "Peu de marche",
+        "right": "Sportif",
+        "levels": [
+          "Très peu de marche",
+          "Effort léger",
+          "Peu importe",
+          "Plutôt actif",
+          "Très sportif"
+        ]
+      },
+      "setting": {
+        "label": "Nature ou ville",
+        "left": "Paysages",
+        "right": "Urbain",
+        "levels": [
+          "Surtout nature",
+          "Plutôt nature",
+          "Peu importe",
+          "Plutôt ville",
+          "Surtout ville"
+        ]
+      },
+      "focus": {
+        "label": "Culture ou expériences",
+        "left": "Musées, histoire",
+        "right": "Activités, sensations",
+        "levels": [
+          "Surtout culture",
+          "Plutôt culture",
+          "Peu importe",
+          "Plutôt expériences",
+          "Surtout expériences"
+        ]
+      },
+      "offbeat": {
+        "label": "Classique ou moins touristique",
+        "left": "Incontournables",
+        "right": "Moins touristique",
+        "levels": [
+          "Les incontournables",
+          "Plutôt classique",
+          "Peu importe",
+          "Plutôt moins touristique",
+          "Le moins touristique possible"
+        ]
+      }
+    },
+    "import": {
+      "open": "J'ai déjà mon voyage : importer un document",
+      "formats": "PDF, Excel (.xlsx) ou CSV · 5 Mo maximum",
+      "reading": [
+        "Biirbou lit votre document",
+        "Biirbou repère les dates",
+        "Biirbou range les logements nuit par nuit",
+        "Biirbou note vos réservations",
+        "Biirbou situe chaque journée"
+      ],
+      "reviewTitle": "Vérifiez ce que Biirbou a trouvé",
+      "reviewIntro": "Retirez ce qui ne va pas : vous pourrez aussi tout modifier dans le formulaire avant de générer.",
+      "places": "Étapes",
+      "dates": "Dates",
+      "travelers": "Voyageurs",
+      "unknown": "Non trouvé",
+      "unknownDates": "Non trouvées (ou déjà passées) : à choisir dans le formulaire",
+      "dateRange": "Du {start} au {end}",
+      "itemsTitle": "{count, plural, one {# réservation ou activité déjà prévue} other {# réservations ou activités déjà prévues}}",
+      "removeItem": "Retirer « {title} »",
+      "kept": "Gardée",
+      "keptHint": "Biirbou construira le reste du voyage autour, sans les modifier.",
+      "noItems": "Aucune réservation trouvée : Biirbou s'appuiera sur les étapes et les dates.",
+      "privacy": "Votre document n'est pas conservé : il est lu une fois par Biirbou puis oublié.",
+      "cancel": "Retour",
+      "use": "Utiliser ces informations",
+      "keptCount": "{count, plural, one {# réservation de votre document sera gardée.} other {# réservations de votre document seront gardées.}}",
+      "dropKept": "Ne pas les garder",
+      "errors": {
+        "UNSUPPORTED_FILE": "Ce type de fichier n'est pas accepté : PDF, Excel (.xlsx) ou CSV seulement.",
+        "FILE_TOO_LARGE": "Document trop volumineux (5 Mo et 20 pages au maximum).",
+        "UNREADABLE_FILE": "Ce document n'a pas pu être lu. Essayez de l'enregistrer en PDF ou en CSV.",
+        "IMPORT_REJECTED": "Ce document contient des instructions adressées à Biirbou : il ne peut pas être importé.",
+        "AI_UNAVAILABLE": "Biirbou n'a pas pu lire le document pour le moment. Réessayez dans un instant.",
+        "DAILY_LIMIT_REACHED": "Biirbou a fini sa journée : il pourra lire votre document demain.",
+        "AI_DISABLED": "Biirbou est en pause pour le moment.",
+        "TOO_MANY_REQUESTS": "Trop de demandes d'affilée : réessayez dans quelques minutes.",
+        "generic": "L'import n'a pas abouti. Réessayez dans un moment."
+      },
+      "lodgingsTitle": "{count, plural, one {# nuit de logement réservée} other {# nuits de logement réservées}}",
+      "lodgingNights": "{count, plural, one {# nuit dès le {start}} other {# nuits dès le {start}}}",
+      "lodgingCount": "{count, plural, one {# nuit de logement de votre document sera enregistrée.} other {# nuits de logement de votre document seront enregistrées.}}",
+      "dropLodgings": "Ne pas les enregistrer"
+    },
+    "lodging": {
+      "title": "Logement de la nuit",
+      "tonight": "Cette nuit : {title}",
+      "empty": "Où dormez-vous ce soir ? Notez-le ici avec le lien de la réservation pour le retrouver en un clic.",
+      "name": "Ville ou nom du logement",
+      "namePlaceholder": "Ex. Kyoto, Ryokan Sawaya",
+      "address": "Adresse (facultatif)",
+      "addressPlaceholder": "Ex. 12 Gionmachi, Kyoto",
+      "url": "Lien de la réservation (facultatif)",
+      "booking": "Voir la réservation",
+      "add": "Ajouter le logement",
+      "edit": "Modifier",
+      "remove": "Retirer",
+      "sameAsYesterday": "Même logement que la veille ({title})",
+      "save": "Enregistrer",
+      "cancel": "Annuler"
+    },
+    "phases": {
+      "label": "Étapes du voyage",
+      "before": "Avant",
+      "during": "Pendant",
+      "after": "Après",
+      "now": "Aujourd'hui",
+      "beforePrepare": "Préparer le voyage",
+      "beforeDone": "Préparation",
+      "countdown": "{days, plural, =0 {Départ aujourd'hui} one {Départ demain} other {Départ dans # jours}}",
+      "dayOf": "Jour {day} sur {total}",
+      "afterSubtitle": "Souvenirs et comptes",
+      "soonTitle": "Bientôt : l'après-voyage",
+      "soonText": "Récapitulatif du voyage, récit à écrire à partir de votre planning et de vos photos, bilan des dépenses : ces outils arrivent. En attendant, l'onglet Dépenses vous aide à équilibrer les comptes."
+    },
+    "journal": {
+      "title": "Finaliser mon carnet de voyage",
+      "notYet": "Votre carnet s'ouvre le lendemain du dernier jour du voyage : vous y noterez ce que vous avez vraiment fait.",
+      "intro": "Le programme du groupe est désormais figé. Passez-le en revue et notez ce que vous avez vraiment vécu : ce qui n'a pas été fait, ce que vous avez fait en plus. C'est votre version du voyage, chaque voyageur a la sienne.",
+      "dayHeading": "Jour {number} — {date}",
+      "emptyDay": "Rien de prévu ce jour-là.",
+      "done": "Fait",
+      "skipped": "Pas fait",
+      "addedBadge": "Hors programme",
+      "removeAdded": "Retirer « {title} »",
+      "addEntry": "J'ai aussi fait…",
+      "time": "Heure",
+      "entryTitle": "Ce que vous avez fait",
+      "titlePlaceholder": "ex. Dîner improvisé au port",
+      "category": "Type",
+      "add": "Ajouter",
+      "back": "Retour",
+      "saveDraft": "Enregistrer pour plus tard",
+      "savedDraft": "Brouillon enregistré.",
+      "finalize": "Finaliser mon carnet",
+      "finalizeConfirm": {
+        "title": "Finaliser votre carnet de voyage ?",
+        "message": "Votre version du voyage est enregistrée telle quelle. Vous pourrez encore la rouvrir pendant 3 jours, ensuite elle sera définitive.",
+        "action": "Finaliser"
+      },
+      "finalizedTitle": "Carnet de voyage finalisé",
+      "finalizedSummary": "Finalisé le {date} : {done, plural, =0 {aucune activité du programme faite} one {# activité du programme faite} other {# activités du programme faites}}, {added, plural, =0 {rien hors programme} one {# hors programme} other {# hors programme}}.",
+      "reopen": "Rouvrir mon carnet",
+      "reopenUntil": "Possible jusqu'au {date}.",
+      "frozenBanner": "Voyage terminé : le programme est figé. Notez ce que vous avez vraiment fait dans votre carnet de voyage.",
+      "open": "Ouvrir mon carnet"
     }
   },
   "Notifications": {
@@ -1527,7 +1735,8 @@
       "BANNED_WORD_TAKEN": "Ce terme est déjà dans la liste.",
       "TRIP_NOT_FOUND": "Aucun voyage avec cet ID.",
       "PASS_ALREADY_ACTIVE": "Ce voyage a déjà un pass actif.",
-      "EMAIL_MISMATCH": "Cet email n'est pas celui utilisé pour ce paiement : rattachement refusé."
+      "EMAIL_MISMATCH": "Cet email n'est pas celui utilisé pour ce paiement : rattachement refusé.",
+      "USER_NOT_FOUND": "Aucun compte actif avec ce pseudo."
     },
     "bannedWords": {
       "createTitle": "Bannir un terme",
@@ -1597,7 +1806,29 @@
       },
       "trip": "{title} · @{owner} · {id}",
       "done": "Pass attribué.",
-      "tripIdPlaceholder": "ex. 3f2b…-…"
+      "tripIdPlaceholder": "ex. 3f2b…-…",
+      "accountGiftTitle": "Offrir des pass à un compte",
+      "accountGiftHint": "Bêta, concours, geste commercial : les pass arrivent dans « mes pass » du compte, qui les active lui-même sur le voyage de son choix. Inscrit au journal.",
+      "username": "Pseudo du compte",
+      "count": "Nombre de pass",
+      "expiresOnLabel": "À activer avant le (facultatif)",
+      "expiresOnHint": "Après cette date, un pass pas encore activé est perdu ; un pass déjà activé reste acquis à son voyage. Sans date : aucune limite.",
+      "accountGift": "Offrir",
+      "accountGiftConfirm": {
+        "title": "{count, plural, one {Offrir # pass voyage ?} other {Offrir # pass voyage ?}}",
+        "message": "@{username} pourra les activer sur ses voyages, sans limite de date. L'action est inscrite au journal.",
+        "messageUntil": "@{username} pourra les activer sur ses voyages jusqu'au {date} inclus. L'action est inscrite au journal.",
+        "action": "Offrir"
+      },
+      "walletTitle": "Pass des comptes, pas encore activés",
+      "walletHint": "Offerts à un compte ou achetés sans voyage choisi : le titulaire les active sur un voyage dont il est éditeur.",
+      "walletEmpty": "Aucun pass en attente d'activation.",
+      "noExpiry": "Sans date limite",
+      "expiresOn": "À activer avant le {date}",
+      "expired": "Périmé depuis le {date}",
+      "walletRevokeConfirm": {
+        "title": "Retirer ce pass de @{username} ?"
+      }
     },
     "kanban": {
       "switchLabel": "Tableau affiché",
@@ -1694,15 +1925,14 @@
     }
   },
   "TripExport": {
-    "brand": "Biirb.",
     "documentTitle": "Planning de voyage",
     "exportedOn": "Exporté le {date}",
     "days": "{count, plural, one {# jour} other {# jours}}",
     "euros": "{amount} €",
     "total": "Total",
-    "footer": "Planning généré avec Biirb, à partir des récits de la communauté",
     "notes": "Notes",
-    "page": "Page {page}/{total}"
+    "page": "Biirb · Page {page}/{total}",
+    "anecdote": "Le saviez-vous ?"
   },
   "Comments": {
     "title": "{count, plural, =0 {Questions et commentaires} one {# commentaire} other {# commentaires}}",
@@ -1993,7 +2223,8 @@
         {
           "title": "Propriété intellectuelle",
           "paragraphs": [
-            "La marque Brb, le logo et la conception du site appartiennent à leurs auteurs. Les récits et photos appartiennent aux utilisateurs qui les publient. Toute reproduction sans autorisation est interdite."
+            "La marque Brb, le logo et la conception du site appartiennent à leurs auteurs. Les récits et photos appartiennent aux utilisateurs qui les publient. Toute reproduction sans autorisation est interdite.",
+            "Noms et coordonnées des lieux : GeoNames (www.geonames.org), sous licence Creative Commons Attribution 4.0 (CC BY 4.0), adaptés par Biirb (sélection des lieux, noms en français). Prévisions météo : MET Norway, sous licence CC BY 4.0."
           ]
         },
         {
@@ -2036,7 +2267,7 @@
         {
           "title": "Destinataires et sous-traitants",
           "paragraphs": [
-            "Google Cloud (hébergement, base de données, stockage des photos, journaux) et Google Vertex AI (modèle Gemini : génération des plannings, discussion, y compris la position arrondie ou le lieu que vous choisissez de partager avec « Que faire maintenant ? », vérification des photos), dans l'Union européenne. Buy Me a Coffee (dons et paiement du pass), qui traite vos données de paiement selon sa propre politique, avec des transferts possibles hors de l'Union européenne. Umami Cloud (Umami Software) pour la mesure d'audience, avec des transferts possibles hors de l'Union européenne. OpenRouteService (HeiGIT, Allemagne) pour les temps de trajet du pass voyage : il reçoit seulement le nom du lieu de chaque activité (ou les mots de son titre) et des coordonnées, jamais votre compte, votre email ni votre position. MET Norway (institut météorologique norvégien) pour les prévisions météo : il reçoit seulement les coordonnées des villes du voyage, arrondies à environ 1 km, jamais votre compte, votre email ni votre position. Les images d'illustration peuvent être chargées depuis Unsplash. Vos données ne sont jamais vendues."
+            "Google Cloud (hébergement, base de données, stockage des photos, journaux) et Google Vertex AI pour la vérification des photos, dans l'Union européenne. Google Vertex AI (modèle Gemini) pour la génération des plannings, la discussion avec Biirbou et la lecture d'un document de voyage que vous importez (le document n'est pas conservé par Biirb), y compris la position arrondie ou le lieu que vous choisissez de partager avec « Que faire maintenant ? » : ce modèle n'est proposé par Google que sur son réseau mondial, le traitement peut donc avoir lieu hors de l'Union européenne. Buy Me a Coffee (dons et paiement du pass), qui traite vos données de paiement selon sa propre politique, avec des transferts possibles hors de l'Union européenne. Umami Cloud (Umami Software) pour la mesure d'audience, avec des transferts possibles hors de l'Union européenne. OpenRouteService (HeiGIT, Allemagne) pour les temps de trajet du pass voyage : il reçoit seulement le nom du lieu de chaque activité (ou les mots de son titre) et des coordonnées, jamais votre compte, votre email ni votre position. MET Norway (institut météorologique norvégien) pour les prévisions météo : il reçoit seulement les coordonnées des villes du voyage, arrondies à environ 1 km, jamais votre compte, votre email ni votre position. Les images d'illustration peuvent être chargées depuis Unsplash. Vos données ne sont jamais vendues."
           ]
         },
         {

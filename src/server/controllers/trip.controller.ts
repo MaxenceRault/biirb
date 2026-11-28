@@ -27,10 +27,15 @@ import {
   updateTripItem,
   updateTripTask,
   getTripWeather,
+  setTripLodging,
+  removeTripLodging,
 } from "@/server/services/trip.service";
 import { getDayTravel } from "@/server/services/trip-travel.service";
+import { importTripDocument } from "@/server/services/trip-import.service";
+import { IMPORT_MAX_BYTES } from "@/server/tripImport";
 import { resolveTripId, TripAccessError } from "@/server/services/trip-access.service";
-import { startTripPassCheckout, TripPassError } from "@/server/services/trip-pass.service";
+import { reopenTripJournal, saveTripJournal } from "@/server/services/trip-journal.service";
+import { activateTripPassFromWallet, startTripPassCheckout, TripPassError } from "@/server/services/trip-pass.service";
 import {
   answerTripSuggestionSchema,
   createTripItemSchema,
@@ -38,6 +43,8 @@ import {
   createTripTaskSchema,
   currentTripQuerySchema,
   dayParamSchema,
+  tripJournalSchema,
+  tripLodgingSchema,
   idParamSchema,
   ifMatchSchema,
   tripIdParamSchema,
@@ -63,6 +70,25 @@ export function getCurrentTripController(request: Request) {
     const query = currentTripQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
     if (!query.success) return errorResponse(400, "INVALID_INPUT");
     return Response.json({ current: await getCurrentTrip(userId, query.data.day) });
+  });
+}
+
+// Marge pour l'enveloppe multipart autour du fichier.
+const IMPORT_MAX_BODY_BYTES = IMPORT_MAX_BYTES + 64 * 1024;
+
+// POST /api/v1/trips/import (multipart, champ « file ») : brouillon tiré d'un document, rien n'est enregistré
+export function importTripController(request: Request) {
+  return withUser(request, async (userId) => {
+    // Refusé avant lecture (le corps serait chargé entièrement en mémoire).
+    const length = Number(request.headers.get("content-length"));
+    if (!length) return errorResponse(411, "LENGTH_REQUIRED");
+    if (length > IMPORT_MAX_BODY_BYTES) return errorResponse(413, "FILE_TOO_LARGE");
+    if (isAiRateLimited(userId)) return errorResponse(429, "TOO_MANY_REQUESTS");
+
+    const form = await request.formData().catch(() => null);
+    const file = form?.get("file");
+    if (!(file instanceof File) || form!.getAll("file").length !== 1) return errorResponse(400, "INVALID_INPUT");
+    return json({ draft: await importTripDocument(userId, file) });
   });
 }
 
@@ -144,6 +170,25 @@ export function getTripWeatherController(request: Request, { params }: { params:
   });
 }
 
+// PUT /api/v1/trips/[id]/days/[day]/lodging : logement de la nuit
+export function setTripLodgingController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId, routeParams) => {
+    const day = dayParamSchema.safeParse(routeParams.day);
+    const body = await parseBody(request, tripLodgingSchema);
+    if (!day.success || !body) return errorResponse(400, "INVALID_INPUT");
+    return json(await setTripLodging(userId, tripId, day.data, body));
+  });
+}
+
+// DELETE /api/v1/trips/[id]/days/[day]/lodging
+export function removeTripLodgingController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId, routeParams) => {
+    const day = dayParamSchema.safeParse(routeParams.day);
+    if (!day.success) return errorResponse(400, "INVALID_INPUT");
+    return json(await removeTripLodging(userId, tripId, day.data));
+  });
+}
+
 // GET /api/v1/trips/[id]/export/pdf (pass voyage)
 export function exportTripPdfController(request: Request, { params }: { params: Params }) {
   return withTrip(request, params, async (userId, tripId) => {
@@ -171,6 +216,32 @@ export function startTripPassCheckoutController(request: Request, { params }: { 
     if (!(await parseBody(request, tripPassCheckoutSchema))) return errorResponse(400, "INVALID_INPUT");
     if (isExportRateLimited(userId)) return errorResponse(429, "TOO_MANY_REQUESTS");
     return json(await startTripPassCheckout(userId, tripId));
+  });
+}
+
+// POST /api/v1/trips/[id]/pass/activate : active un pass du compte sur ce voyage (éditeur).
+export function activateTripPassController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId) => {
+    await activateTripPassFromWallet(userId, tripId);
+    return new Response(null, { status: 204 });
+  });
+}
+
+// PUT /api/v1/trips/[id]/journal : carnet de voyage du membre connecté (après le voyage).
+export function saveTripJournalController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId) => {
+    const body = await parseBody(request, tripJournalSchema);
+    if (!body) return errorResponse(400, "INVALID_INPUT");
+    await saveTripJournal(userId, tripId, body);
+    return json(await getTrip(userId, tripId));
+  });
+}
+
+// POST /api/v1/trips/[id]/journal/reopen : rouvre son carnet finalisé (3 jours au plus après la finalisation).
+export function reopenTripJournalController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId) => {
+    await reopenTripJournal(userId, tripId);
+    return json(await getTrip(userId, tripId));
   });
 }
 
@@ -342,6 +413,7 @@ function handleError(error: unknown) {
     if (error.code === "PASS_REQUIRED") return errorResponse(402, "PASS_REQUIRED");
     if (error.code === "PASS_ALREADY_ACTIVE") return errorResponse(409, "PASS_ALREADY_ACTIVE");
     if (error.code === "PASS_UNAVAILABLE") return errorResponse(503, "PASS_UNAVAILABLE");
+    if (error.code === "NO_WALLET_PASS") return errorResponse(409, "NO_WALLET_PASS");
   }
   if (error instanceof TripError) {
     if (error.code === "NOT_FOUND") return errorResponse(404, "NOT_FOUND");
@@ -353,9 +425,12 @@ function handleError(error: unknown) {
     if (error.code === "PLAN_CHANGED") return errorResponse(409, "PLAN_CHANGED");
     if (error.code === "CONFLICT") return errorResponse(412, "CONFLICT");
     if (error.code === "ITEM_LOCKED") return errorResponse(409, "ITEM_LOCKED");
+    if (["TRIP_FROZEN", "PAST_LOCKED", "TRIP_NOT_OVER", "JOURNAL_LOCKED"].includes(error.code)) return errorResponse(409, error.code);
     if (error.code === "DAILY_LIMIT_REACHED") return errorResponse(429, "DAILY_LIMIT_REACHED");
     if (error.code === "AI_DISABLED") return errorResponse(503, "AI_DISABLED");
     if (error.code === "FORBIDDEN") return errorResponse(403, "FORBIDDEN");
+    if (error.code === "FILE_TOO_LARGE") return errorResponse(413, "FILE_TOO_LARGE");
+    if (error.code === "UNSUPPORTED_FILE") return errorResponse(415, "UNSUPPORTED_FILE");
     return errorResponse(400, error.code);
   }
 

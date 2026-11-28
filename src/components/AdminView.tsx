@@ -18,6 +18,7 @@ import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/ConfirmDialog";
 import { USER_ROLES, type UserRole } from "@/lib/roles";
 import { apiFetch, getSessionSnapshot, parseSessionUser, subscribeSession, type ApiResult } from "@/client/session";
+import { TRIP_PASS_GIFT_MAX } from "@/schemas/trip.schema";
 
 type Dashboard = {
   counts: {
@@ -103,6 +104,7 @@ type UnassignedTripPass = {
 };
 
 type ActiveTripPass = { id: number; trip: { id: string; title: string; owner: string }; gift: boolean; assigned_at: string };
+type WalletTripPass = { id: number; owner: string; gift: boolean; expires_at: string | null; created_at: string };
 
 type Paged<K extends string, T> = Record<K, T[]> & { total: number; page: number; pageSize: number };
 
@@ -117,6 +119,7 @@ const ADMIN_ERRORS = [
   "TRIP_NOT_FOUND",
   "PASS_ALREADY_ACTIVE",
   "EMAIL_MISMATCH",
+  "USER_NOT_FOUND",
   "TOO_MANY_REQUESTS",
   "INTERNAL_ERROR",
 ] as const;
@@ -546,7 +549,7 @@ function TripPassesTab({ call }: { call: Call }) {
   const t = useTranslations("Admin");
   const confirm = useConfirm();
   const format = useFormatter();
-  const { data, reload } = useResource<{ unassigned: UnassignedTripPass[]; active: ActiveTripPass[] }>(call, "/trip-passes");
+  const { data, reload } = useResource<{ unassigned: UnassignedTripPass[]; active: ActiveTripPass[]; wallet: WalletTripPass[] }>(call, "/trip-passes");
   const [done, setDone] = useState(false);
 
   async function grant(body: { tripId: string; passId?: number; payerEmail?: string }) {
@@ -580,9 +583,33 @@ function TripPassesTab({ call }: { call: Call }) {
     if (await grant({ tripId })) form.reset();
   }
 
-  async function revoke(pass: ActiveTripPass) {
+  async function handleGiftAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const username = String(values.get("username") ?? "").trim().replace(/^@/, "");
+    const count = Number(values.get("count"));
+    const expiresOn = String(values.get("expiresOn") ?? "");
     const confirmed = await confirm({
-      title: t("tripPasses.revokeConfirm.title", { title: pass.trip.title }),
+      title: t("tripPasses.accountGiftConfirm.title", { count }),
+      message: expiresOn
+        ? t("tripPasses.accountGiftConfirm.messageUntil", { username, date: format.dateTime(new Date(`${expiresOn}T12:00:00`), { dateStyle: "long" }) })
+        : t("tripPasses.accountGiftConfirm.message", { username }),
+      confirmLabel: t("tripPasses.accountGiftConfirm.action"),
+      icon: "sparkles",
+    });
+    if (!confirmed) return;
+    setDone(false);
+    const result = await call("/trip-passes/wallet", { method: "POST", body: { username, count, ...(expiresOn ? { expiresOn } : {}) } });
+    if (result === null) return;
+    setDone(true);
+    form.reset();
+    reload();
+  }
+
+  async function revoke(pass: ActiveTripPass | WalletTripPass) {
+    const confirmed = await confirm({
+      title: "trip" in pass ? t("tripPasses.revokeConfirm.title", { title: pass.trip.title }) : t("tripPasses.walletRevokeConfirm.title", { username: pass.owner }),
       message: t("tripPasses.revokeConfirm.message"),
       confirmLabel: t("tripPasses.revokeConfirm.action"),
       icon: "delete",
@@ -662,23 +689,80 @@ function TripPassesTab({ call }: { call: Call }) {
             </ul>
           )}
         </Card>
+
+        <Card className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-headline-sm text-ink">{t("tripPasses.walletTitle")}</h2>
+            <p className="text-body-sm text-ink-soft">{t("tripPasses.walletHint")}</p>
+          </div>
+          {data.wallet.length === 0 ? (
+            <p className="text-body-sm text-ink-soft">{t("tripPasses.walletEmpty")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {data.wallet.map((pass) => {
+                const expired = pass.expires_at !== null && new Date(pass.expires_at) <= new Date();
+                return (
+                  <li key={pass.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-muted px-4 py-3">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-body-sm text-ink">@{pass.owner}</span>
+                      <span className="text-label-sm text-ink-soft">
+                        {pass.gift ? t("tripPasses.gifted") : t("tripPasses.paid")} ·{" "}
+                        {pass.expires_at === null
+                          ? t("tripPasses.noExpiry")
+                          : t(expired ? "tripPasses.expired" : "tripPasses.expiresOn", { date: format.dateTime(new Date(pass.expires_at), { dateStyle: "medium" }) })}
+                      </span>
+                    </span>
+                    <Button variant="secondary" size="sm" onClick={() => void revoke(pass)}>
+                      {t("tripPasses.revoke")}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
       </div>
 
-      <Card className="flex flex-col gap-4 p-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="font-display text-headline-sm text-ink">{t("tripPasses.giftTitle")}</h2>
-          <p className="text-body-sm text-ink-soft">{t("tripPasses.giftHint")}</p>
-        </div>
-        <form onSubmit={(event) => void handleGift(event)} className="flex flex-col gap-3">
-          <Field id="pass-gift-trip" label={t("tripPasses.tripId")}>
-            <Input id="pass-gift-trip" name="tripId" pattern={UUID_PATTERN} placeholder={t("tripPasses.tripIdPlaceholder")} spellCheck={false} required />
-          </Field>
-          <Button type="submit" className="gap-2">
-            <Icon name="sparkles" className="size-4" />
-            {t("tripPasses.gift")}
-          </Button>
-        </form>
-      </Card>
+      <div className="flex flex-col gap-6">
+        <Card className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-headline-sm text-ink">{t("tripPasses.accountGiftTitle")}</h2>
+            <p className="text-body-sm text-ink-soft">{t("tripPasses.accountGiftHint")}</p>
+          </div>
+          <form onSubmit={(event) => void handleGiftAccount(event)} className="flex flex-col gap-3">
+            <Field id="pass-gift-user" label={t("tripPasses.username")}>
+              <Input id="pass-gift-user" name="username" maxLength={31} autoComplete="off" spellCheck={false} required />
+            </Field>
+            <Field id="pass-gift-count" label={t("tripPasses.count")}>
+              <Input id="pass-gift-count" name="count" type="number" min={1} max={TRIP_PASS_GIFT_MAX} defaultValue={1} required />
+            </Field>
+            <Field id="pass-gift-expires" label={t("tripPasses.expiresOnLabel")}>
+              <Input id="pass-gift-expires" name="expiresOn" type="date" min={new Date().toISOString().slice(0, 10)} />
+            </Field>
+            <p className="text-label-sm text-ink-soft">{t("tripPasses.expiresOnHint")}</p>
+            <Button type="submit" className="gap-2">
+              <Icon name="sparkles" className="size-4" />
+              {t("tripPasses.accountGift")}
+            </Button>
+          </form>
+        </Card>
+
+        <Card className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-headline-sm text-ink">{t("tripPasses.giftTitle")}</h2>
+            <p className="text-body-sm text-ink-soft">{t("tripPasses.giftHint")}</p>
+          </div>
+          <form onSubmit={(event) => void handleGift(event)} className="flex flex-col gap-3">
+            <Field id="pass-gift-trip" label={t("tripPasses.tripId")}>
+              <Input id="pass-gift-trip" name="tripId" pattern={UUID_PATTERN} placeholder={t("tripPasses.tripIdPlaceholder")} spellCheck={false} required />
+            </Field>
+            <Button type="submit" className="gap-2">
+              <Icon name="sparkles" className="size-4" />
+              {t("tripPasses.gift")}
+            </Button>
+          </form>
+        </Card>
+      </div>
     </div>
   );
 }

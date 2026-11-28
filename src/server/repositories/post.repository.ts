@@ -17,8 +17,8 @@ export type NewPost = {
   body: PostBody;
   body_photo_urls: string[];
   destination_country_code: string;
-  destination_state_code: string | null;
-  destination_city: string | null;
+  // Lieu GeoNames (src/server/places) ; null : récit d'avant la migration, pays seul.
+  destination_place_id: number | null;
   start_date: string;
   end_date: string;
   archetype_id: number;
@@ -27,11 +27,7 @@ export type NewPost = {
   pending_review: boolean;
 };
 
-export type NewTag = {
-  country_code: string;
-  state_code: string | null;
-  city: string | null;
-};
+export type NewTag = { country_code: string; place_id: number };
 
 // Slug généré par la base (trigger post_fill_slug). null si ce slug vient d'être pris.
 export async function insertPost(post: NewPost): Promise<{ id: number; slug: string } | null> {
@@ -39,9 +35,9 @@ export async function insertPost(post: NewPost): Promise<{ id: number; slug: str
   const result = await db
     .query<{ id: number; slug: string }>(
       `insert into post (author_id, title, photo_url, photo_alt, short_description, long_description,
-         destination_country_code, destination_state_code, destination_city, start_date, end_date, archetype_id, is_hidden, pending_review,
+         destination_country_code, destination_place_id, start_date, end_date, archetype_id, is_hidden, pending_review,
          body, body_photo_urls)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        returning id, slug`,
       [
         post.author_id,
@@ -51,8 +47,7 @@ export async function insertPost(post: NewPost): Promise<{ id: number; slug: str
         post.short_description,
         post.long_description,
         post.destination_country_code,
-        post.destination_state_code,
-        post.destination_city,
+        post.destination_place_id,
         post.start_date,
         post.end_date,
         post.archetype_id,
@@ -87,11 +82,11 @@ export async function deletePost(id: number) {
 export async function upsertTags(tags: NewTag[]): Promise<number[]> {
   const db = await getDb();
   const { rows } = await db.query<{ id: number }>(
-    `insert into tag (country_code, state_code, city)
-     select * from unnest($1::char(2)[], $2::varchar[], $3::varchar[])
-     on conflict (country_code, state_code, city) do update set country_code = excluded.country_code
+    `insert into tag (country_code, place_id)
+     select * from unnest($1::char(2)[], $2::integer[])
+     on conflict (place_id) do update set place_id = excluded.place_id
      returning id`,
-    [tags.map((tag) => tag.country_code), tags.map((tag) => tag.state_code), tags.map((tag) => tag.city)],
+    [tags.map((tag) => tag.country_code), tags.map((tag) => tag.place_id)],
   );
   return rows.map(({ id }) => id);
 }
@@ -124,8 +119,8 @@ export type PostSummary = {
   photo_url: string;
   photo_alt: string;
   destination_country_code: string;
-  destination_state_code: string | null;
-  destination_city: string | null;
+  // Lieu GeoNames (src/server/places) ; null : récit d'avant la migration, pays seul.
+  destination_place_id: number | null;
   start_date: string;
   created_at: string;
   is_hidden: boolean;
@@ -139,8 +134,7 @@ const SUMMARY_COLUMNS = [
   "photo_url",
   "photo_alt",
   "destination_country_code",
-  "destination_state_code",
-  "destination_city",
+  "destination_place_id",
   "start_date",
   "created_at",
   "is_hidden",
@@ -188,14 +182,14 @@ export type PostDetailRow = {
   // null : ancien récit en texte brut.
   body: PostBody | null;
   destination_country_code: string;
-  destination_state_code: string | null;
-  destination_city: string | null;
+  // Lieu GeoNames (src/server/places) ; null : récit d'avant la migration, pays seul.
+  destination_place_id: number | null;
   start_date: string;
   end_date: string;
   created_at: string;
   archetype: { slug: string; label: string };
   author: { id: string; username: string; display_name: string; avatar_url: string | null; avatar_seed: string | null; avatar_background_color: string | null; role: UserRole };
-  post_tag: { tag: { country_code: string; state_code: string | null; city: string | null } }[];
+  post_tag: { tag: { country_code: string; place_id: number | null } }[];
 };
 
 // « column » vient de ce type fermé, jamais de l'utilisateur.
@@ -204,12 +198,12 @@ export async function findPostDetail(key: { slug: string } | { id: number }): Pr
   const db = await getDb();
   const { rows } = await db.query<PostDetailRow>(
     `select p.id, p.title, p.slug, p.photo_url, p.photo_alt, p.short_description, p.long_description, p.body,
-       p.destination_country_code, p.destination_state_code, p.destination_city, p.start_date, p.end_date, p.created_at,
+       p.destination_country_code, p.destination_place_id, p.start_date, p.end_date, p.created_at,
        json_build_object('slug', a.slug, 'label', a.label) as archetype,
        ${AUTHOR_JSON} as author,
        coalesce(
          (select json_agg(json_build_object('tag', json_build_object(
-                   'country_code', t.country_code, 'state_code', t.state_code, 'city', t.city)))
+                   'country_code', t.country_code, 'place_id', t.place_id)))
             from post_tag pt join tag t on t.id = pt.tag_id
            where pt.post_id = p.id),
          '[]'
@@ -223,25 +217,24 @@ export async function findPostDetail(key: { slug: string } | { id: number }): Pr
   return rows[0] ?? null;
 }
 
-export type PlaceFilter = { country: string; state?: string; city?: string };
+// Lieu cherché : un pays entier (ids null) ou des lieux GeoNames précis (une région et ses villes, une ville…).
+export type PlaceFilter = { country: string; ids: number[] | null };
 
-// Destination ou tag dans ce lieu ; un pays inclut ses régions et villes.
-export async function findPostIdsByPlace({ country, state, city }: PlaceFilter): Promise<number[]> {
+// Destination ou tag dans ce lieu.
+export async function findPostIdsByPlace({ country, ids }: PlaceFilter): Promise<number[]> {
   const db = await getDb();
   const { rows } = await db.query<{ id: number }>(
     `select id from post
       where not is_hidden
         and destination_country_code = $1
-        and ($2::text is null or destination_state_code = $2)
-        and ($3::text is null or destination_city = $3)
+        and ($2::integer[] is null or destination_place_id = any($2))
      union
      select pt.post_id from post_tag pt
        join tag t on t.id = pt.tag_id
        join post p on p.id = pt.post_id and not p.is_hidden
       where t.country_code = $1
-        and ($2::text is null or t.state_code = $2)
-        and ($3::text is null or t.city = $3)`,
-    [country, state ?? null, city ?? null],
+        and ($2::integer[] is null or t.place_id = any($2))`,
+    [country, ids],
   );
   return rows.map(({ id }) => id);
 }
@@ -272,9 +265,9 @@ export type PostForTrip = {
   short_description: string;
   long_description: string;
   destination_country_code: string;
-  destination_state_code: string | null;
-  destination_city: string | null;
-  tags: { country_code: string; state_code: string | null; city: string | null }[];
+  // Lieu GeoNames (src/server/places) ; null : récit d'avant la migration, pays seul.
+  destination_place_id: number | null;
+  tags: { country_code: string; place_id: number | null }[];
   // Rang du récit selon chaque critère (1 = premier) : likes, date de publication, tirage au sort.
   like_rank: number;
   recent_rank: number;
@@ -284,7 +277,7 @@ export type PostForTrip = {
 // Même filtre de lieu que findPostIdsByPlace, plus le type de récit : les `perCriterion` premiers récits selon
 // chaque critère (les plus aimés, les plus récents, au hasard), dont le service tire sa sélection.
 export async function findPostsForTrip(
-  { country, state, city }: PlaceFilter,
+  { country, ids }: PlaceFilter,
   archetypeId: number,
   perCriterion: number,
 ): Promise<PostForTrip[]> {
@@ -293,18 +286,16 @@ export async function findPostsForTrip(
     `with candidate as (
        select p.id, p.created_at, (select count(*) from post_like l where l.post_id = p.id) as like_count
          from post p
-        where p.archetype_id = $4
+        where p.archetype_id = $3
           and not p.is_hidden
           and p.id in (
             select id from post
              where destination_country_code = $1
-               and ($2::text is null or destination_state_code = $2)
-               and ($3::text is null or destination_city = $3)
+               and ($2::integer[] is null or destination_place_id = any($2))
             union
             select pt.post_id from post_tag pt join tag t on t.id = pt.tag_id
              where t.country_code = $1
-               and ($2::text is null or t.state_code = $2)
-               and ($3::text is null or t.city = $3)
+               and ($2::integer[] is null or t.place_id = any($2))
           )
      ),
      ranked as (
@@ -315,17 +306,17 @@ export async function findPostsForTrip(
        from candidate
      )
      select p.id, p.title, p.short_description, left(p.long_description, 1500) as long_description,
-       p.destination_country_code, p.destination_state_code, p.destination_city,
+       p.destination_country_code, p.destination_place_id,
        r.like_rank, r.recent_rank, r.random_rank,
        coalesce(
-         (select json_agg(json_build_object('country_code', t.country_code, 'state_code', t.state_code, 'city', t.city))
+         (select json_agg(json_build_object('country_code', t.country_code, 'place_id', t.place_id))
             from post_tag pt join tag t on t.id = pt.tag_id
            where pt.post_id = p.id),
          '[]'
        ) as tags
      from ranked r join post p on p.id = r.id
-     where r.like_rank <= $5 or r.recent_rank <= $5 or r.random_rank <= $5`,
-    [country, state ?? null, city ?? null, archetypeId, perCriterion],
+     where r.like_rank <= $4 or r.recent_rank <= $4 or r.random_rank <= $4`,
+    [country, ids, archetypeId, perCriterion],
   );
   return rows;
 }
@@ -339,8 +330,8 @@ export type FeedPostRow = {
   photo_url: string;
   photo_alt: string;
   destination_country_code: string;
-  destination_state_code: string | null;
-  destination_city: string | null;
+  // Lieu GeoNames (src/server/places) ; null : récit d'avant la migration, pays seul.
+  destination_place_id: number | null;
   created_at: string;
   like_count: number;
   archetype: { slug: string; label: string };
@@ -357,7 +348,7 @@ export type FeedPostRow = {
 
 // Pagination par curseur : les ids croissent dans le temps.
 const FEED_SELECT = `select p.id, p.title, p.slug, p.short_description, p.photo_url, p.photo_alt,
-       p.destination_country_code, p.destination_state_code, p.destination_city, p.created_at,
+       p.destination_country_code, p.destination_place_id, p.created_at,
        (select count(*)::int from post_like l where l.post_id = p.id) as like_count,
        json_build_object('slug', a.slug, 'label', a.label) as archetype,
        ${AUTHOR_JSON} as author
@@ -441,7 +432,7 @@ function escapeLike(text: string) {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-export type SearchPlace = { country: string; state: string | null; city: string | null };
+export type SearchPlace = PlaceFilter;
 
 // Classement : lieu (tag ou destination), puis titre, puis texte ; à égalité, le plus récent.
 export async function searchFeedPosts({
@@ -456,20 +447,17 @@ export async function searchFeedPosts({
   const db = await getDb();
   const { rows } = await db.query<FeedPostRow>(
     `with wanted as (
-       select * from jsonb_to_recordset($2::jsonb) as w(country text, state text, city text)
+       select * from jsonb_to_recordset($2::jsonb) as w(country text, ids integer[])
      ),
      ranked as (
        select p.id,
          case
            when exists (
              select 1 from wanted w
-              where (p.destination_country_code = w.country
-                     and (w.state is null or p.destination_state_code = w.state)
-                     and (w.city is null or p.destination_city = w.city))
+              where (p.destination_country_code = w.country and (w.ids is null or p.destination_place_id = any(w.ids)))
                  or exists (select 1 from post_tag pt join tag t on t.id = pt.tag_id
                              where pt.post_id = p.id and t.country_code = w.country
-                               and (w.state is null or t.state_code = w.state)
-                               and (w.city is null or t.city = w.city))
+                               and (w.ids is null or t.place_id = any(w.ids)))
            ) then 1
            when p.title ilike $1 escape '\\' then 2
            when p.short_description ilike $1 escape '\\' or p.long_description ilike $1 escape '\\' then 3

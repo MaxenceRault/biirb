@@ -13,7 +13,7 @@ import { apiFetch } from "@/client/session";
 type PendingInvitation = {
   id: number;
   role: "editor" | "viewer";
-  trip: { id: string; title: string; destination_country_code: string; destination_city: string | null; start_date: string; end_date: string };
+  trip: { id: string; title: string; destination_country_code: string; destination_name: string | null; start_date: string; end_date: string };
   invited_by: string | null;
 };
 
@@ -53,7 +53,7 @@ export function TripInvitations() {
             <Card className="flex h-full flex-col gap-3 p-5">
               <span className="font-display text-label-sm text-ink-soft uppercase">
                 {flagEmoji(invitation.trip.destination_country_code)}{" "}
-                {invitation.trip.destination_city ?? countryName(invitation.trip.destination_country_code, "fr")}
+                {invitation.trip.destination_name ?? countryName(invitation.trip.destination_country_code, "fr")}
               </span>
               <span className="font-display text-headline-sm text-ink">{invitation.trip.title}</span>
               <span className="text-body-sm text-ink-soft">
