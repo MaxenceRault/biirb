@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { isE2eMode } from "@/server/config";
 
 // Taux de référence de la BCE via Frankfurter : gratuit, sans clé. Appelé côté serveur uniquement.
 const API = "https://api.frankfurter.dev/v1";
@@ -10,8 +11,12 @@ const responseSchema = z.object({ rates: z.record(z.string(), z.number().positiv
 const cache = new Map<string, { rate: number; expiresAt: number }>();
 
 // Unités de `to` pour 1 unité de `from`, au jour donné (dernier jour ouvré publié ; date future : dernier taux).
+// Tests de bout en bout : taux fixes (unités pour 1 €), aucun appel réseau.
+const E2E_EURO_RATES: Record<string, number> = { EUR: 1, USD: 1.1, GBP: 0.85, JPY: 160, CHF: 0.95 };
+
 export async function getExchangeRate(from: string, to: string, date: string): Promise<number> {
   if (from === to) return 1;
+  if (isE2eMode()) return (E2E_EURO_RATES[to] ?? 1) / (E2E_EURO_RATES[from] ?? 1);
   const today = new Date().toISOString().slice(0, 10);
   const day = date > today ? "latest" : date;
   const key = `${day}:${from}:${to}`;
@@ -33,6 +38,7 @@ const euroTables = new Map<string, { rates: Record<string, number>; expiresAt: n
 // Table du jour donné en base euro : unités de chaque devise pour 1 €, toutes devises de la BCE en un seul appel.
 // Une conversion A → B ce jour-là vaut table[B] / table[A], sans enregistrer de taux par dépense.
 export async function getEuroRates(date: string): Promise<Record<string, number>> {
+  if (isE2eMode()) return E2E_EURO_RATES;
   const today = new Date().toISOString().slice(0, 10);
   const day = date >= today ? "latest" : date;
   const cached = euroTables.get(day);

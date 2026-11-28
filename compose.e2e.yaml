@@ -1,0 +1,12 @@
+# Base Postgres jetable des tests de bout en bout (npm run test:e2e:db) : en mémoire, sans mot de passe, accessible
+# seulement depuis cette machine. Recréée et migrée à chaque lancement des tests (e2e/setup-db.mjs).
+name: biirb-e2e
+services:
+  db:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data

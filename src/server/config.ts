@@ -11,9 +11,13 @@ const count = z.coerce.number().int().positive();
 const seconds = z.coerce.number().int().positive();
 
 const envSchema = z.object({
-  CLOUD_SQL_INSTANCE: z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+:[a-z0-9-]+$/),
-  DB_USER: z.string().min(1),
-  DB_NAME: z.string().min(1),
+  // Obligatoires, sauf en mode test de bout en bout (E2E_DATABASE_URL).
+  CLOUD_SQL_INSTANCE: z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+:[a-z0-9-]+$/).optional(),
+  DB_USER: z.string().min(1).optional(),
+  DB_NAME: z.string().min(1).optional(),
+  // Tests de bout en bout (Playwright, CI) : Postgres local jetable, services externes simulés (Gemini, bucket,
+  // taux de change, météo). Refusé sur Cloud Run et hors de localhost (voir e2eDatabaseUrl).
+  E2E_DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
   JWT_SECRET: z.string().min(32),
   // Distincte de JWT_SECRET : un access token ne peut pas servir de refresh token.
   JWT_REFRESH_SECRET: z.string().min(32),
@@ -95,6 +99,11 @@ const envSchema = z.object({
   RATE_LIMIT_TRIP_TRAVEL_WINDOW_SECONDS: seconds.default(15 * 60),
   RATE_LIMIT_TRIP_WEATHER_MAX: count.default(60),
   RATE_LIMIT_TRIP_WEATHER_WINDOW_SECONDS: seconds.default(15 * 60),
+}).superRefine((env, context) => {
+  if (env.E2E_DATABASE_URL) return;
+  for (const name of ["CLOUD_SQL_INSTANCE", "DB_USER", "DB_NAME"] as const) {
+    if (!env[name]) context.addIssue({ code: "custom", path: [name], message: "obligatoire" });
+  }
 }).refine((env) => env.JWT_REFRESH_SECRET !== env.JWT_SECRET, {
   path: ["JWT_REFRESH_SECRET"],
   message: "doit être différente de JWT_SECRET",
@@ -103,7 +112,10 @@ const envSchema = z.object({
 export type RateLimit = { max: number; windowMs: number };
 
 export type ServerConfig = {
-  db: { instanceConnectionName: string; user: string; database: string };
+  // url : mode test de bout en bout seulement (Postgres local).
+  db: { kind: "cloudsql"; instanceConnectionName: string; user: string; database: string } | { kind: "url"; url: string };
+  // Mode test de bout en bout : services externes simulés.
+  e2e: boolean;
   jwtSecret: string;
   jwtRefreshSecret: string;
   jwtExpiresIn: string;
@@ -124,6 +136,28 @@ export type ServerConfig = {
 
 let config: ServerConfig | null = null;
 
+// Garde-fou : le mode test (services simulés, base sans IAM) ne démarre jamais sur Cloud Run (K_SERVICE y est
+// toujours défini) ni vers une base qui n'est pas sur cette machine.
+function e2eDatabaseUrl(url: string) {
+  const host = new URL(url).hostname;
+  if (process.env.K_SERVICE || !["localhost", "127.0.0.1"].includes(host)) {
+    logError("config", "E2E_DATABASE_URL refusée : hors de localhost ou sur Cloud Run");
+    throw new Error("Configuration invalide : E2E_DATABASE_URL");
+  }
+  return url;
+}
+
+// Mode test : emails, mesure d'audience, trajets et notifications push coupés, même si .env.local les configure
+// (aucun vrai email ni événement envoyé par un test). Lu sans valider le reste : ces lectures servent aussi au build.
+function inE2eMode() {
+  return Boolean(process.env.E2E_DATABASE_URL);
+}
+
+// Mode test de bout en bout (services externes simulés) : jamais en production (voir e2eDatabaseUrl).
+export function isE2eMode() {
+  return getConfig().e2e;
+}
+
 export function getConfig(): ServerConfig {
   if (config) return config;
 
@@ -139,7 +173,10 @@ export function getConfig(): ServerConfig {
   const rateLimit = (max: number, windowSeconds: number) => ({ max, windowMs: windowSeconds * 1000 });
 
   config = {
-    db: { instanceConnectionName: env.CLOUD_SQL_INSTANCE, user: env.DB_USER, database: env.DB_NAME },
+    db: env.E2E_DATABASE_URL
+      ? { kind: "url", url: e2eDatabaseUrl(env.E2E_DATABASE_URL) }
+      : { kind: "cloudsql", instanceConnectionName: env.CLOUD_SQL_INSTANCE!, user: env.DB_USER!, database: env.DB_NAME! },
+    e2e: Boolean(env.E2E_DATABASE_URL),
     jwtSecret: env.JWT_SECRET,
     jwtRefreshSecret: env.JWT_REFRESH_SECRET,
     jwtExpiresIn: env.JWT_EXPIRES_IN,
@@ -273,6 +310,7 @@ let mail: MailConfig | null | undefined;
 // null : emails non configurés (variables absentes) ou invalides (signalé dans les logs).
 export function getMailConfig(): MailConfig | null {
   if (mail !== undefined) return mail;
+  if (inE2eMode()) return (mail = null);
 
   const { SMTP_USER, SMTP_PASSWORD, APP_URL } = process.env;
   if (!SMTP_USER && !SMTP_PASSWORD) return (mail = null);
@@ -306,6 +344,7 @@ let analytics: AnalyticsConfig | null | undefined;
 
 export function getAnalyticsConfig(): AnalyticsConfig | null {
   if (analytics !== undefined) return analytics;
+  if (inE2eMode()) return (analytics = null);
 
   const { UMAMI_WEBSITE_ID, APP_URL } = process.env;
   if (!UMAMI_WEBSITE_ID) return (analytics = null);
@@ -340,6 +379,7 @@ let routing: RoutingConfig | null | undefined;
 
 export function getRoutingConfig(): RoutingConfig | null {
   if (routing !== undefined) return routing;
+  if (inE2eMode()) return (routing = null);
 
   const { ORS_API_KEY, ORS_GEOCODE_DAILY_MAX, ORS_GEOCODE_MINUTE_MAX, ORS_MATRIX_DAILY_MAX, ORS_MATRIX_MINUTE_MAX } = process.env;
   if (!ORS_API_KEY) return (routing = null);
@@ -397,6 +437,7 @@ let push: PushConfig | null | undefined;
 
 export function getPushConfig(): PushConfig | null {
   if (push !== undefined) return push;
+  if (inE2eMode()) return (push = null);
 
   const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
   if (!VAPID_PUBLIC_KEY && !VAPID_PRIVATE_KEY && !VAPID_SUBJECT) return (push = null);

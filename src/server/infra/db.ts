@@ -8,7 +8,10 @@ import { getConfig } from "@/server/config";
 const globalForDb = globalThis as unknown as { dbPool?: Promise<Pool> };
 
 async function createPool() {
-  const { instanceConnectionName, user, database } = getConfig().db;
+  const db = getConfig().db;
+  // Tests de bout en bout : Postgres local jetable (connexion en brb_app, mêmes droits qu'en production).
+  if (db.kind === "url") return new Pool({ connectionString: db.url, max: 5, types: { getTypeParser } });
+  const { instanceConnectionName, user, database } = db;
 
   const connector = new Connector();
   const clientOpts = await connector.getOptions({

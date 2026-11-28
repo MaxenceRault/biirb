@@ -1,6 +1,7 @@
 import "server-only";
 import { GoogleGenAI, ThinkingLevel, type Schema } from "@google/genai";
-import { getConfig } from "@/server/config";
+import { getConfig, isE2eMode } from "@/server/config";
+import { fakeGenerateJson } from "@/server/infra/aiFake";
 
 // Gemini sur Vertex AI, authentifié par IAM : aucune clé API.
 // Plannings et discussion : Gemini 3 Flash, qui réfléchit avant de répondre (niveau choisi par l'appel). Servi
@@ -61,6 +62,8 @@ export async function generateJson({
   attachments = [],
   timeoutMs = TIMEOUT_MS,
 }: GenerateJsonOptions): Promise<unknown> {
+  // Tests de bout en bout : réponses simulées, aucun appel à Vertex AI.
+  if (isE2eMode()) return fakeGenerateJson({ prompt, attachments });
   const request = getClient(thinking ? REASONING_LOCATION : null).models.generateContent({
     model: thinking ? REASONING_MODEL : VISION_MODEL,
     contents:
