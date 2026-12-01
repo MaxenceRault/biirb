@@ -18,6 +18,7 @@ import {
   sendTripMessageSchema,
   TRIP_PDF_TEMPLATES,
   tripPassCheckoutSchema,
+  walletPassCheckoutSchema,
   updateTripItemSchema,
   updateTripSchema,
   tripJournalSchema,
@@ -229,6 +230,7 @@ const tripDetail = {
         active: { type: "boolean" },
         available: { type: "boolean" },
         priceEur: { type: "number", nullable: true },
+        packAvailable: { type: "boolean", description: "Lot de pass en vente (page « Mes pass voyage »)" },
         wallet: {
           type: "object",
           properties: { count: { type: "integer" }, nextExpiry: { type: "string", format: "date-time", nullable: true } },
@@ -1216,7 +1218,8 @@ export function buildOpenApiDocument() {
           description:
             "Signature HMAC-SHA256 du corps brut vérifiée (en-tête x-signature-sha256, BMC_WEBHOOK_SECRET). " +
             "donation.created d'au moins BMC_PATRON_MIN_EUR en euros : rôle mécène au compte non banni de même email. donation.refunded : rôle précédent rendu. " +
-            "extra_purchase.created de l'article BMC_TRIP_PASS_EXTRA_ID : pass voyage du dernier voyage commandé (24 h) par ce compte ; extra_purchase.refunded : pass retiré. " +
+            "extra_purchase.created de l'article BMC_TRIP_PASS_EXTRA_ID : pass voyage du dernier voyage commandé (24 h) par ce compte ; " +
+            "de l'article BMC_TRIP_PASS_PACK_EXTRA_ID : BMC_TRIP_PASS_PACK_SIZE pass dans « mes pass » du compte ; extra_purchase.refunded : tous les pass du paiement retirés. " +
             "Idempotent ; événements de test ignorés en production.",
           responses: {
             200: json("Événement reçu", { type: "object", properties: { received: { type: "boolean" } } }),
@@ -1306,6 +1309,58 @@ export function buildOpenApiDocument() {
           summary: "Effacer toutes mes notifications",
           security: [{ bearerAuth: [] }],
           responses: { 204: { description: "Effacées" }, 401: unauthorized, 500: internalError },
+        },
+      },
+      "/users/me/trip-passes": {
+        get: {
+          tags: ["Utilisateurs"],
+          summary: "Mes pass voyage (portefeuille) et les offres (pass seul, lot)",
+          description:
+            "wallet : pass du compte pas encore activés (offerts ou achetés sans voyage), nextExpiry = date limite d'activation la plus proche. " +
+            "single / pack : pass seul et lot en vente (BMC_TRIP_PASS_*, BMC_TRIP_PASS_PACK_*), null s'ils ne sont pas configurés.",
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: json("Mes pass", {
+              type: "object",
+              properties: {
+                wallet: {
+                  type: "object",
+                  properties: { count: { type: "integer" }, nextExpiry: { type: "string", format: "date-time", nullable: true } },
+                },
+                single: { type: "object", nullable: true, properties: { priceEur: { type: "number" } } },
+                pack: {
+                  type: "object",
+                  nullable: true,
+                  properties: { priceEur: { type: "number" }, size: { type: "integer" }, singlePriceEur: { type: "number" } },
+                },
+              },
+            }),
+            401: unauthorized,
+            500: internalError,
+          },
+        },
+      },
+      "/users/me/trip-passes/checkout": {
+        post: {
+          tags: ["Utilisateurs"],
+          summary: "Commander un pass seul ou un lot de pass, rangés dans « mes pass »",
+          description:
+            "acceptSales et waiveWithdrawal doivent valoir true (CGV acceptées, renonciation au droit de rétractation), enregistrés avec la commande (24 h) ; " +
+            "une commande de voyage en cours est annulée. Renvoie le lien Buy Me a Coffee (BMC_TRIP_PASS_URL ou BMC_TRIP_PASS_PACK_URL). Les pass arrivent " +
+            "dans « mes pass » du compte dont l'email a payé (webhook extra_purchase.created, au moins le prix en euros), puis s'activent un par un sur des voyages.",
+          security: [{ bearerAuth: [] }],
+          requestBody: requestBody(walletPassCheckoutSchema),
+          responses: {
+            200: json("Lien de paiement", {
+              type: "object",
+              properties: { url: { type: "string", format: "uri" }, email: { type: "string", nullable: true } },
+            }),
+            400: invalidInput,
+            401: unauthorized,
+            429: exportRateLimited,
+            503: error("Pas en vente (non configuré)", ["PASS_UNAVAILABLE"]),
+            500: internalError,
+          },
         },
       },
       "/users/me/push-subscriptions": {

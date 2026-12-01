@@ -18,6 +18,7 @@
     "login": "Se connecter",
     "accountMenu": "Menu du compte",
     "settings": "Paramètres",
+    "passes": "Mes pass voyage",
     "logout": "Se déconnecter",
     "logoutFailed": "Déconnexion impossible : vérifiez votre connexion puis réessayez.",
     "search": "Rechercher",
@@ -892,25 +893,13 @@
         "day": "Re-générer un seul jour sans toucher au reste du planning",
         "exports": "Export PDF, calendrier (.ics) et itinéraire Google Maps de chaque jour"
       },
-      "opening": "Ouverture du paiement…",
-      "refresh": "J'ai payé : actualiser",
-      "notYet": "Pas encore actif : le paiement peut prendre quelques minutes. Réessayez un peu plus tard.",
-      "ownerOnly": "Seul le propriétaire du voyage peut acheter le pass. Il profite ensuite à tous les membres.",
+      "ownerOnly": "Le propriétaire ou un éditeur du voyage peut lui ajouter le pass. Il profite ensuite à tous les membres.",
       "unavailable": "Le pass voyage sera bientôt disponible.",
       "active": "Pass voyage",
       "locked": "{feature} : inclus dans le pass voyage",
-      "otherEmail": "Vous utilisez une adresse mail différente ? Le pass ne s'activera pas tout seul : contactez le support avec l'ID de ce voyage ({id}) et l'adresse utilisée pour payer, le support se chargera d'activer le pass au plus vite.",
-      "support": "Contacter le support",
-      "acceptSales": "J'accepte les <sales>conditions générales de vente</sales> du pass voyage.",
-      "waiveWithdrawal": "Je demande l'activation immédiate du pass après le paiement et je reconnais perdre mon droit de rétractation de 14 jours dès son activation.",
       "teaser": "Biirbou vous aide plus souvent, exports PDF et calendrier, itinéraires Maps… pour tous les membres de ce voyage.",
       "discover": "Découvrir le pass voyage",
       "discoverPrice": "Découvrir le pass voyage · {price}",
-      "emailNotice": "Au paiement, utilisez l'adresse email de votre compte Biirb : c'est elle qui active le pass sur ce voyage.",
-      "pay": "Payer {price} sur Buy Me a Coffee",
-      "paying": "La page de paiement s'est ouverte dans un nouvel onglet. Payez avec {email} : le pass s'active quelques instants après.",
-      "payingUnknown": "La page de paiement s'est ouverte dans un nouvel onglet. Payez avec l'adresse de votre compte Biirb : le pass s'active quelques instants après.",
-      "reopenPayment": "Rouvrir la page de paiement",
       "soon": "Bientôt disponible",
       "terms": "Paiement unique, aucun abonnement. Un seul achat pour ce voyage : chaque membre invité en profite sans payer à son tour.",
       "welcome": "Pass voyage activé ! Invitez vos compagnons : ils en profitent aussitôt, sans rien payer.",
@@ -919,7 +908,9 @@
       "walletOpen": "Utiliser un de mes pass",
       "walletOwned": "{count, plural, one {Vous avez # pass voyage à utiliser.} other {Vous avez # pass voyage à utiliser.}}",
       "walletExpiry": "À activer avant le {date}.",
-      "walletActivate": "Activer un pass sur ce voyage"
+      "walletActivate": "Activer un pass sur ce voyage",
+      "choose": "Acheter le pass · {price}",
+      "chooseHint": "Un pass pour ce voyage, ou un lot à activer quand vous voulez sur vos voyages."
     },
     "export": {
       "csv": "CSV",
@@ -2149,7 +2140,7 @@
     "sales": {
       "short": "CGV",
       "title": "Conditions générales de vente — Pass voyage",
-      "date": "17 octobre 2026",
+      "date": "30 novembre 2026",
       "sections": [
         {
           "title": "1. Vendeur",
@@ -2161,39 +2152,40 @@
         {
           "title": "2. Objet",
           "paragraphs": [
-            "Les présentes conditions générales de vente (CGV) s'appliquent à l'achat du « pass voyage » sur Brb par un consommateur. Elles sont acceptées avant chaque paiement."
+            "Les présentes conditions générales de vente (CGV) s'appliquent à l'achat du « pass voyage » sur Brb par un consommateur, à l'unité ou par lot. Elles sont acceptées avant chaque paiement."
           ]
         },
         {
           "title": "3. Produit",
           "paragraphs": [
             "Le pass voyage est un contenu numérique rattaché à un seul voyage du planificateur. Il débloque, pour tous les membres de ce voyage : davantage de requêtes IA par jour sur ce voyage et une discussion plus longue, la re-génération d'un seul jour, l'export PDF, le calendrier (.ics) et l'itinéraire Google Maps de chaque jour.",
-            "Le pass est valable sans limite de durée, tant que le voyage et le service existent. Il n'est ni transférable à un autre voyage ni remboursable en cas de suppression du voyage par son propriétaire."
+            "Le pass est valable sans limite de durée, tant que le voyage et le service existent. Il n'est ni transférable à un autre voyage ni remboursable en cas de suppression du voyage par son propriétaire.",
+            "Lot de pass : plusieurs pass achetés en un seul paiement. Ils sont ajoutés au compte de l'acheteur (« Mes pass voyage » du profil), sans date limite, et activés ensuite par lui, chacun sur un voyage dont il est éditeur. Il en va de même d'un pass acheté à l'unité depuis la page « Mes pass voyage » sans être le propriétaire du voyage concerné. Une fois activé, un pass suit les règles ci-dessus. Les pass d'un lot ne sont ni cessibles à un autre compte ni remboursables à l'unité."
           ]
         },
         {
           "title": "4. Prix",
           "paragraphs": [
-            "Le prix est de 9,99 €, affiché avant l'achat. Aucune TVA n'est facturée : le vendeur n'y est pas assujetti à ce jour."
+            "Le prix est de 9,99 € pour un pass et de 24,99 € pour un lot de 3 pass, affiché avant l'achat. Aucune TVA n'est facturée : le vendeur n'y est pas assujetti à ce jour."
           ]
         },
         {
           "title": "5. Commande et paiement",
           "paragraphs": [
-            "Le propriétaire du voyage choisit le pass sur la page du voyage, accepte les présentes CGV, puis paie sur la page Buy Me a Coffee du vendeur. Le paiement est traité par Buy Me a Coffee et son prestataire de paiement : Brb ne reçoit ni ne conserve aucune donnée bancaire.",
-            "Le paiement doit être effectué avec l'adresse email du compte Brb : c'est elle qui relie le paiement au voyage. Avec une autre adresse, l'activation n'est pas automatique ; contactez le support avec l'identifiant du voyage et l'adresse utilisée."
+            "L'acheteur choisit un pass ou un lot sur la page « Mes pass voyage » (accessible depuis son compte ou depuis la page d'un voyage), accepte les présentes CGV, puis paie sur la page Buy Me a Coffee du vendeur. Le paiement est traité par Buy Me a Coffee et son prestataire de paiement : Brb ne reçoit ni ne conserve aucune donnée bancaire.",
+            "Le paiement doit être effectué avec l'adresse email du compte Brb : c'est elle qui relie le paiement au voyage ou au compte. Avec une autre adresse, l'activation n'est pas automatique ; contactez le support avec l'adresse utilisée (et l'identifiant du voyage pour un pass à l'unité)."
           ]
         },
         {
           "title": "6. Activation",
           "paragraphs": [
-            "Le pass est activé automatiquement dès la confirmation du paiement par Buy Me a Coffee, en général en quelques instants. En cas de problème, contactez le support."
+            "Le pass est activé automatiquement dès la confirmation du paiement par Buy Me a Coffee, en général en quelques instants ; les pass d'un lot sont mis à disposition dans le compte dans le même délai. En cas de problème, contactez le support."
           ]
         },
         {
           "title": "7. Droit de rétractation",
           "paragraphs": [
-            "Conformément à l'article L221-28, 13° du Code de la consommation, le droit de rétractation ne peut être exercé pour un contenu numérique fourni sans support matériel dont l'exécution a commencé avec votre accord préalable exprès et votre renoncement exprès à ce droit. Avant le paiement, vous demandez l'activation immédiate du pass et reconnaissez perdre votre droit de rétractation dès son activation."
+            "Conformément à l'article L221-28, 13° du Code de la consommation, le droit de rétractation ne peut être exercé pour un contenu numérique fourni sans support matériel dont l'exécution a commencé avec votre accord préalable exprès et votre renoncement exprès à ce droit. Avant le paiement, vous demandez l'activation immédiate du pass (ou la mise à disposition immédiate des pass d'un lot dans votre compte) et reconnaissez perdre votre droit de rétractation dès cette activation ou mise à disposition."
           ]
         },
         {
@@ -2333,6 +2325,76 @@
   "PasswordResetEmail": {
     "subject": "Biirb : réinitialiser votre mot de passe",
     "body": "Bonjour,\n\nVous avez demandé à changer le mot de passe de votre compte Biirb. Ouvrez ce lien pour en choisir un nouveau (valable {minutes} minutes, une seule fois) :\n\n{link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe ne change pas.\n\nL'équipe Biirb"
+  },
+  "TripPassWallet": {
+    "metaTitle": "Mes pass voyage",
+    "pageTitle": "Mes pass voyage",
+    "subtitle": "Vos pass à activer, et l'achat d'un pass pour un voyage ou d'un lot à utiliser quand vous voulez.",
+    "loginRequired": "Connectez-vous pour voir vos pass voyage.",
+    "login": "Se connecter",
+    "title": "Mes pass",
+    "none": "Aucun pass voyage à utiliser pour l'instant.",
+    "owned": "{count, plural, one {Vous avez # pass voyage à utiliser.} other {Vous avez # pass voyage à utiliser.}}",
+    "expiry": "Le plus proche est à activer avant le {date}.",
+    "howToActivate": "Pour en utiliser un, ouvrez un voyage dont vous êtes éditeur, puis « Pass voyage » → « Activer un pass sur ce voyage ». Tous ses membres en profitent.",
+    "backToTrip": "Revenir au voyage",
+    "origin": {
+      "label": "Pass pour le voyage",
+      "hasPass": "Ce voyage a déjà le pass voyage : tous ses membres en profitent.",
+      "useOwned": "{count, plural, one {Vous avez # pass à utiliser : activez-le sur ce voyage.} other {Vous avez # pass à utiliser : activez-en un sur ce voyage.}}",
+      "activate": "Activer un pass sur ce voyage",
+      "buy": "Achetez un pass ci-dessous : il s'active sur ce voyage dès la confirmation du paiement.",
+      "viewer": "Seuls le propriétaire et les éditeurs de ce voyage peuvent lui ajouter le pass. Vous pouvez quand même acheter un lot pour vos propres voyages."
+    },
+    "done": {
+      "activated": "{count, plural, =0 {Pass voyage activé sur ce voyage !} one {Pass voyage activé sur ce voyage ! Il vous reste # pass pour vos prochains voyages.} other {Pass voyage activé sur ce voyage ! Il vous reste # pass pour vos prochains voyages.}}",
+      "added": "{count, plural, one {# pass ajouté à votre compte.} other {# pass ajoutés à votre compte.}}"
+    },
+    "buy": {
+      "title": "Acheter"
+    },
+    "single": {
+      "title": "1 pass voyage · {price}",
+      "hint": "Rangé dans votre compte, sans date limite : activez-le sur le voyage de votre choix.",
+      "hintTrip": "Activé sur ce voyage dès le paiement, pour tous ses membres.",
+      "hintOrigin": "Il s'active sur ce voyage dès le paiement, pour tous ses membres.",
+      "pay": "Payer 1 pass · {price}"
+    },
+    "pack": {
+      "title": "Lot de {count} pass voyage · {price}",
+      "saving": "Soit {unit} le pass au lieu de {single}.",
+      "hint": "Les pass arrivent dans votre compte, sans date limite : activez-les quand vous voulez, chacun sur un voyage différent.",
+      "hintTrip": "L'un d'eux s'active sur ce voyage dès le paiement ; les autres restent dans votre compte, sans date limite, pour vos prochains voyages.",
+      "pay": "Payer le lot de {count} · {price}"
+    },
+    "emailNotice": "Au paiement, utilisez l'adresse email de votre compte Biirb : c'est elle qui relie le paiement à votre compte.",
+    "acceptSales": "J'accepte les <sales>conditions générales de vente</sales> du pass voyage.",
+    "waiveWithdrawal": "Je demande l'activation ou la mise à disposition immédiate des pass achetés après le paiement et je reconnais perdre mon droit de rétractation de 14 jours dès ce moment.",
+    "opening": "Ouverture du paiement…",
+    "paying": {
+      "trip": "La page de paiement s'est ouverte dans un nouvel onglet. Payez avec {email} : le pass s'active sur ce voyage quelques instants après.",
+      "single": "La page de paiement s'est ouverte dans un nouvel onglet. Payez avec {email} : le pass arrive dans votre compte quelques instants après.",
+      "pack": "La page de paiement s'est ouverte dans un nouvel onglet. Payez avec {email} : les pass arrivent dans votre compte quelques instants après."
+    },
+    "payingUnknown": {
+      "trip": "La page de paiement s'est ouverte dans un nouvel onglet. Payez avec l'adresse de votre compte Biirb : le pass s'active sur ce voyage quelques instants après.",
+      "single": "La page de paiement s'est ouverte dans un nouvel onglet. Payez avec l'adresse de votre compte Biirb : le pass arrive dans votre compte quelques instants après.",
+      "pack": "La page de paiement s'est ouverte dans un nouvel onglet. Payez avec l'adresse de votre compte Biirb : les pass arrivent dans votre compte quelques instants après."
+    },
+    "waiting": "En attente de la confirmation du paiement… Cette page se met à jour toute seule.",
+    "refresh": "J'ai payé : actualiser",
+    "reopenPayment": "Rouvrir la page de paiement",
+    "notYet": "Pas encore reçu : le paiement peut prendre quelques minutes. Réessayez un peu plus tard.",
+    "otherEmail": "Vous avez payé avec une autre adresse ? Le paiement ne sera pas relié tout seul : contactez le support avec l'adresse utilisée pour payer.",
+    "support": "Contacter le support",
+    "errors": {
+      "PASS_UNAVAILABLE": "Ce pass n'est pas en vente pour le moment.",
+      "PASS_ALREADY_ACTIVE": "Ce voyage a déjà le pass voyage.",
+      "NO_WALLET_PASS": "Vous n'avez plus de pass à activer (déjà utilisé ou date limite passée).",
+      "FORBIDDEN": "Seuls le propriétaire et les éditeurs de ce voyage peuvent lui ajouter le pass.",
+      "TOO_MANY_REQUESTS": "Trop de tentatives. Réessayez dans quelques minutes.",
+      "INTERNAL_ERROR": "Une erreur est survenue. Réessayez."
+    }
   },
   "TripPassRequestEmail": {
     "subject": "Biirb : demande de pass voyage à traiter (ticket #{id})",

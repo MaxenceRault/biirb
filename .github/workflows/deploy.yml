@@ -22,8 +22,11 @@ env:
   APP_URL: https://brb-105103278561.europe-west9.run.app
   BMC_PAGE_URL: https://buymeacoffee.com/maxence_rault
   # Pass voyage (article « Extra » Buy Me a Coffee, 9,99 €) : vides = pass pas en vente.
-  BMC_TRIP_PASS_URL: https://buymeacoffee.com/maxence_rault/e/587593
+  BMC_TRIP_PASS_URL: https://buymeacoffee.com/maxence_rault/extras
   BMC_TRIP_PASS_EXTRA_ID: "587593"
+  # Lot de 3 pass (24,99 €, prix et taille par défaut de config.ts) : vides = lot pas en vente.
+  BMC_TRIP_PASS_PACK_URL: https://buymeacoffee.com/maxence_rault/extras
+  BMC_TRIP_PASS_PACK_EXTRA_ID: "604399"
   SMTP_USER: biirb.app@gmail.com
   # Mesure d'audience (Umami Cloud, pas un secret) : vide = pas de mesure.
   UMAMI_WEBSITE_ID: 4050219f-9e0f-4e54-85e4-ebfb4dd0beb1
@@ -74,6 +77,6 @@ jobs:
             --cpu-boost \
             --min-instances=0 \
             --max-instances=1 \
-            --set-env-vars="CLOUD_SQL_INSTANCE=$PROJECT_ID:$REGION:biirb-db1,DB_NAME=brb,DB_USER=brb-run@$PROJECT_ID.iam,GCP_PROJECT_ID=$PROJECT_ID,VERTEX_LOCATION=$REGION,TRUSTED_PROXY_HOPS=1,APP_URL=$APP_URL,BMC_PAGE_URL=$BMC_PAGE_URL,BMC_TRIP_PASS_URL=$BMC_TRIP_PASS_URL,BMC_TRIP_PASS_EXTRA_ID=$BMC_TRIP_PASS_EXTRA_ID,SMTP_USER=$SMTP_USER,UMAMI_WEBSITE_ID=$UMAMI_WEBSITE_ID" \
+            --set-env-vars="CLOUD_SQL_INSTANCE=$PROJECT_ID:$REGION:biirb-db1,DB_NAME=brb,DB_USER=brb-run@$PROJECT_ID.iam,GCP_PROJECT_ID=$PROJECT_ID,VERTEX_LOCATION=$REGION,TRUSTED_PROXY_HOPS=1,APP_URL=$APP_URL,BMC_PAGE_URL=$BMC_PAGE_URL,BMC_TRIP_PASS_URL=$BMC_TRIP_PASS_URL,BMC_TRIP_PASS_EXTRA_ID=$BMC_TRIP_PASS_EXTRA_ID,BMC_TRIP_PASS_PACK_URL=$BMC_TRIP_PASS_PACK_URL,BMC_TRIP_PASS_PACK_EXTRA_ID=$BMC_TRIP_PASS_PACK_EXTRA_ID,SMTP_USER=$SMTP_USER,UMAMI_WEBSITE_ID=$UMAMI_WEBSITE_ID" \
             --set-secrets="JWT_SECRET=brb-jwt-secret:latest,JWT_REFRESH_SECRET=brb-jwt-refresh-secret:latest,BMC_WEBHOOK_SECRET=brb-bmc-webhook-secret:latest,SMTP_PASSWORD=brb-smtp-password:latest,ORS_API_KEY=brb-ors-api-key:latest" \
             --quiet

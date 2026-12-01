@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { Dialog } from "@/components/ui/Dialog";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
@@ -17,6 +16,8 @@ export type TripPass = {
   active: boolean;
   available: boolean;
   priceEur: number | null;
+  // Lot de pass en vente (page « Mes pass voyage »).
+  packAvailable: boolean;
   // Pass du lecteur pas encore activés (offerts ou achetés à l'avance) ; nextExpiry : date limite la plus proche.
   wallet: { count: number; nextExpiry: string | null };
 };
@@ -89,46 +90,15 @@ export function TripPassDialog({ feature, onClose, ...props }: OfferProps & { fe
   );
 }
 
-// Avantages + achat. Le pass est activé par le webhook Buy Me a Coffee, jamais par le navigateur.
+// Avantages, activation d'un pass déjà possédé, ou achat sur la page « Mes pass voyage » (pass seul ou lot).
 function TripPassOffer({ tripId, pass, role, feature, onRefresh }: OfferProps & { feature: TripPassFeature }) {
   const t = useTranslations("Planner");
   const format = useFormatter();
   const price = usePrice(pass);
-  const [checkout, setCheckout] = useState<{ url: string; email: string | null } | null>(null);
   const [pending, setPending] = useState(false);
-  const [notYet, setNotYet] = useState(false);
-  // CGV et renonciation au droit de rétractation : non pré-cochées, revérifiées par l'API.
-  const [acceptSales, setAcceptSales] = useState(false);
-  const [waiveWithdrawal, setWaiveWithdrawal] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Onglet ouvert pendant le clic (sinon bloqué comme pop-up), puis dirigé vers Buy Me a Coffee une fois la commande enregistrée.
-  async function pay() {
-    setPending(true);
-    setError(null);
-    const tab = window.open("", "_blank");
-    if (tab) tab.opener = null;
-    const result = await apiFetch<{ url: string; email: string | null }>(`/api/v1/trips/${tripId}/pass`, {
-      method: "POST",
-      body: { acceptSales, waiveWithdrawal },
-    });
-    setPending(false);
-    if ("data" in result) {
-      setCheckout(result.data);
-      if (tab) tab.location.href = result.data.url;
-      // source : ce qui a ouvert l'offre (fonction verrouillée, limite atteinte ou carte « info »).
-      trackEvent("trip_pass_checkout_started", { source: feature });
-      return;
-    }
-    tab?.close();
-    setError(["PASS_ALREADY_ACTIVE", "PASS_UNAVAILABLE", "FORBIDDEN", "TOO_MANY_REQUESTS"].includes(result.error) ? result.error : "INTERNAL_ERROR");
-  }
-
-  async function refresh() {
-    setPending(true);
-    setNotYet(!(await onRefresh()));
-    setPending(false);
-  }
+  // Lecteur : ne peut pas activer de pass sur ce voyage, rien à acheter ici.
+  const canBuy = pass.available && role !== "viewer";
 
   // Un pass du compte, activé sur ce voyage par le serveur (rôle et date limite revérifiés).
   async function activate() {
@@ -173,49 +143,18 @@ function TripPassOffer({ tripId, pass, role, feature, onRefresh }: OfferProps & 
           <Button disabled>{t("pass.soon")}</Button>
           <p className="text-body-sm text-ink-soft">{t("pass.unavailable")}</p>
         </div>
-      ) : role !== "owner" ? (
-        <p className="text-body-sm text-ink-soft">{t("pass.ownerOnly")}</p>
-      ) : checkout ? (
-        <div className="flex flex-col gap-3">
-          <p className="rounded-lg bg-surface-muted p-3 text-body-sm text-ink">
-            {checkout.email ? t("pass.paying", { email: checkout.email }) : t("pass.payingUnknown")}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void refresh()} disabled={pending} className="gap-1.5">
-              <Icon name="refresh" className="size-4" />
-              {t("pass.refresh")}
-            </Button>
-            <a href={checkout.url} target="_blank" rel="noopener noreferrer" className={buttonClassName("md", "", "secondary")}>
-              {t("pass.reopenPayment")}
-            </a>
-          </div>
-          {notYet && <p className="text-body-sm text-ink-soft">{t("pass.notYet")}</p>}
-          <p className="text-label-sm text-ink-soft">
-            {t("pass.otherEmail", { id: tripId })}{" "}
-            <Link href={`/support?${new URLSearchParams({ topic: "trip_pass", trip: tripId })}`} className="font-medium text-accent hover:underline">
-              {t("pass.support")}
-            </Link>
-          </p>
+      ) : canBuy ? (
+        <div className="flex flex-col gap-2">
+          <Link
+            href={`/passes?${new URLSearchParams({ trip: tripId })}`}
+            className={buttonClassName("md", "gap-1.5", pass.wallet.count > 0 ? "secondary" : "primary")}
+          >
+            {t("pass.choose", { price })}
+          </Link>
+          {pass.packAvailable && <p className="text-body-sm text-ink-soft">{t("pass.chooseHint")}</p>}
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          <p className="text-body-sm text-ink">{t("pass.emailNotice")}</p>
-          <Checkbox checked={acceptSales} onChange={(event) => setAcceptSales(event.currentTarget.checked)} className="items-start">
-            {t.rich("pass.acceptSales", {
-              sales: (chunks) => (
-                <Link href="/legal/sales" target="_blank" className="font-medium text-accent hover:underline">
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </Checkbox>
-          <Checkbox checked={waiveWithdrawal} onChange={(event) => setWaiveWithdrawal(event.currentTarget.checked)} className="items-start">
-            {t("pass.waiveWithdrawal")}
-          </Checkbox>
-          <Button onClick={() => void pay()} disabled={pending || !acceptSales || !waiveWithdrawal} className="gap-1.5">
-            {pending ? t("pass.opening") : t("pass.pay", { price })}
-          </Button>
-        </div>
+        <p className="text-body-sm text-ink-soft">{t("pass.ownerOnly")}</p>
       )}
 
       {error && <FormError>{t(`errors.${error as "INTERNAL_ERROR"}`)}</FormError>}

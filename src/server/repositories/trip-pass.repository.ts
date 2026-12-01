@@ -9,12 +9,16 @@ export type TripPassPurchase = {
   bmcPaymentId: number;
   // null : aucun compte Brb avec l'email du paiement.
   userId: string | null;
-  amount: number;
   currency: string;
   // null : email absent du paiement.
   payerEmailHash: string | null;
   payerEmailHint: string | null;
+  // Un pass par élément, montant payé déjà réparti. pack : pass d'un lot (rangé dans « mes pass »), sinon pass seul
+  // (activé sur le voyage de la commande s'il y en a une).
+  units: { amount: number; pack: boolean }[];
 };
+
+type OrderConsents = { sales_terms_version: string; withdrawal_waived_at: string };
 
 export async function hasActiveTripPass(tripId: number): Promise<boolean> {
   const db = await getDb();
@@ -34,46 +38,63 @@ export async function saveTripPassOrder(userId: string, tripId: number, salesTer
   );
 }
 
-// Achat rattaché au voyage de la commande (moins de 24 h) du payeur ; sinon gardé « à rattacher » (trip_id null).
-// null : achat déjà enregistré (webhook renvoyé).
+// Pass seul rattaché au voyage de la commande (moins de 24 h) du payeur ; pass d'un lot, ou sans commande : rangés dans
+// « mes pass » du payeur ; sans compte : gardés « à rattacher » (trip_id et user_id null). null : achat déjà enregistré.
 export async function recordTripPassPurchase(purchase: TripPassPurchase): Promise<{ tripId: number | null } | null> {
   const db = await getDb();
   const client = await db.connect();
   try {
     await client.query("begin");
-    const { rows: orders } = purchase.userId
-      ? await client.query<{ trip_id: number; sales_terms_version: string; withdrawal_waived_at: string }>(
-          `delete from trip_pass_order
-           where user_id = $1 and created_at > now() - interval '24 hours'
-           returning trip_id, sales_terms_version, withdrawal_waived_at`,
-          [purchase.userId],
-        )
-      : { rows: [] };
-    const order = orders[0];
-    const tripId = order?.trip_id ?? null;
+    const hasSingle = purchase.units.some((unit) => !unit.pack);
+    const hasPack = purchase.units.some((unit) => unit.pack);
+    const { rows: orders } =
+      purchase.userId && hasSingle
+        ? await client.query<OrderConsents & { trip_id: number }>(
+            `delete from trip_pass_order
+             where user_id = $1 and created_at > now() - interval '24 hours'
+             returning trip_id, sales_terms_version, withdrawal_waived_at`,
+            [purchase.userId],
+          )
+        : { rows: [] };
+    // Commande depuis « Mes pass voyage » : lot, ou pass seul sans voyage commandé.
+    const { rows: walletOrders } =
+      purchase.userId && (hasPack || (hasSingle && orders.length === 0))
+        ? await client.query<OrderConsents>(
+            `delete from trip_pass_pack_order
+             where user_id = $1 and created_at > now() - interval '24 hours'
+             returning sales_terms_version, withdrawal_waived_at`,
+            [purchase.userId],
+          )
+        : { rows: [] };
+    const tripId = orders[0]?.trip_id ?? null;
 
-    // Consentements de la commande gardés avec l'achat (preuve).
-    const inserted = await client.query(
-      `insert into trip_pass (trip_id, user_id, bmc_payment_id, amount, currency, payer_email_hash, payer_email_hint,
-         sales_terms_version, withdrawal_waived_at, assigned_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, case when $1::int is null then null else now() end)
-       on conflict (bmc_payment_id) do nothing`,
-      [
-        tripId,
-        purchase.userId,
-        purchase.bmcPaymentId,
-        purchase.amount,
-        purchase.currency,
-        purchase.payerEmailHash,
-        purchase.payerEmailHint,
-        order?.sales_terms_version ?? null,
-        order?.withdrawal_waived_at ?? null,
-      ],
-    );
-    // Déjà reçu : la commande n'est pas consommée une seconde fois.
-    if (inserted.rowCount === 0) {
-      await client.query("rollback");
-      return null;
+    for (const [index, unit] of purchase.units.entries()) {
+      const unitTripId = unit.pack ? null : tripId;
+      // Consentements de la commande gardés avec chaque pass (preuve).
+      const consents = unit.pack ? walletOrders[0] : (orders[0] ?? walletOrders[0]);
+      const inserted = await client.query(
+        `insert into trip_pass (trip_id, user_id, bmc_payment_id, pack_unit, amount, currency, payer_email_hash, payer_email_hint,
+           sales_terms_version, withdrawal_waived_at, assigned_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, case when $1::int is null then null else now() end)
+         on conflict (bmc_payment_id, pack_unit) do nothing`,
+        [
+          unitTripId,
+          purchase.userId,
+          purchase.bmcPaymentId,
+          index + 1,
+          unit.amount,
+          purchase.currency,
+          purchase.payerEmailHash,
+          purchase.payerEmailHint,
+          consents?.sales_terms_version ?? null,
+          consents?.withdrawal_waived_at ?? null,
+        ],
+      );
+      // Déjà reçu : les commandes ne sont pas consommées une seconde fois.
+      if (inserted.rowCount === 0) {
+        await client.query("rollback");
+        return null;
+      }
     }
     await client.query("commit");
     return { tripId };
@@ -85,14 +106,27 @@ export async function recordTripPassPurchase(purchase: TripPassPurchase): Promis
   }
 }
 
-// false : achat inconnu ou déjà remboursé.
+// Tous les pass du paiement (un lot entier), activés ou non. false : achat inconnu ou déjà remboursé.
 export async function refundTripPass(bmcPaymentId: number): Promise<boolean> {
   const db = await getDb();
   const { rowCount } = await db.query(
     "update trip_pass set refunded_at = now() where bmc_payment_id = $1 and refunded_at is null",
     [bmcPaymentId],
   );
-  return rowCount === 1;
+  return (rowCount ?? 0) > 0;
+}
+
+// Commande depuis « Mes pass voyage » (table trip_pass_pack_order : lot ou pass seul), une par compte, remplacée à chaque
+// demande. Consentements datés de maintenant. Une commande de voyage en cours est annulée : le pass seul va dans « mes pass ».
+export async function saveWalletPassOrder(userId: string, salesTermsVersion: string) {
+  const db = await getDb();
+  await db.query("delete from trip_pass_order where user_id = $1", [userId]);
+  await db.query(
+    `insert into trip_pass_pack_order (user_id, sales_terms_version, withdrawal_waived_at) values ($1, $2, now())
+     on conflict (user_id) do update
+       set sales_terms_version = excluded.sales_terms_version, withdrawal_waived_at = excluded.withdrawal_waived_at, created_at = now()`,
+    [userId, salesTermsVersion],
+  );
 }
 
 export type UnassignedTripPassRow = {

@@ -238,7 +238,19 @@ const tripPassSchema = z.object({
   BMC_TRIP_PASS_PRICE_EUR: z.coerce.number().positive().max(1000).default(9.99),
 });
 
-export type TripPassConfig = { url: string; extraId: number; priceEur: number };
+// Lot de pass : autre article « Extra », acheté depuis le profil. Absent ou invalide : seul le lot est coupé.
+const tripPassPackSchema = z.object({
+  BMC_TRIP_PASS_PACK_URL: z.url({ protocol: /^https$/, hostname: /^(www\.)?buymeacoffee\.com$/ }),
+  BMC_TRIP_PASS_PACK_EXTRA_ID: z.coerce.number().int().positive(),
+  BMC_TRIP_PASS_PACK_PRICE_EUR: z.coerce.number().positive().max(1000).default(24.99),
+  // Nombre de pass du lot : celui annoncé sur Buy Me a Coffee (10 au plus, contrainte sur trip_pass.pack_unit).
+  BMC_TRIP_PASS_PACK_SIZE: z.coerce.number().int().min(2).max(10).default(3),
+});
+
+export type TripPassPackConfig = { url: string; extraId: number; priceEur: number; size: number };
+
+// pack null : lot non configuré.
+export type TripPassConfig = { url: string; extraId: number; priceEur: number; pack: TripPassPackConfig | null };
 
 export type BuyMeACoffeeConfig = {
   webhookSecret: string;
@@ -283,6 +295,29 @@ function readTripPassConfig(): TripPassConfig | null {
     url: parsed.data.BMC_TRIP_PASS_URL,
     extraId: parsed.data.BMC_TRIP_PASS_EXTRA_ID,
     priceEur: parsed.data.BMC_TRIP_PASS_PRICE_EUR,
+    pack: readTripPassPackConfig(parsed.data.BMC_TRIP_PASS_EXTRA_ID),
+  };
+}
+
+function readTripPassPackConfig(singleExtraId: number): TripPassPackConfig | null {
+  const { BMC_TRIP_PASS_PACK_URL, BMC_TRIP_PASS_PACK_EXTRA_ID, BMC_TRIP_PASS_PACK_PRICE_EUR, BMC_TRIP_PASS_PACK_SIZE } = process.env;
+  if (!BMC_TRIP_PASS_PACK_URL && !BMC_TRIP_PASS_PACK_EXTRA_ID) return null;
+
+  const parsed = tripPassPackSchema.safeParse({ BMC_TRIP_PASS_PACK_URL, BMC_TRIP_PASS_PACK_EXTRA_ID, BMC_TRIP_PASS_PACK_PRICE_EUR, BMC_TRIP_PASS_PACK_SIZE });
+  if (!parsed.success) {
+    logInvalid("trip pass pack", parsed.error);
+    return null;
+  }
+  // Même article que le pass seul : un achat ne saurait plus combien de pass il donne.
+  if (parsed.data.BMC_TRIP_PASS_PACK_EXTRA_ID === singleExtraId) {
+    logError("config", "invalid trip pass pack env (payment disabled): same extra as the single pass");
+    return null;
+  }
+  return {
+    url: parsed.data.BMC_TRIP_PASS_PACK_URL,
+    extraId: parsed.data.BMC_TRIP_PASS_PACK_EXTRA_ID,
+    priceEur: parsed.data.BMC_TRIP_PASS_PACK_PRICE_EUR,
+    size: parsed.data.BMC_TRIP_PASS_PACK_SIZE,
   };
 }
 
