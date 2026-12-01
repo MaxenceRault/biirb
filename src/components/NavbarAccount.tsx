@@ -94,6 +94,10 @@ function AccountMenu({ user }: { user: SessionUser }) {
             <Icon name="settings" className="size-4" />
             {t("settings")}
           </Link>
+          <Link href="/passes" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink">
+            <Icon name="sparkles" className="size-4" />
+            {t("passes")}
+          </Link>
           <Link href="/support" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink">
             <Icon name="help" className="size-4" />
             {t("support")}

@@ -179,6 +179,10 @@ export const tripPassCheckoutSchema = z.strictObject({
   waiveWithdrawal: z.literal(true),
 });
 
+// POST /api/v1/users/me/trip-passes/checkout : pass seul ou lot, rangés dans « mes pass » (mêmes consentements).
+export const TRIP_PASS_PRODUCTS = ["single", "pack"] as const;
+export const walletPassCheckoutSchema = tripPassCheckoutSchema.extend({ product: z.enum(TRIP_PASS_PRODUCTS) });
+
 // Arrondi à 2 décimales (≈ 1 km) : jamais la position exacte, même si le navigateur l'envoie.
 const coordinate = (limit: number) =>
   z
