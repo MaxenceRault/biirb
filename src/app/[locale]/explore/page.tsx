@@ -8,6 +8,7 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { FeedFilterLink } from "@/components/FeedFilterLink";
 import { FeedList } from "@/components/FeedList";
+import { ForYouPosts } from "@/components/ForYouPosts";
 import { HomeShortcuts } from "@/components/HomeShortcuts";
 import { HomeArchetypeNav, PlannerInvite, TrendingDestinations } from "@/components/HomeSidebar";
 import { BackToTop } from "@/components/BackToTop";
@@ -147,6 +148,9 @@ async function Feed({ searchParams }: Pick<PageProps<"/[locale]">, "searchParams
 
       {page === null && <p className="py-10 text-center text-body-md text-ink-soft">{t("error")}</p>}
       {page?.posts.length === 0 && <p className="py-10 text-center text-body-md text-ink-soft">{t("empty")}</p>}
+
+      {/* Fil complet seulement (ni filtre, ni tri, ni recherche) : récits choisis d'après le profil de voyage (#91). */}
+      {archetype === undefined && sort === DEFAULT_FEED_SORT && <ForYouPosts />}
 
       {/* key : un changement de filtre ou de tri repart d'une liste neuve. */}
       {page && page.posts.length > 0 && (

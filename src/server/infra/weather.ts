@@ -17,6 +17,8 @@ const summary = z.object({ summary: z.object({ symbol_code: z.string().max(60) }
 const precipitation = z.object({ details: z.object({ precipitation_amount: z.number().min(0).max(1000).optional() }).optional() });
 const forecastSchema = z.object({
   properties: z.object({
+    // Heure de calcul des prévisions par MET Norway (absente ou illisible : heure de la lecture).
+    meta: z.object({ updated_at: z.iso.datetime().optional().catch(undefined) }).optional().catch(undefined),
     timeseries: z
       .array(
         z.object({
@@ -36,16 +38,20 @@ export type ForecastStep = { time: string; temperature: number | null; symbol: s
 
 export class WeatherUnavailableError extends Error {}
 
-const cache = new Map<string, { expires: number; steps: ForecastStep[] }>();
+// updatedAt : heure de calcul des prévisions (ISO), affichée sous la météo (hors ligne, elles peuvent dater).
+export type Forecast = { steps: ForecastStep[]; updatedAt: string };
+
+const cache = new Map<string, { expires: number; forecast: Forecast }>();
 
 // Mode test : heure par heure sur 10 jours, pluie (2 mm/h) de 12 h à 18 h UTC, couvert le reste du temps.
-function e2eForecast(): ForecastStep[] {
+function e2eForecast(): Forecast {
   const first = Math.floor(Date.now() / 3_600_000) * 3_600_000;
-  return Array.from({ length: 240 }, (_, index) => {
+  const steps = Array.from({ length: 240 }, (_, index): ForecastStep => {
     const time = new Date(first + index * 3_600_000);
     const rain = time.getUTCHours() >= 12 && time.getUTCHours() < 18;
     return { time: time.toISOString(), temperature: 12, symbol: rain ? "rain" : "cloudy", precipitationMm: rain ? 2 : 0, hours: 1 };
   });
+  return { steps, updatedAt: new Date(first).toISOString() };
 }
 
 function userAgent() {
@@ -54,14 +60,14 @@ function userAgent() {
 }
 
 // Prévisions heure par heure (puis par 6 h) des 9 prochains jours environ autour d'un point.
-export async function getForecast({ latitude, longitude }: { latitude: number; longitude: number }): Promise<ForecastStep[]> {
+export async function getForecast({ latitude, longitude }: { latitude: number; longitude: number }): Promise<Forecast> {
   // Tests de bout en bout : jamais d'appel réseau, prévisions fixes.
   if (isE2eMode()) return e2eForecast();
   const lat = latitude.toFixed(DECIMALS);
   const lon = longitude.toFixed(DECIMALS);
   const key = `${lat},${lon}`;
   const cached = cache.get(key);
-  if (cached && cached.expires > Date.now()) return cached.steps;
+  if (cached && cached.expires > Date.now()) return cached.forecast;
 
   // Délai dépassé, réseau, quota (429), panne ou réponse illisible : indisponible, jamais une erreur 500.
   const response = await fetch(`${API}?lat=${lat}&lon=${lon}`, {
@@ -84,8 +90,9 @@ export async function getForecast({ latitude, longitude }: { latitude: number; l
       hours: data.next_1_hours ? 1 : data.next_6_hours ? 6 : null,
     };
   });
+  const forecast = { steps, updatedAt: parsed.data.properties.meta?.updated_at ?? new Date().toISOString() };
   const expires = Date.parse(response.headers.get("expires") ?? "");
   if (cache.size >= MAX_CACHED_POINTS) cache.delete(cache.keys().next().value!);
-  cache.set(key, { expires: Number.isFinite(expires) && expires > Date.now() ? expires : Date.now() + DEFAULT_TTL_MS, steps });
-  return steps;
+  cache.set(key, { expires: Number.isFinite(expires) && expires > Date.now() ? expires : Date.now() + DEFAULT_TTL_MS, forecast });
+  return forecast;
 }

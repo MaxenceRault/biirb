@@ -521,6 +521,47 @@ export async function searchFeedPosts({
   return rows;
 }
 
+// « Pour vous » (#91) : récits des destinations préférées (lieu ou tag) puis des types de récit choisis ; une
+// destination compte plus qu'un type. Jamais les récits de l'utilisateur lui-même.
+export async function findRecommendedPosts({
+  places,
+  archetypeIds,
+  excludeAuthorId,
+  limit,
+}: {
+  places: PlaceFilter[];
+  archetypeIds: number[];
+  excludeAuthorId: string;
+  limit: number;
+}): Promise<FeedPostRow[]> {
+  const db = await getDb();
+  const { rows } = await db.query<FeedPostRow>(
+    `with wanted as (
+       select * from jsonb_to_recordset($1::jsonb) as w(country text, ids integer[])
+     ),
+     scored as (
+       select p.id,
+         (case when exists (
+             select 1 from wanted w
+              where (p.destination_country_code = w.country and (w.ids is null or p.destination_place_id = any(w.ids)))
+                 or exists (select 1 from post_tag pt join tag t on t.id = pt.tag_id
+                             where pt.post_id = p.id and t.country_code = w.country
+                               and (w.ids is null or t.place_id = any(w.ids)))
+           ) then 2 else 0 end)
+         + (case when p.archetype_id = any($2::integer[]) then 1 else 0 end) as score
+       from post p
+       where not p.is_hidden and p.author_id <> $3
+     )
+     ${feedSelect()}
+     join scored r on r.id = p.id
+     where r.score > 0
+     order by r.score desc, p.id desc
+     limit $4`,
+    [JSON.stringify(places), archetypeIds, excludeAuthorId, limit],
+  );
+  return rows;
+}
+
 export type AdminPostRow = {
   id: number;
   title: string;

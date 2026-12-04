@@ -13,6 +13,7 @@ import {
   deletePost,
   deletePostPhoto,
   findFeedPosts,
+  findRecommendedPosts,
   findPostOwnership,
   findPostDetail,
   findRandomCoverPhotos,
@@ -371,6 +372,16 @@ const SEARCH_LIMIT = 30;
 export async function searchPosts(query: string): Promise<FeedPost[]> {
   const places: PlaceFilter[] = searchPlaces(query).flatMap((place) => placeScope(place.id) ?? []);
   const rows = await searchFeedPosts({ text: query, places, limit: SEARCH_LIMIT });
+  return rows.map(toFeedPost);
+}
+
+const RECOMMENDED_LIMIT = 6;
+
+// « Pour vous » (#91) : lieux du profil de voyage élargis comme une page de lieu (région → ses villes).
+export async function getRecommendedPosts(userId: string, { placeIds, archetypeIds }: { placeIds: number[]; archetypeIds: number[] }): Promise<FeedPost[]> {
+  const places: PlaceFilter[] = placeIds.flatMap((id) => placeScope(id) ?? []);
+  if (places.length === 0 && archetypeIds.length === 0) return [];
+  const rows = await findRecommendedPosts({ places, archetypeIds, excludeAuthorId: userId, limit: RECOMMENDED_LIMIT });
   return rows.map(toFeedPost);
 }
 
