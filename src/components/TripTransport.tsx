@@ -28,7 +28,9 @@ export function TransportLinksCard({ countries }: { countries: string[] }) {
               className="flex items-center gap-2 text-body-sm font-medium text-accent hover:underline"
             >
               <Icon name={link.kind === "bus" ? "car" : "train"} className="size-4 shrink-0 text-ink-soft" />
-              {link.name}
+              <span>
+                {link.name} <span className="text-ink-soft">· {t(`links.${link.key}`)}</span>
+              </span>
             </a>
           </li>
         ))}

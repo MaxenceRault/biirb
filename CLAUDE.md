@@ -118,7 +118,7 @@ src/
 │   ├── fileName.ts            # Nom de fichier ASCII d'un export (CSV, PDF, .ics)
 │   ├── landing.ts             # Angles des pages d'arrivée publicitaires (?angle=) et ordre des sections de l'accueil
 │   ├── tripChecks.ts         # Contrôles du planning sans IA (navigateur) : doublons de lieux (#104), activités à la même heure (#25), retour dans une ville déjà quittée (hors excursion et boucle finale), alertes seulement
-│   ├── transport.ts           # Sites officiels des transporteurs et pass par pays (liste fixe, vérifiée à la main) : seuls noms que Biirbou peut citer, liens affichés par le planning
+│   ├── transport.ts           # Sites officiels des transporteurs et pass par pays (liste fixe, vérifiée à la main) : seuls noms que Biirbou peut citer, liens affichés par le planning (marque dans le code, description traduite : `Planner.transport.links`)
 │   ├── tripDates.ts           # Jours d'un voyage en heure locale (parseDay, tripDays, localDay, tripMoment : avant / jour N / terminé)
 │   ├── analytics.ts           # Noms des événements d'audience (AnalyticsEvent) et type de leurs données
 │   └── legal.ts               # Versions des CGU / CGV (preuve des consentements), liste des pages légales
