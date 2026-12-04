@@ -21,6 +21,8 @@ test.describe("Parcours dans l'interface", () => {
     // Faux Gemini : visite de 09:00 à 11:30.
     await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
     await expect(page.getByText("11:30").first()).toBeVisible();
+    // Activités de Biirbou : « à vérifier » écrit en clair, jamais seulement en infobulle (invisible sur mobile).
+    await expect(page.getByText("Horaires, prix et accès à vérifier").first()).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 

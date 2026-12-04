@@ -1411,9 +1411,17 @@ function ItemRow({
   );
 }
 
-// Provenance (#39) : récit de la communauté, proposition de Biirbou (estimation à vérifier) ou saisie à la main.
+// Provenance (#39) : récit de la communauté, proposition de Biirbou ou saisie à la main. Rien n'est vérifié en direct
+// (#69) : la mention reste visible sous une activité de Biirbou, même tirée d'un récit (jamais en infobulle : invisible
+// sur mobile et au lecteur d'écran). Saisie à la main : le voyageur sait d'où elle vient.
 function ItemOrigin({ item }: { item: TripItem }) {
   const t = useTranslations("Planner");
+  const toVerify = item.origin === "ai" && (
+    <span className="flex items-center gap-1 text-label-sm text-ink-soft">
+      <Icon name="info" className="size-3.5 shrink-0" />
+      {t("origin.toVerify")}
+    </span>
+  );
   if (item.source_post) {
     return (
       <p className="flex flex-wrap items-center gap-1.5 text-body-sm text-ink-soft">
@@ -1421,12 +1429,14 @@ function ItemOrigin({ item }: { item: TripItem }) {
         <Link href={`/post/${item.source_post.slug}`} className="font-medium text-accent hover:underline">
           {item.source_post.title}
         </Link>
+        {toVerify}
       </p>
     );
   }
   return (
-    <p className="text-body-sm">
-      <Badge title={item.origin === "ai" ? t("origin.aiHint") : undefined}>{t(item.origin === "ai" ? "origin.ai" : "origin.manual")}</Badge>
+    <p className="flex flex-wrap items-center gap-1.5 text-body-sm">
+      <Badge>{t(item.origin === "ai" ? "origin.ai" : "origin.manual")}</Badge>
+      {toVerify}
     </p>
   );
 }

@@ -1209,7 +1209,6 @@
     "origin": {
       "post": "Récit de la communauté",
       "ai": "Suggestion de Biirbou",
-      "aiHint": "Proposée par Biirbou à partir de ses connaissances : horaires, prix et accès sont à vérifier.",
       "manual": "Ajout manuel",
       "toVerify": "Horaires, prix et accès à vérifier"
     },
