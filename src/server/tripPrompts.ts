@@ -20,6 +20,12 @@ const DURATION_RULE = `durationMinutes : durée réelle estimée de l'activité 
   suivante : celle-ci commence après la fin (début + durée) plus ce trajet. Jamais deux activités d'un même jour qui
   se chevauchent.`;
 
+// Activité en extérieur : croisée avec les prévisions pour prévenir le voyageur (alerte météo du planning).
+const OUTDOOR_RULE = `outdoor : true si l'activité se passe surtout dehors et dépend du temps (randonnée, plage, parc, jardin, point
+  de vue, balade en ville, marché en plein air, site archéologique à ciel ouvert, croisière, ski, vélo) ; false si
+  elle se passe surtout à l'intérieur ou à l'abri (musée, restaurant, café, boutique, spectacle en salle, spa, onsen
+  couvert, transport, arrivée à l'hébergement) ; null si tu ne sais pas.`;
+
 // Anecdote du jour (« Le saviez-vous ? » du PDF) : même règle dans la génération, le jour re-généré et la réécriture.
 const ANECDOTE_RULE = `Anecdote (« Le saviez-vous ? » du carnet imprimé) : un fait court (220 caractères au plus), vrai et
   connu, sur la ville où dort le voyageur ce jour-là ou sur une activité de ce jour (itemTitle = le titre exact de cette
@@ -42,6 +48,7 @@ Règles :
 - placeName : nom du lieu précis de l'activité tel qu'il figure sur une carte (nom officiel ou le plus connu, en
   alphabet latin, ex. « Meiji Jingu », « Sensō-ji », « Musée du Louvre », « Ichiran Shibuya ») ; null s'il n'y a pas
   de lieu précis (balade libre, repas sans adresse, temps libre, trajet) ou si tu n'es pas sûr qu'il existe.
+- ${OUTDOOR_RULE}
 - CHAQUE jour du voyage a le nombre d'activités indiqué dans « format » (repas compris), dans l'ordre chronologique,
   rythme adapté au type de récit. Le premier et le dernier jour incluent l'arrivée et le départ.
 - tasks : tâches concrètes de préparation (nombre indiqué dans « format ») (réservations, papiers, matériel), done à false.
@@ -174,7 +181,7 @@ Saison : le voyage a lieu aux dates indiquées (mois dans « mois »). Adapte TO
 
 const ITEM_SCHEMA: Schema = {
   type: Type.OBJECT,
-  required: ["day", "startTime", "durationMinutes", "title", "description", "category"],
+  required: ["day", "startTime", "durationMinutes", "title", "description", "category", "outdoor"],
   properties: {
     day: { type: Type.STRING },
     startTime: { type: Type.STRING },
@@ -184,6 +191,7 @@ const ITEM_SCHEMA: Schema = {
     category: { type: Type.STRING, enum: [...TRIP_ITEM_CATEGORIES] },
     sourcePostId: { type: Type.INTEGER, nullable: true },
     placeName: { type: Type.STRING, nullable: true },
+    outdoor: { type: Type.BOOLEAN, nullable: true },
   },
 };
 
@@ -413,6 +421,7 @@ Règles :
   ${DURATION_RULE} Les heures de <planning> donnent le début et, si elle est connue, la fin de chaque activité.
   placeName : nom du lieu précis tel qu'il figure sur une carte (nom officiel ou le plus connu, en alphabet latin,
   ex. « Meiji Jingu », « Ichiran Shibuya ») ; null sans lieu précis ou si tu n'es pas sûr qu'il existe.
+  ${OUTDOOR_RULE}
   N'invente jamais d'id : itemId vient uniquement du <planning>, sourcePostId uniquement de <posts>.
 - disruption : null, sauf si le DERNIER message (<message>) ou « imprevu » de <maintenant> signale un NOUVEL imprévu
   (pluie, fermeture, retard, grève, fatigue, activité annulée, budget…). Un imprévu déjà signalé dans <historique>
@@ -500,6 +509,7 @@ Règles :
   et une catégorie : transport, lodging, activity ou food.
 - placeName : nom du lieu précis de l'activité tel qu'il figure sur une carte (nom officiel ou le plus connu, en
   alphabet latin, ex. « Meiji Jingu », « Sensō-ji ») ; null sans lieu précis ou si tu n'es pas sûr qu'il existe.
+- ${OUTDOOR_RULE}
 - Propose un programme nouveau pour ce jour : jamais une activité déjà prévue un autre jour dans <planning>.
 - <gardees> (facultatif) : activités de ce jour que le voyageur garde ; elles restent telles quelles. Ne les répète pas
   dans items : organise le reste de la journée autour (horaires libres, lieux proches) ; elles comptent dans les 3 à 6.

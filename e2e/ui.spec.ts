@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createTrip, createUser, expectNoHorizontalScroll, login } from "./support";
+import { auth, createTrip, createUser, day, expectNoHorizontalScroll, login } from "./support";
 
 test.describe("Parcours dans l'interface", () => {
   test("accueil et Explorer s'affichent sans défilement horizontal @mobile", async ({ page }) => {
@@ -45,6 +45,19 @@ test.describe("Parcours dans l'interface", () => {
     await page.reload();
     await expect(unpin).toHaveAttribute("aria-pressed", "true");
     await expect(unpin.locator("svg")).not.toHaveClass(/animate-icon-shackle/);
+  });
+
+  test("alerte météo sous une activité en extérieur ; « Adapter la journée » choisit la pluie", async ({ page, request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user, { start: day(1), end: day(2) });
+    // Météo simulée en mode test : pluie l'après-midi.
+    const data = { day: day(1), startTime: "15:00", durationMinutes: 60, title: "Balade au jardin", description: "", category: "activity", outdoor: true };
+    expect((await request.post(`/api/v1/trips/${tripId}/items`, { headers: auth(user), data })).status()).toBe(201);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    await expect(page.getByText("Pluie prévue pendant cette activité en extérieur.")).toHaveCount(1);
+    await page.getByRole("button", { name: "Adapter la journée" }).click();
+    await expect(page.getByRole("button", { name: "Il pleut" })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("ajout d'une activité avec sa durée depuis le formulaire", async ({ page, request }) => {

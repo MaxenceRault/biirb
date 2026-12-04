@@ -176,16 +176,18 @@ export async function tripForecast(trip: TripRow, items: TripItemRow[]): Promise
     .filter((day) => day >= from && day <= until)
     .flatMap((day) => {
       const area = areaOf(day);
-      return area ? [{ day, place: { name: area.name, latitude: area.latitude, longitude: area.longitude } }] : [];
+      // Activités marquées en extérieur seulement : inconnu (null) ou à l'abri, jamais d'alerte.
+      const outdoor = items.filter((item) => item.day === day && item.outdoor === true);
+      return area ? [{ day, place: { name: area.name, latitude: area.latitude, longitude: area.longitude }, items: outdoor }] : [];
     });
-  if (requests.length === 0) return { days: [], unavailable: false };
+  if (requests.length === 0) return { days: [], unavailable: false, risks: [] };
   return forecastDays(requests);
 }
 
 // null : voyage hors de la fenêtre des prévisions (plus de 9 jours) ou passé.
 export async function chatWeather(trip: TripRow, items: TripItemRow[]): Promise<ForecastResult | null> {
-  const timeout = new Promise<ForecastResult>((resolve) => setTimeout(() => resolve({ days: [], unavailable: true }), CHAT_WEATHER_WAIT_MS));
-  const result = await Promise.race([tripForecast(trip, items), timeout]).catch((): ForecastResult => ({ days: [], unavailable: true }));
+  const timeout = new Promise<ForecastResult>((resolve) => setTimeout(() => resolve({ days: [], unavailable: true, risks: [] }), CHAT_WEATHER_WAIT_MS));
+  const result = await Promise.race([tripForecast(trip, items), timeout]).catch((): ForecastResult => ({ days: [], risks: [], unavailable: true }));
   return result.days.length === 0 && !result.unavailable ? null : result;
 }
 

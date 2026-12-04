@@ -255,8 +255,8 @@ export async function updateTripItem(userId: string, tripId: number, itemId: num
   requireEditable(trip);
 
   const { startTime, durationMinutes, ...fields } = input;
-  // Contenu changé à la main (pas seulement la couleur ou l'épingle) : l'activité n'est plus celle proposée par Biirbou.
-  const edited = Object.keys(input).some((key) => key !== "color" && key !== "pinned");
+  // Contenu changé à la main (pas seulement la couleur, l'épingle ou l'extérieur) : l'activité n'est plus celle proposée par Biirbou.
+  const edited = Object.keys(input).some((key) => key !== "color" && key !== "pinned" && key !== "outdoor");
   // Verrouillée : seul le déverrouillage passe (vérifié dans la même requête que l'écriture).
   const unlockOnly = Object.keys(input).every((key) => key === "pinned");
   const result = await updateTripItemRow(
@@ -274,7 +274,7 @@ export async function updateTripItem(userId: string, tripId: number, itemId: num
   if (result === "not_found") throw new TripError("NOT_FOUND");
   if (result === "locked") throw new TripError("ITEM_LOCKED");
   if (result === "conflict") throw new TripError("CONFLICT");
-  // Couleur ou épingle seule : pas un changement du programme.
+  // Couleur, épingle ou extérieur seuls : pas un changement du programme.
   if (edited) await notifyTripMembers(tripId, userId, "item_updated", input.title ?? (await findTripItemTitle(tripId, itemId)));
   return getTrip(userId, tripId);
 }

@@ -38,6 +38,16 @@ export class WeatherUnavailableError extends Error {}
 
 const cache = new Map<string, { expires: number; steps: ForecastStep[] }>();
 
+// Mode test : heure par heure sur 10 jours, pluie (2 mm/h) de 12 h à 18 h UTC, couvert le reste du temps.
+function e2eForecast(): ForecastStep[] {
+  const first = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+  return Array.from({ length: 240 }, (_, index) => {
+    const time = new Date(first + index * 3_600_000);
+    const rain = time.getUTCHours() >= 12 && time.getUTCHours() < 18;
+    return { time: time.toISOString(), temperature: 12, symbol: rain ? "rain" : "cloudy", precipitationMm: rain ? 2 : 0, hours: 1 };
+  });
+}
+
 function userAgent() {
   // Contact demandé par MET Norway : l'adresse du site (jamais un email personnel).
   return `Biirb/1.0 (${getSiteUrl()?.origin ?? "https://github.com/MaxenceRault/biirb"})`;
@@ -45,8 +55,8 @@ function userAgent() {
 
 // Prévisions heure par heure (puis par 6 h) des 9 prochains jours environ autour d'un point.
 export async function getForecast({ latitude, longitude }: { latitude: number; longitude: number }): Promise<ForecastStep[]> {
-  // Tests de bout en bout : jamais d'appel réseau, « prévisions indisponibles ».
-  if (isE2eMode()) throw new WeatherUnavailableError("mode test");
+  // Tests de bout en bout : jamais d'appel réseau, prévisions fixes.
+  if (isE2eMode()) return e2eForecast();
   const lat = latitude.toFixed(DECIMALS);
   const lon = longitude.toFixed(DECIMALS);
   const key = `${lat},${lon}`;

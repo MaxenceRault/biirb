@@ -19,9 +19,9 @@ function tripDates(prompt: string) {
 
 function dayItems(day: string, index: number) {
   return [
-    { day, startTime: "09:00", durationMinutes: 150, title: `Visite du musée ${index + 1}`, description: "Visite guidée.", category: "activity", sourcePostId: null, placeName: null },
-    { day, startTime: "12:30", durationMinutes: 90, title: `Déjeuner du jour ${index + 1}`, description: "Cuisine locale.", category: "food", sourcePostId: null, placeName: null },
-    { day, startTime: "19:30", durationMinutes: 120, title: `Dîner du jour ${index + 1}`, description: "Restaurant du quartier.", category: "food", sourcePostId: null, placeName: null },
+    { day, startTime: "09:00", durationMinutes: 150, title: `Visite du musée ${index + 1}`, description: "Visite guidée.", category: "activity", sourcePostId: null, placeName: null, outdoor: false },
+    { day, startTime: "12:30", durationMinutes: 90, title: `Déjeuner du jour ${index + 1}`, description: "Cuisine locale.", category: "food", sourcePostId: null, placeName: null, outdoor: false },
+    { day, startTime: "19:30", durationMinutes: 120, title: `Dîner du jour ${index + 1}`, description: "Restaurant du quartier.", category: "food", sourcePostId: null, placeName: null, outdoor: false },
   ];
 }
 
@@ -62,7 +62,7 @@ function chat(prompt: string) {
   const first = tripDates(prompt)[0];
   if (/hors sujet/i.test(message)) return { offTopic: true, reply: "", suggestions: [], memory: "", disruption: null };
   const suggestions = /ajoute/i.test(message) && first
-    ? [{ action: "add", itemId: null, day: first, startTime: "16:00", durationMinutes: 120, title: "Croisière de test", description: "Balade en bateau.", category: "activity", sourcePostId: null, placeName: null }]
+    ? [{ action: "add", itemId: null, day: first, startTime: "16:00", durationMinutes: 120, title: "Croisière de test", description: "Balade en bateau.", category: "activity", sourcePostId: null, placeName: null, outdoor: true }]
     : [];
   return { offTopic: false, reply: "Réponse de test de Biirbou.", suggestions, memory: "", disruption: null };
 }
