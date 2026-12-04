@@ -270,9 +270,12 @@ export async function findPasswordCheck(id: string): Promise<{ password_hash: st
   return rows[0] ?? null;
 }
 
+// Pass de « mes pass » encore activables : perdus avec le compte.
+const USABLE_WALLET_PASS = "trip_id is null and refunded_at is null and revoked_at is null and (expires_at is null or expires_at > now())";
+
 // Ce que la suppression du compte (#112) fait aux voyages : partagés (transmis à un membre), seuls (supprimés),
-// voyages des autres (le compte en sort).
-export type AccountDeletionImpact = { owned_shared: number; owned_alone: number; member_of: number };
+// voyages des autres (le compte en sort), et pass non activés perdus.
+export type AccountDeletionImpact = { owned_shared: number; owned_alone: number; member_of: number; wallet_passes: number };
 
 export async function findAccountDeletionImpact(id: string): Promise<AccountDeletionImpact> {
   const db = await getDb();
@@ -280,7 +283,8 @@ export async function findAccountDeletionImpact(id: string): Promise<AccountDele
     `select
        count(*) filter (where heir.trip_id is not null)::int as owned_shared,
        count(*) filter (where heir.trip_id is null)::int as owned_alone,
-       (select count(*)::int from trip_member where user_id = $1) as member_of
+       (select count(*)::int from trip_member where user_id = $1) as member_of,
+       (select count(*)::int from trip_pass where user_id = $1 and ${USABLE_WALLET_PASS}) as wallet_passes
      from trip t
      left join lateral (
        select m.trip_id from trip_member m join users u on u.id = m.user_id and u.banned_at is null
@@ -292,11 +296,15 @@ export async function findAccountDeletionImpact(id: string): Promise<AccountDele
   return rows[0];
 }
 
+export type AccountDeletionResult = { transferred: number; deletedTrips: number; forfeitedPasses: number };
+
 // Suppression du compte par son titulaire (#112), en une transaction : chaque voyage partagé passe au plus ancien
 // éditeur (sinon au plus ancien lecteur) non banni, qui devient propriétaire ; les autres voyages, récits, likes et
 // sessions suivent en cascade. Le nom reste sur ses lignes de dépenses (historique des comptes des autres membres).
-// Pass voyage et dons restent, sans lien avec lui (on delete set null). null : compte introuvable.
-export async function deleteAccount(id: string): Promise<{ transferred: number; deletedTrips: number } | null> {
+// Pass voyage et dons restent (obligations comptables), anonymisés : sans lien avec lui (on delete set null) ni email
+// du paiement ; ses pass non activés sont retirés (jamais « à rattacher » par un admin). Trace dans account_deletion.
+// null : compte introuvable.
+export async function deleteAccount(id: string, adminId: string | null = null): Promise<AccountDeletionResult | null> {
   const db = await getDb();
   const client = await db.connect();
   try {
@@ -322,9 +330,29 @@ export async function deleteAccount(id: string): Promise<{ transferred: number; 
       [id],
     );
     const { rows: deleted } = await client.query<{ count: number }>("select count(*)::int as count from trip where user_id = $1", [id]);
+    const { rows: voided } = await client.query<{ usable: boolean }>(
+      `update trip_pass p set revoked_at = now(), void_reason = 'account_deleted'
+        where p.user_id = $1 and p.trip_id is null and p.refunded_at is null and p.revoked_at is null
+        returning (p.expires_at is null or p.expires_at > now()) as usable`,
+      [id],
+    );
+    // Lien retiré ici plutôt que par on delete set null : une ligne déjà modifiée dans la transaction ferait revérifier
+    // la clé vers le compte supprimé.
+    await client.query("update trip_pass set user_id = null, payer_email_hash = null, payer_email_hint = null where user_id = $1", [id]);
+    await client.query("update trip_pass set granted_by = null where granted_by = $1", [id]);
+    const result = {
+      transferred: transferred ?? 0,
+      deletedTrips: deleted[0].count,
+      forfeitedPasses: voided.filter((pass) => pass.usable).length,
+    };
     await client.query("delete from users where id = $1", [id]);
+    await client.query(
+      `insert into account_deletion (user_id, requested_by, admin_id, transferred_trips, deleted_trips, forfeited_passes)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [id, adminId ? "admin" : "self", adminId, result.transferred, result.deletedTrips, result.forfeitedPasses],
+    );
     await client.query("commit");
-    return { transferred: transferred ?? 0, deletedTrips: deleted[0].count };
+    return result;
   } catch (error) {
     await client.query("rollback").catch(() => {});
     throw error;

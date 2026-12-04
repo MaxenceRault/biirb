@@ -1497,7 +1497,8 @@ export function buildOpenApiDocument() {
           description:
             "Mot de passe actuel exigé (rate limit du login). Récits, photos, likes, sessions et voyages non partagés supprimés ; " +
             "chaque voyage partagé passe au plus ancien éditeur (sinon lecteur) non banni. Nom gardé sur les dépenses des " +
-            "voyages des autres, pass voyage et dons gardés sans lien avec le compte. Un admin doit d'abord être rétrogradé.",
+            "voyages des autres, pass voyage et dons gardés sans lien avec le compte ni email du paiement (obligations comptables), " +
+            "pass non activés retirés. Trace sans donnée personnelle (account_deletion). Un admin doit d'abord être rétrogradé.",
           security: [{ bearerAuth: [] }],
           requestBody: requestBody(deleteAccountSchema),
           responses: {
@@ -1514,12 +1515,19 @@ export function buildOpenApiDocument() {
         get: {
           tags: ["Utilisateurs"],
           summary: "Conséquences de la suppression de mon compte",
-          description: "Nombre de voyages transmis à un membre (ownedShared), supprimés (ownedAlone) et de voyages des autres quittés (memberOf).",
+          description:
+            "Nombre de voyages transmis à un membre (ownedShared), supprimés (ownedAlone), de voyages des autres quittés (memberOf) " +
+            "et de pass non activés perdus (walletPasses).",
           security: [{ bearerAuth: [] }],
           responses: {
             200: json("Conséquences", {
               type: "object",
-              properties: { ownedShared: { type: "integer" }, ownedAlone: { type: "integer" }, memberOf: { type: "integer" } },
+              properties: {
+                ownedShared: { type: "integer" },
+                ownedAlone: { type: "integer" },
+                memberOf: { type: "integer" },
+                walletPasses: { type: "integer" },
+              },
             }),
             401: unauthorized,
             500: internalError,

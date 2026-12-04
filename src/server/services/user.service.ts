@@ -190,10 +190,10 @@ export async function setMyBadge(userId: string, badge: UserRole | null): Promis
   return getMyBadges(userId);
 }
 
-// Avant de confirmer (#112) : voyages transmis à un membre, supprimés, et voyages des autres que le compte quitte.
+// Avant de confirmer (#112) : voyages transmis à un membre, supprimés, voyages des autres quittés, pass non activés perdus.
 export async function getAccountDeletionPreview(userId: string) {
   const impact = await findAccountDeletionImpact(userId);
-  return { ownedShared: impact.owned_shared, ownedAlone: impact.owned_alone, memberOf: impact.member_of };
+  return { ownedShared: impact.owned_shared, ownedAlone: impact.owned_alone, memberOf: impact.member_of, walletPasses: impact.wallet_passes };
 }
 
 // Suppression du compte par son titulaire (#112), mot de passe exigé (un token volé ne suffit pas). Un admin doit
@@ -207,7 +207,7 @@ export async function deleteMyAccount(userId: string, password: string) {
   const mediaUrls = await findUserMediaUrls(userId);
   const result = await deleteAccount(userId);
   if (!result) throw new ProfileError("NOT_FOUND");
-  // Trace de la demande (obligation de preuve), sans donnée personnelle : l'identifiant ne désigne plus personne.
+  // Trace de la demande (aussi en base, account_deletion), sans donnée personnelle : l'identifiant ne désigne plus personne.
   logInfo("account", { message: "compte supprimé par son titulaire", userId, ...result });
 
   // Le compte est supprimé : une photo qui résiste ne fait pas échouer la requête.

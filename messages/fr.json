@@ -338,7 +338,8 @@
       "ownedAlone": "{count, plural, =0 {Aucun voyage n'est supprimé.} one {# voyage que vous êtes seul à suivre est supprimé, avec ses dépenses.} other {# voyages que vous êtes seul à suivre sont supprimés, avec leurs dépenses.}}",
       "memberOf": "{count, plural, =0 {Vous n'êtes membre d'aucun voyage d'un autre voyageur.} one {Vous quittez # voyage d'un autre voyageur.} other {Vous quittez # voyages d'autres voyageurs.}}",
       "stories": "Vos récits, photos, commentaires, likes et enregistrements sont supprimés.",
-      "kept": "Restent, sans lien avec vous : votre nom sur les dépenses déjà partagées avec les autres membres, et vos achats de pass et dons (obligations comptables).",
+      "walletPasses": "{count, plural, one {# pass voyage non activé est perdu : il ne pourra plus être utilisé.} other {# pass voyage non activés sont perdus : ils ne pourront plus être utilisés.}}",
+    "kept": "Restent, sans lien avec vous : votre nom sur les dépenses déjà partagées avec les autres membres, et vos achats de pass et dons, sans votre email (obligations comptables). Les pass activés sur un voyage transmis à un membre restent actifs.",
       "password": "Votre mot de passe, pour confirmer",
       "back": "Retour",
       "confirm": "Supprimer définitivement",
@@ -2296,12 +2297,13 @@
         {
           "title": "Durées de conservation",
           "paragraphs": [
-            "Compte, récits, photos, commentaires et voyages : tant que le compte existe. Vous pouvez demander la suppression de votre compte via la page Support ; elle efface vos données, sauf celles qui doivent être gardées comme preuve (ci-dessous).",
+            "Compte, récits, photos, commentaires et voyages : tant que le compte existe. Vous pouvez supprimer votre compte vous-même depuis votre profil (mot de passe demandé) ; cela efface vos données, sauf celles qui doivent être gardées comme preuve (ci-dessous), sans plus aucun lien avec vous.",
             "Sessions de connexion : valables 30 jours au plus. Commande de pass en cours : 24 heures.",
             "Journaux techniques du serveur : 30 jours.",
             "Position, lieu et niveau d'énergie de « Que faire maintenant ? » : aucune conservation, ils ne servent que le temps de la réponse.",
             "Mesure d'audience : 6 mois, puis supprimée par Umami.",
             "Achats du pass et preuves des consentements (CGU, CGV, renonciation au droit de rétractation) : 5 ans après l'achat ou l'acceptation, pour faire valoir ou défendre un droit.",
+            "Trace de la suppression d'un compte (date, nombre de voyages transmis ou supprimés, sans email ni nom) : 5 ans, comme preuve que la demande a été traitée.",
             "Adresses IP utilisées contre les abus : en mémoire uniquement, le temps de la limitation (1 heure au plus)."
           ]
         },
