@@ -51,7 +51,7 @@ async function Landing({ searchParams }: Pick<PageProps<"/[locale]">, "searchPar
     resolveAngle(searchParams),
     inPageLocale(() => getHeroPhotos()).catch(() => []),
     inPageLocale(() => getTrendingDestinations()).catch(() => []),
-    listActiveArchetypes().catch(() => []),
+    inPageLocale(listActiveArchetypes).catch(() => []),
     inPageLocale(() => getFeedPage({ limit: LANDING_STORIES }))
       .then((page) => page.posts)
       .catch(() => []),

@@ -22,7 +22,8 @@ import { searchQuerySchema } from "@/schemas/post.schema";
 type SearchParams = PageProps<"/[locale]/explore">["searchParams"];
 
 // Lus par le feed et par la colonne de gauche : une seule requête par affichage.
-const getArchetypes = cache(listActiveArchetypes);
+// Libellés dans la langue de la page (/en : label_en).
+const getArchetypes = cache(() => inPageLocale(listActiveArchetypes));
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Home");

@@ -21,13 +21,13 @@ test.describe("Langues (français, anglais)", () => {
     await page.goto("/explore?q=lisbonne");
     await page.getByRole("button", { name: /Langue : Français/ }).click();
     await page.getByRole("button", { name: "English" }).click();
-    await expect(page).toHaveURL(/\/en\/explore\?q=lisbonne$/);
+    await expect(page).toHaveURL((url) => url.pathname === "/en/explore" && url.search === "?q=lisbonne");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
     await page.getByRole("button", { name: /Language: English/ }).click();
     await page.getByRole("button", { name: "Français" }).click();
-    await expect(page).toHaveURL(/\/explore\?q=lisbonne$/);
-    expect(new URL(page.url()).pathname).toBe("/explore");
+    // Chemin exact : « /en/explore?q=… » finit aussi par « /explore?q=… ».
+    await expect(page).toHaveURL((url) => url.pathname === "/explore" && url.search === "?q=lisbonne");
   });
 
   test("noms de lieux dans la langue de la page (en-tête de l'API)", async ({ request }) => {

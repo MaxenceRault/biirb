@@ -1,3 +1,4 @@
+import { inPageLocale } from "@/server/pageLocale";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -34,5 +35,5 @@ export default function PlannerPage() {
 
 async function Planner() {
   await connection();
-  return <PlannerHome archetypes={await listActiveArchetypes()} />;
+  return <PlannerHome archetypes={await inPageLocale(listActiveArchetypes)} />;
 }

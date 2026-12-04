@@ -1,3 +1,4 @@
+import { inPageLocale } from "@/server/pageLocale";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -38,5 +39,5 @@ export default async function NewPostPage() {
 
 async function Editor() {
   await connection();
-  return <PostEditorForm archetypes={await listActiveArchetypes()} />;
+  return <PostEditorForm archetypes={await inPageLocale(listActiveArchetypes)} />;
 }
