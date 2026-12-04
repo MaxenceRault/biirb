@@ -37,6 +37,34 @@ test.describe("Création et planning d'un voyage", () => {
     expect(added).toMatchObject({ duration_minutes: 90, origin: "manual" });
   });
 
+  // Météo simulée en mode test (Lisbonne) : pluie de 12 h à 18 h UTC, couvert le reste du temps.
+  test("alerte météo : seulement une activité marquée en extérieur, sous la pluie", async ({ request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user, { start: day(1), end: day(2) });
+    const add = async (title: string, startTime: string, outdoor?: boolean) => {
+      const data = { day: day(1), startTime, durationMinutes: 60, title, description: "", category: "activity", ...(outdoor !== undefined && { outdoor }) };
+      expect((await request.post(`/api/v1/trips/${tripId}/items`, { headers: auth(user), data })).status()).toBe(201);
+    };
+    await add("Balade au jardin", "15:00", true);
+    await add("Marché du matin", "08:00", true);
+    await add("Atelier céramique", "15:00", false);
+    await add("Sans indication", "15:30");
+    const { items } = await getTrip(request, user, tripId);
+    const id = (title: string) => items.find((item: { title: string }) => item.title === title).id as number;
+    // Activités de Biirbou : indication donnée (musée et repas à l'abri).
+    expect(items.filter((item: { origin: string }) => item.origin === "ai").every((item: { outdoor: boolean | null }) => item.outdoor === false)).toBe(true);
+
+    const weather = await (await request.get(`/api/v1/trips/${tripId}/weather`, { headers: auth(user) })).json();
+    expect(weather.risks).toEqual([{ itemId: id("Balade au jardin"), kind: "rain" }]);
+
+    // Titre changé sans dire s'il est en extérieur : l'indication ne vaut plus, l'alerte disparaît.
+    const garden = items.find((item: { id: number }) => item.id === id("Balade au jardin"));
+    const renamed = await request.patch(`/api/v1/trips/${tripId}/items/${garden.id}`, { headers: auth(user), data: { title: "Visite du musée d'art" } });
+    expect(renamed.ok()).toBe(true);
+    const after = await (await request.get(`/api/v1/trips/${tripId}/weather`, { headers: auth(user) })).json();
+    expect(after.risks).toEqual([]);
+  });
+
   test("activité verrouillée : ni modifiée ni supprimée", async ({ request }) => {
     const user = await createUser(request);
     const tripId = await createTrip(request, user);

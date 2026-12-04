@@ -47,6 +47,7 @@ import {
   type TripItemColor,
   type TripPdfTemplate,
   type TripPlanChangeKind,
+  type TripWeatherRisk,
 } from "@/schemas/trip.schema";
 import { useDismiss } from "@/client/hooks/useDismiss";
 import { endTime, localDay, parseDay, tripDays } from "@/lib/tripDates";
@@ -104,6 +105,8 @@ export type TripItem = {
   origin: "ai" | "manual";
   // Nom du lieu donné par Biirbou (temps de trajet) ; null : pas de lieu précis.
   place_name: string | null;
+  // En extérieur (alerte météo) ; null : inconnu.
+  outdoor: boolean | null;
   // Note des voyageurs (lien, rendez-vous…), cachée par défaut ; null : aucune.
   note: string | null;
   source_post: { id: number; title: string; slug: string } | null;
@@ -996,7 +999,12 @@ function DayPlanner({
   const itemsKey = dayItems.map((item) => [item.id, item.start_time, item.title, item.place_name, item.category].join(":")).join("|");
   const travel = useDayTravel(trip.id, day, itemsKey, passActive && online);
   const legs = travel?.travel?.legs ?? [];
-  const weather = useTripWeather(trip.id, online);
+  // Activités en extérieur et leur créneau : un changement relit les alertes météo.
+  const outdoorKey = items
+    .filter((item) => item.outdoor)
+    .map((item) => [item.id, item.day, item.start_time, item.duration_minutes].join(":"))
+    .join("|");
+  const weather = useTripWeather(trip.id, online, outdoorKey);
   // Prévisions sur 9 jours environ : au-delà, pas de ligne météo (la saison reste dans la note du voyage).
   const inForecast = Date.parse(day) - Date.parse(today) <= WEATHER_HORIZON_DAYS * 24 * 60 * 60 * 1000 && day >= today;
 
@@ -1127,6 +1135,8 @@ function DayPlanner({
                   item={item}
                   impact={impacts.find((impact) => impact.item_id === item.id)?.reason}
                   warnings={itemWarnings(item, items, item.id)}
+                  weatherRisk={weather?.risks.find((risk) => risk.itemId === item.id)?.kind}
+                  onAdapt={() => onAsk({ kind: "adapt", day: item.day, reason: "rain" })}
                   days={days}
                   mutate={mutate}
                   canEdit={canEdit}
@@ -1152,7 +1162,7 @@ function DayPlanner({
         {!canEdit ? null : adding ? (
           <ItemForm
             days={days}
-            initial={{ day, start_time: "09:00", duration_minutes: 60, title: "", description: null, category: "activity" }}
+            initial={{ day, start_time: "09:00", duration_minutes: 60, title: "", description: null, category: "activity", outdoor: null }}
             onCancel={() => setAdding(false)}
             onSubmit={async (body) => {
               if (await mutate("/items", "POST", body)) setAdding(false);
@@ -1183,6 +1193,8 @@ function ItemRow({
   item,
   impact,
   warnings,
+  weatherRisk,
+  onAdapt,
   days,
   mutate,
   canEdit,
@@ -1193,6 +1205,10 @@ function ItemRow({
   // Raison donnée par Biirbou si l'activité est touchée par le dernier imprévu.
   impact?: string;
   warnings: ItemWarning[];
+  // Activité en extérieur dont le créneau tombe sous la pluie, la neige ou l'orage (prévisions).
+  weatherRisk?: TripWeatherRisk;
+  // « Adapter la journée » avec le motif pluie déjà choisi.
+  onAdapt: () => void;
   days: string[];
   mutate: Mutate;
   canEdit: boolean;
@@ -1295,6 +1311,19 @@ function ItemRow({
           </p>
         )}
         <ItemWarnings warnings={warnings} days={days} />
+        {weatherRisk && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink">
+            <p className="flex items-start gap-1.5">
+              <Icon name="warning" className="mt-0.5 size-4 shrink-0 text-accent" />
+              {t(`weatherRisk.${weatherRisk}`)}
+            </p>
+            {canEdit && online && (
+              <button type="button" onClick={onAdapt} className="font-medium text-accent hover:underline">
+                {t("weatherRisk.adapt")}
+              </button>
+            )}
+          </div>
+        )}
         <ItemOrigin item={item} />
         <ItemNote itemId={item.id} title={item.title} note={item.note} canEdit={canNote} mutate={mutate} />
       </div>
@@ -1402,7 +1431,7 @@ function ItemOrigin({ item }: { item: TripItem }) {
   );
 }
 
-type ItemFormValues = Pick<TripItem, "day" | "start_time" | "duration_minutes" | "title" | "description" | "category">;
+type ItemFormValues = Pick<TripItem, "day" | "start_time" | "duration_minutes" | "title" | "description" | "category" | "outdoor">;
 
 // Durées proposées à la main (minutes) ; une durée estimée par Biirbou hors de la liste reste choisie.
 const DURATION_CHOICES = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720];
@@ -1422,11 +1451,12 @@ function ItemForm({
 }: {
   days: string[];
   initial: ItemFormValues;
-  onSubmit: (body: Record<string, string | number | null>) => Promise<void>;
+  onSubmit: (body: Record<string, string | number | boolean | null>) => Promise<void>;
   onCancel: () => void;
 }) {
   const t = useTranslations("Planner");
   const format = useFormatter();
+  const [outdoor, setOutdoor] = useState(initial.outdoor === true);
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -1440,6 +1470,9 @@ function ItemForm({
       title: String(form.get("title")),
       description: String(form.get("description") ?? ""),
       category: String(form.get("category")),
+      // Toujours envoyé (un titre changé sans lui efface l'indication de Biirbou) ; décochée, une activité marquée
+      // en extérieur passe à false, sinon l'indication reste (null : inconnu).
+      outdoor: outdoor ? true : initial.outdoor === true ? false : initial.outdoor,
     });
     setPending(false);
   }
@@ -1504,6 +1537,12 @@ function ItemForm({
           className="min-h-20"
         />
       </Field>
+      <div className="flex flex-col gap-1">
+        <Checkbox checked={outdoor} onChange={(event) => setOutdoor(event.target.checked)}>
+          {t("item.outdoor")}
+        </Checkbox>
+        <p className="text-label-sm text-ink-soft">{t("item.outdoorHint")}</p>
+      </div>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" size="sm" onClick={onCancel}>
           {t("item.cancel")}

@@ -81,7 +81,8 @@ type Mutate = (path: string, method: string, body?: unknown) => Promise<boolean>
 // Ce qui ouvre le panneau : un message pré-rempli (activité, budget) ou le choix d'un imprévu pour un jour.
 // nonce : rouvrir avec la même demande la réapplique.
 // whatNow : « Que faire maintenant ? » (voyage en cours).
-export type CopilotAsk = { kind: "chat"; draft?: string } | { kind: "adapt"; day: string } | { kind: "whatNow" };
+// reason : motif déjà choisi (alerte météo d'une activité en extérieur : pluie).
+export type CopilotAsk = { kind: "chat"; draft?: string } | { kind: "adapt"; day: string; reason?: TripDisruption } | { kind: "whatNow" };
 export type CopilotRequest = CopilotAsk & { nonce: number };
 
 // Content quand une idée est acceptée (plus long que déçu : c'est le moment qu'on veut qu'il savoure).
@@ -365,7 +366,7 @@ export function TripCopilot({
     setAppliedNonce(request.nonce);
     setAdaptDay(request.kind === "adapt" ? request.day : null);
     setAdaptEnergy(null);
-    setAdaptReason(null);
+    setAdaptReason(request.kind === "adapt" ? (request.reason ?? null) : null);
     if (request.kind === "chat" && request.draft) setDraft(request.draft);
     if (request.kind === "whatNow") setWhatNow(true);
   }

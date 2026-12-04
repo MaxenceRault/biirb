@@ -2,15 +2,23 @@ import "server-only";
 import { getForecast, WeatherUnavailableError, type ForecastStep } from "@/server/infra/weather";
 import { logInfo } from "@/server/logger";
 import { timeZoneAt } from "@/server/services/location.service";
-import { TRIP_WEATHER_KINDS, type TripWeatherKind } from "@/schemas/trip.schema";
+import { TRIP_WEATHER_KINDS, TRIP_WEATHER_RISKS, type TripWeatherKind, type TripWeatherRisk } from "@/schemas/trip.schema";
 
 // Météo du jour (#26) à partir des prévisions : min / max, pluie cumulée et temps dominant en journée (8 h - 20 h locales).
 export type DayWeather = { day: string; place: string | null; kind: TripWeatherKind; min: number; max: number; precipitationMm: number };
 export type WeatherPoint = { name: string | null; latitude: number; longitude: number };
+// Activité en extérieur à croiser avec les prévisions de son créneau.
+export type ForecastItem = { id: number; start_time: string; duration_minutes: number | null };
+export type ItemWeatherRisk = { itemId: number; kind: TripWeatherRisk };
 // unavailable : au moins un lieu sans prévision (panne, délai) ; les jours trouvés restent renvoyés.
-export type ForecastResult = { days: DayWeather[]; unavailable: boolean };
+// risks : activités en extérieur dont le créneau tombe sous la pluie, la neige ou l'orage.
+export type ForecastResult = { days: DayWeather[]; unavailable: boolean; risks: ItemWeatherRisk[] };
 
 const DAYTIME = { from: 8, to: 20 };
+// Seuils prudents : une vraie pluie (1 mm par heure ou plus), jamais un ciel couvert ni une averse légère.
+const RAIN_MM_PER_HOUR = 1;
+// Durée inconnue (anciennes activités) : la première heure seulement.
+const DEFAULT_SLOT_MINUTES = 60;
 
 // Codes de MET Norway (« lightrainshowers_day », « partlycloudy_night »…) ramenés à quelques temps.
 function weatherKind(symbol: string): TripWeatherKind {
@@ -50,6 +58,27 @@ function summarize(day: string, place: WeatherPoint, steps: ForecastStep[]): Day
   };
 }
 
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+// Pire temps prévu pendant le créneau de l'activité (heure locale de la ville du jour) ; null : rien à signaler.
+// Prévisions passées absentes de MET Norway : un créneau déjà écoulé n'a jamais d'alerte.
+function itemRisk(day: string, item: ForecastItem, steps: ForecastStep[], timeZone: string): TripWeatherRisk | null {
+  const start = minutesOf(item.start_time);
+  const end = start + (item.duration_minutes ?? DEFAULT_SLOT_MINUTES);
+  let worst: TripWeatherRisk | null = null;
+  for (const step of steps) {
+    if (step.hours === null) continue;
+    const local = localParts(step.time, timeZone);
+    const from = local.hour * 60;
+    if (local.day !== day || from >= end || from + step.hours * 60 <= start) continue;
+    const kind = step.symbol ? weatherKind(step.symbol) : null;
+    const rainy = (step.precipitationMm ?? 0) / step.hours >= RAIN_MM_PER_HOUR;
+    const risk: TripWeatherRisk | null = kind === "storm" ? "storm" : kind === "snow" ? "snow" : kind === "rain" && rainy ? "rain" : null;
+    if (risk && (worst === null || TRIP_WEATHER_RISKS.indexOf(risk) > TRIP_WEATHER_RISKS.indexOf(worst))) worst = risk;
+  }
+  return worst;
+}
+
 // Pluie cumulée : une fenêtre de 6 h qui chevauche la précédente n'est pas recomptée.
 function rainfall(steps: ForecastStep[]) {
   let coveredUntil = 0;
@@ -64,7 +93,8 @@ function rainfall(steps: ForecastStep[]) {
 }
 
 // Jours demandés au-delà des prévisions (environ 9 jours) : absents du résultat, jamais estimés.
-export async function forecastDays(requests: { day: string; place: WeatherPoint }[]): Promise<ForecastResult> {
+// items : activités en extérieur du jour, croisées avec les prévisions de leur créneau.
+export async function forecastDays(requests: { day: string; place: WeatherPoint; items?: ForecastItem[] }[]): Promise<ForecastResult> {
   const points = new Map<string, WeatherPoint>();
   for (const { place } of requests) points.set(`${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}`, place);
   const forecasts = new Map<string, ForecastStep[]>();
@@ -81,10 +111,20 @@ export async function forecastDays(requests: { day: string; place: WeatherPoint 
       }
     }),
   );
+  const stepsOf = (place: WeatherPoint) => forecasts.get(`${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}`);
   const days = requests.flatMap(({ day, place }) => {
-    const steps = forecasts.get(`${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}`);
+    const steps = stepsOf(place);
     const weather = steps && summarize(day, place, steps);
     return weather ? [weather] : [];
   });
-  return { days, unavailable };
+  const risks = requests.flatMap(({ day, place, items = [] }) => {
+    const steps = stepsOf(place);
+    if (!steps || items.length === 0) return [];
+    const timeZone = timeZoneAt(place) ?? "UTC";
+    return items.flatMap((item) => {
+      const kind = itemRisk(day, item, steps, timeZone);
+      return kind ? [{ itemId: item.id, kind }] : [];
+    });
+  });
+  return { days, unavailable, risks };
 }
