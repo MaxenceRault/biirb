@@ -1,3 +1,4 @@
+import { FEED_SORTS } from "@/lib/posts";
 import { z } from "zod";
 import { archetypeSlugSchema } from "@/schemas/archetype.schema";
 
@@ -113,9 +114,12 @@ export type CreatePostInput = z.infer<typeof createPostSchema>;
 
 export const FEED_MAX_LIMIT = 20;
 
+export const feedSortSchema = z.enum(FEED_SORTS);
+
 export const feedQuerySchema = z.strictObject({
   archetype: archetypeSlugSchema.optional(),
-  // Borné à l'entier max de Postgres.
+  sort: feedSortSchema.optional(),
+  // Id du dernier récit (récents, anciens) ou nombre de récits déjà lus (plus aimés, tendance). Borné à l'entier max de Postgres.
   cursor: z.coerce.number().int().positive().max(2_147_483_647).optional(),
   limit: z.coerce.number().int().min(1).max(FEED_MAX_LIMIT).optional(),
 });

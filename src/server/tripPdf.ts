@@ -16,6 +16,8 @@ export type TripPdfItem = {
   source: string | null;
   // Note des voyageurs (rendez-vous, lien…) ; null : aucune.
   note: string | null;
+  // Carnet souvenir : moment fort choisi par le voyageur (note de 1 à 5 et son avis).
+  highlight?: { rating: number; opinion: string } | null;
 };
 
 // Photo du carnet souvenir, envoyée par le voyageur et seulement gardée en mémoire le temps du rendu (jamais stockée).
@@ -43,6 +45,14 @@ export type TripPdfCarnet = {
   memories: { title: string; photo: string };
   // Carnet souvenir : photos de chaque jour (même ordre que days.list) et photos sans jour (page Souvenirs).
   photos: { days: TripPdfPhoto[][]; memories: TripPdfPhoto[] } | null;
+  // Carnet souvenir (après le voyage) : ce qui a été vécu, sans horaires ni anecdotes ; null : carnet du planning.
+  souvenir: {
+    // Message du voyageur (« Raconter mon voyage ») en préface.
+    preface: { title: string; text: string } | null;
+    // Ses moments forts, du mieux noté au moins bien.
+    top: { title: string; items: { title: string; day: string; rating: number; opinion: string }[] } | null;
+    momentsTitle: string;
+  } | null;
 };
 
 // Tailles du cadre de la carte d'un chapitre (A5), aussi utilisées pour demander les tuiles.
@@ -166,6 +176,7 @@ function renderClassic(writer: PageWriter, content: TripPdfContent) {
 // ouverture), une page par jour avec ses notes et des lignes pour écrire, et une page souvenirs. Ni budget ni checklist.
 async function renderCarnet(writer: PageWriter, content: TripPdfContent, carnet: TripPdfCarnet) {
   carnetCover(writer, content, carnet);
+  if (carnet.souvenir) souvenirOpening(writer, carnet, carnet.souvenir);
   for (const [chapterIndex, chapter] of carnet.chapters.entries()) {
     writer.newPage();
     carnetChapter(writer, carnet, chapter, chapterIndex);
@@ -177,8 +188,13 @@ async function renderCarnet(writer: PageWriter, content: TripPdfContent, carnet:
       writer.text([day.label, place].filter(Boolean).join(" · ").toUpperCase(), { size: 9, font: "bold", color: COLORS.accent, gapAfter: 3 });
       writer.text(day.fullDate, { size: 19, font: "bold", gapAfter: 14, width: writer.contentWidth - 62 });
       if (day.empty) writer.text(day.empty, { size: 9.5, color: COLORS.inkSoft, gapAfter: 8 });
-      for (const item of day.items) writer.item(item, { colored: true, noteLabel: content.noteLabel });
-      if (day.anecdote) writer.anecdote(content.anecdoteTitle, day.anecdote);
+      if (carnet.souvenir) {
+        if (day.items.length > 0) writer.text(carnet.souvenir.momentsTitle, { size: 9, font: "bold", color: COLORS.inkSoft, gapAfter: 6 });
+        for (const item of day.items) writer.moment(item);
+      } else {
+        for (const item of day.items) writer.item(item, { colored: true, noteLabel: content.noteLabel });
+        if (day.anecdote) writer.anecdote(content.anecdoteTitle, day.anecdote);
+      }
       const photos = carnet.photos?.days[dayIndex] ?? [];
       for (const photo of photos) await writer.photo(photo, 230);
       // Carnet souvenir : les photos remplacent les lignes pour écrire.
@@ -209,6 +225,21 @@ function carnetCover(writer: PageWriter, content: TripPdfContent, carnet: TripPd
   writer.text(content.title, { size: 26, font: "bold", gapAfter: 8 });
   writer.text(carnet.subtitle, { size: 10, color: COLORS.inkSoft, gapAfter: 22 });
   carnetRoute(writer, rows);
+}
+
+// Carnet souvenir : préface (message du voyageur) et « Mon top » de ses moments forts, avant le premier chapitre.
+function souvenirOpening(writer: PageWriter, carnet: TripPdfCarnet, souvenir: NonNullable<TripPdfCarnet["souvenir"]>) {
+  if (!souvenir.preface && !souvenir.top) return;
+  writer.newPage();
+  writer.drawing(drawingFor(carnet.region, 4), writer.left + writer.contentWidth - 50, writer.y + 6, 52, 0.9);
+  if (souvenir.preface) {
+    writer.text(souvenir.preface.title.toUpperCase(), { size: 9, font: "bold", color: COLORS.accent, gapAfter: 10, width: writer.contentWidth - 62 });
+    writer.text(`« ${souvenir.preface.text} »`, { size: 13, font: "italic", gapAfter: 26, width: writer.contentWidth - 62 });
+  }
+  if (souvenir.top) {
+    writer.text(souvenir.top.title, { size: 22, font: "bold", gapAfter: 14 });
+    souvenir.top.items.forEach((entry, index) => writer.ranked(index + 1, entry));
+  }
 }
 
 const ROUTE_ROW = 38;
@@ -361,6 +392,9 @@ function writeTasks(writer: PageWriter, content: TripPdfContent) {
 }
 
 type Fonts = { regular: PDFFont; bold: PDFFont; italic: PDFFont };
+// Étoile dans un carré de 10 (coordonnées SVG, y vers le bas).
+const STAR_PATH = "M5 0 L6.2 3.6 L10 3.6 L6.9 5.8 L8.1 9.5 L5 7.2 L1.9 9.5 L3.1 5.8 L0 3.6 L3.8 3.6 Z";
+
 type TextOptions = { size: number; font?: keyof Fonts; color?: RGB; gapAfter?: number; indent?: number; width?: number };
 
 class PageWriter {
@@ -572,6 +606,57 @@ class PageWriter {
     this.y -= 6;
   }
 
+  // Carnet souvenir : un moment vécu, sans heure ni description ; moment fort : étoiles et avis du voyageur.
+  moment(item: TripPdfItem) {
+    const width = this.contentWidth - 14;
+    const title = this.wrap(item.title, 10.5, item.highlight ? "bold" : "regular", width);
+    const opinion = item.highlight?.opinion ? this.wrap(item.highlight.opinion, 9.5, "italic", width) : [];
+    this.ensure((title.length + opinion.length) * 14 + (item.highlight ? 14 : 0) + 6);
+    this.y -= 10.5;
+    this.page.drawCircle({ x: this.left + 3, y: this.y + 3.5, size: 2.6, color: CELL[item.color].strong });
+    this.lines(title, 10.5, item.highlight ? "bold" : "regular", COLORS.ink, true, 14);
+    if (item.highlight) {
+      this.stars(this.left + 14, this.y - 14, item.highlight.rating);
+      this.y -= 14;
+      this.lines(opinion, 9.5, "italic", COLORS.inkSoft, false, 14);
+    }
+    this.y -= 6;
+  }
+
+  // Ligne de « Mon top » : rang en grand, titre, jour, étoiles et avis.
+  ranked(rank: number, entry: { title: string; day: string; rating: number; opinion: string }) {
+    const indent = 30;
+    const width = this.contentWidth - indent;
+    const title = this.wrap(entry.title, 11.5, "bold", width);
+    const opinion = entry.opinion ? this.wrap(entry.opinion, 9.5, "italic", width) : [];
+    this.ensure((title.length + opinion.length) * 15 + 34);
+    this.y -= 12;
+    this.drawAt(String(rank), this.left, this.y - 4, { size: 20, font: "bold", color: COLORS.accent });
+    this.lines(title, 11.5, "bold", COLORS.ink, true, indent);
+    this.drawAt(entry.day, this.left + indent, this.y - 10, { size: 8.5, color: COLORS.inkSoft });
+    this.stars(this.left + this.contentWidth - 52, this.y - 2, entry.rating);
+    this.y -= 14;
+    this.lines(opinion, 9.5, "italic", COLORS.inkSoft, false, indent);
+    this.y -= 6;
+    this.hline(this.left + indent, this.left + this.contentWidth, this.y);
+    this.y -= 4;
+  }
+
+  // Cinq étoiles dessinées (les polices standard n'ont pas ★), pleines jusqu'à la note.
+  private stars(x: number, y: number, rating: number) {
+    for (let index = 0; index < 5; index += 1) {
+      const filled = index < rating;
+      this.page.drawSvgPath(STAR_PATH, {
+        x: x + index * 10,
+        y: y + 8,
+        scale: 0.8,
+        color: filled ? COLORS.accent : undefined,
+        borderColor: filled ? COLORS.accent : COLORS.inkSoft,
+        borderWidth: 0.6,
+      });
+    }
+  }
+
   // Lignes pour écrire à la main jusqu'en bas de la page (au moins 3, sinon page suivante).
   notes(title: string) {
     const LINE = 20;
@@ -655,10 +740,10 @@ class PageWriter {
   }
 
   // Suite de lignes dans la colonne de texte (à droite de l'heure) ; la première peut partager la ligne de l'heure.
-  private lines(lines: string[], size: number, font: keyof Fonts, color: RGB, firstOnCurrentLine = false) {
+  private lines(lines: string[], size: number, font: keyof Fonts, color: RGB, firstOnCurrentLine = false, indent = TIME_COLUMN) {
     lines.forEach((line, index) => {
       if (!(firstOnCurrentLine && index === 0)) this.y -= size;
-      this.drawAt(line, this.left + TIME_COLUMN, this.y, { size, font, color });
+      this.drawAt(line, this.left + indent, this.y, { size, font, color });
       this.y -= size * 0.4;
     });
   }

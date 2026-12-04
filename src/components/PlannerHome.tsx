@@ -4,6 +4,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ReasoningText } from "@/components/ui/ReasoningText";
+import { InfoTip } from "@/components/ui/Tooltip";
 import { Button } from "@/components/ui/Button";
 import { TripInvitations } from "@/components/TripInvitations";
 import { Card } from "@/components/ui/Card";
@@ -337,9 +338,14 @@ function TripWishes() {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor="trip-instructions" className="font-display text-label-md text-ink">
-          {t("create.wishesLabel")}
-        </label>
+        <span className="flex items-center gap-1">
+          <label htmlFor="trip-instructions" className="font-display text-label-md text-ink">
+            {t("create.wishesLabel")}
+          </label>
+          <InfoTip label={t("create.wishesHintLabel")} align="start">
+            {t("create.wishesHint")}
+          </InfoTip>
+        </span>
         <span className="text-label-sm text-ink-soft">
           {t("create.wishesCount", { count: length, max: TRIP_INSTRUCTIONS_MAX })}
         </span>
@@ -353,7 +359,7 @@ function TripWishes() {
         aria-describedby="trip-instructions-hint"
         className="min-h-24"
       />
-      <p id="trip-instructions-hint" className="text-label-sm text-ink-soft">
+      <p id="trip-instructions-hint" className="sr-only">
         {t("create.wishesHint")}
       </p>
     </div>

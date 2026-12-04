@@ -6,6 +6,20 @@ export type Archetype = { slug: string; label: string };
 // id de la colonne du feed (page Explorer) : point de retour quand on change de type de récit.
 export const FEED_ANCHOR_ID = "feed";
 
+// Tris du fil (Explorer) : récents (défaut), tendance (likes reçus ces derniers jours), plus aimés, plus anciens.
+export const FEED_SORTS = ["recent", "trending", "likes", "oldest"] as const;
+export type FeedSort = (typeof FEED_SORTS)[number];
+export const DEFAULT_FEED_SORT: FeedSort = "recent";
+
+// Lien d'Explorer qui garde le tri et le type de récit (valeurs par défaut absentes de l'URL).
+export function exploreHref({ archetype, sort }: { archetype?: string; sort?: FeedSort }) {
+  const params = new URLSearchParams();
+  if (archetype) params.set("archetype", archetype);
+  if (sort && sort !== DEFAULT_FEED_SORT) params.set("sort", sort);
+  const query = params.toString();
+  return query ? `/explore?${query}` : "/explore";
+}
+
 export type FeedPost = {
   id: number;
   title: string;

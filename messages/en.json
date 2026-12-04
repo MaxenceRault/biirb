@@ -33,11 +33,17 @@
     }
   },
   "Home": {
-    "title": "The community's latest trips",
+    "title": "Trips from the community",
     "archetypesLabel": "Filter by story type",
-    "allArchetypes": "Trending",
-    "moreArchetypes": "{count, plural, one {# more type} other {# more types}}",
-    "fewerArchetypes": "Fewer types",
+    "allArchetypes": "All stories",
+    "archetypesTitle": "Story types",
+    "sort": {
+      "label": "Sort by",
+      "recent": "Latest",
+      "trending": "Trending",
+      "likes": "Most liked",
+      "oldest": "Oldest"
+    },
     "empty": "No posts yet.",
     "error": "Couldn't load posts. Please try again later.",
     "newPost": "New post",
@@ -300,6 +306,7 @@
       "displayName": "Display name",
       "username": "Username",
       "usernameHint": "3 to 30 characters: lowercase letters, numbers and _",
+      "hintLabel": "More information",
       "location": "City / base",
       "locationPlaceholder": "London, United Kingdom",
       "privacy": "Privacy",
@@ -629,6 +636,7 @@
       "wishesLabel": "Your wishes for Biirbou (optional)",
       "wishesPlaceholder": "E.g.: I want to cross Japan from north to south, from Sapporo to Fukuoka via Tokyo and Kyoto. On 12 April I've already booked a ryokan in Hakone.",
       "wishesHint": "Order of visits, cities not to miss, days already planned, pace, budget: Biirbou takes them into account and builds the most logical route.",
+      "wishesHintLabel": "What can I write here?",
       "wishesCount": "{count}/{max}",
       "reasoning": [
         "Biirbou is spreading its wings",
@@ -717,13 +725,11 @@
       "notFound": "This trip doesn't exist or doesn't belong to you.",
       "back": "Back to my trips",
       "seasonTitle": "At this time of year",
-      "idLabel": "Trip ID:",
-      "copyId": "Copy",
-      "idCopied": "Copied!",
       "wishesEdit": "Edit",
       "wishesAdd": "Add",
       "wishesEmpty": "Nothing yet. Pace, places not to miss, constraints, bookings already made: Biirbou uses them in the chat and when it regenerates.",
-      "wishesHint": "Biirbou rereads them with every message and every regeneration."
+      "wishesHint": "Biirbou rereads them with every message and every regeneration.",
+      "aboutLabel": "How this trip was put together"
     },
     "days": {
       "title": "Schedule",
@@ -733,6 +739,7 @@
       "count": "{count, plural, =0 {No activities} one {# activity} other {# activities}}",
       "empty": "No activities that day.",
       "regenerate": "Regenerate this day",
+      "regenerateShort": "Regenerate",
       "regenerating": "Generating the day…",
       "regenerateConfirm": {
         "title": "Regenerate this day?",
@@ -740,7 +747,9 @@
         "action": "Regenerate"
       },
       "maps": "Route of the day",
-      "today": "Today"
+      "mapsShort": "Route",
+      "today": "Today",
+      "adaptShort": "Adapt"
     },
     "travel": {
       "label": "Travel from “{from}” to “{to}”",
@@ -797,7 +806,8 @@
       "durationMinutes": "{minutes} min",
       "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}",
       "outdoor": "Outdoors",
-      "outdoorHint": "Biirbou warns you if the weather might spoil it."
+      "outdoorHint": "Biirbou warns you if the weather might spoil it.",
+      "outdoorHintLabel": "What is this box for?"
     },
     "categories": {
       "transport": "Transport",
@@ -987,8 +997,10 @@
     },
     "export": {
       "csv": "CSV",
+      "csvHint": "Spreadsheet, made on this device (works offline too)",
       "pdf": "PDF",
       "calendar": "Calendar",
+      "calendarHint": ".ics file for Google Calendar, Apple or Outlook",
       "columns": {
         "day": "Day",
         "date": "Date",
@@ -999,7 +1011,6 @@
         "source": "Source story",
         "end": "End"
       },
-      "templatesLabel": "PDF template",
       "templates": {
         "classic": "Classic",
         "table": "Table",
@@ -1009,7 +1020,9 @@
         "classic": "The full schedule in sequence (A4)",
         "table": "Days in columns, coloured cells (A4 landscape)",
         "booklet": "One chapter per city with its map, drawings and a page per day to write on (A5, no budget)"
-      }
+      },
+      "open": "Export",
+      "preparing": "Preparing…"
     },
     "share": {
       "open": "Share",
@@ -1184,6 +1197,7 @@
     "table": {
       "title": "Table view",
       "hint": "The trip at a glance, day by day and hour by hour.",
+      "hintLabel": "How to read this table?",
       "hintEditor": "The trip at a glance. Click a cell to change its colour (visible to all members and in the PDF).",
       "caption": "Schedule of {title}, by day and by hour",
       "hour": "Time",
@@ -1209,7 +1223,11 @@
         "day": "Regenerating a single day is part of the trip pass.",
         "maps": "The Google Maps route for each day is part of the trip pass.",
         "ai": "Biirbou's day is over. With the trip pass, it can help you much more often each day on this trip."
-      }
+      },
+      "support": "A problem with the pass? <link>Contact support</link> and give the trip ID.",
+      "tripId": "Trip ID:",
+      "copy": "Copy",
+      "copied": "Copied!"
     },
     "weather": {
       "summary": "{kind}, {min} to {max} °C{rain, plural, =0 {} other {, rain {rain} mm}}",
@@ -2317,7 +2335,15 @@
     "chapterDates": "{range} · {count, plural, one {# day} other {# days}}",
     "mapCredit": "© OpenFreeMap · © OpenMapTiles · Data © OpenStreetMap contributors",
     "memories": "Memories",
-    "photo": "Stick your best photo of the trip here"
+    "photo": "Stick your best photo of the trip here",
+    "souvenir": {
+      "label": "Keepsake journal",
+      "stats": "{days, plural, one {# day} other {# days}} · {cities, plural, one {# city} other {# cities}} · {moments, plural, one {# moment lived} other {# moments lived}}",
+      "prefaceTitle": "In a few words",
+      "topTitle": "My top picks",
+      "momentsTitle": "What I did",
+      "freeDay": "A day spent as the mood took me."
+    }
   },
   "Comments": {
     "title": "{count, plural, =0 {Questions and comments} one {# comment} other {# comments}}",
@@ -2611,7 +2637,7 @@
           "title": "Intellectual property",
           "paragraphs": [
             "The Brb brand, the logo and the design of the site belong to their authors. Stories and photos belong to the users who publish them. Any reproduction without permission is prohibited.",
-            "Place names and coordinates: GeoNames (www.geonames.org), under the Creative Commons Attribution 4.0 licence (CC BY 4.0), adapted by Biirb (selection of places, names in French and English). Weather forecasts: MET Norway, under the CC BY 4.0 licence."
+            "Place names and coordinates: GeoNames (www.geonames.org), under the Creative Commons Attribution 4.0 licence (CC BY 4.0), adapted by Biirb (selection of places, names in French and English). Weather forecasts: MET Norway, under the CC BY 4.0 licence. Flags shown on Windows: Twemoji artwork (TalkJS \"Twemoji Country Flags\" font), under the CC BY 4.0 licence."
           ]
         },
         {

@@ -1,3 +1,4 @@
+import { FEED_SORTS } from "@/lib/posts";
 import "server-only";
 import { z } from "zod";
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from "@/schemas/auth.schema";
@@ -686,13 +687,19 @@ export function buildOpenApiDocument() {
       "/posts": {
         get: {
           tags: ["Posts"],
-          summary: "Feed : posts du plus récent au plus ancien (public)",
+          summary: "Feed : posts triés (récents par défaut, tendance, plus aimés, plus anciens) (public)",
           description:
             "Pagination par curseur (chargement infini) : renvoyer `nextCursor` dans `cursor` pour la page suivante. " +
-            "`nextCursor` vaut null quand il n'y a plus rien à charger.",
+            "`nextCursor` vaut null quand il n'y a plus rien à charger. Tendance : likes reçus ces 14 derniers jours, puis likes au total.",
           parameters: [
             { name: "archetype", in: "query", schema: { type: "string", pattern: "^[a-z][a-z_]{0,39}$" }, description: "Slug d'un type de récit actif" },
-            { name: "cursor", in: "query", schema: { type: "integer", minimum: 1 }, description: "Id du dernier post déjà affiché" },
+            { name: "sort", in: "query", schema: { type: "string", enum: [...FEED_SORTS], default: "recent" } },
+            {
+              name: "cursor",
+              in: "query",
+              schema: { type: "integer", minimum: 1 },
+              description: "`nextCursor` de la page précédente (id du dernier post pour recent / oldest, nombre de posts déjà lus pour likes / trending)",
+            },
             { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: FEED_MAX_LIMIT, default: 10 } },
           ],
           responses: {

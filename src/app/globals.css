@@ -128,8 +128,9 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-space-grotesk);
+  /* Police des drapeaux d'abord : ignorée hors de Windows (jamais chargée), et seulement pour les drapeaux (ServiceWorkerRegister). */
+  --font-sans: "Twemoji Country Flags", var(--font-inter);
+  --font-display: "Twemoji Country Flags", var(--font-space-grotesk);
 }
 
 /* Export PDF du planning (impression) : A4, couleurs conservées. */
