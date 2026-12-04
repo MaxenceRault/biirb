@@ -24,6 +24,8 @@ const RATE_LIMITS = [
   "TRIP_CHAT", "TRIP_EXPENSE", "TRIP_EXPORT", "TRIP_SHARE", "TRIP_TRAVEL", "TRIP_WEATHER",
 ];
 
+const CAMPAIGN_TESTS = /campaign\.spec\.ts/;
+
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -40,9 +42,11 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "ordinateur", use: { ...devices["Desktop Chrome"] } },
+    { name: "ordinateur", use: { ...devices["Desktop Chrome"] }, testIgnore: CAMPAIGN_TESTS },
     // Parcours d'interface seulement (tag @mobile) : les tests d'API ne dépendent pas de l'écran.
-    { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/ },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/, testIgnore: CAMPAIGN_TESTS },
+    // Une campagne en cours crédite tous les comptes créés : seule, après les autres projets.
+    { name: "campagnes", use: { ...devices["Desktop Chrome"] }, testMatch: CAMPAIGN_TESTS, dependencies: ["ordinateur", "mobile"] },
   ],
   webServer: {
     command: "node e2e/setup-db.mjs && npm run build && npx next start -p 3100",
