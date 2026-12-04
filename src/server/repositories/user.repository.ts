@@ -37,11 +37,13 @@ export type ProfileUser = PublicUser & {
   // Réglages de confidentialité du profil public.
   is_private: boolean;
   show_saved: boolean;
+  // Récits utilisés par Biirbou pour les voyages des autres (#114).
+  ai_inspiration: boolean;
 };
 
 // Réglages de confidentialité absents : inchangés.
 type ProfileChanges = Pick<ProfileUser, "username" | "display_name" | "location" | "avatar_seed" | "avatar_background_color"> &
-  Partial<Pick<ProfileUser, "is_private" | "show_saved">>;
+  Partial<Pick<ProfileUser, "is_private" | "show_saved" | "ai_inspiration">>;
 
 export class UsernameTakenError extends Error {
   constructor() {
@@ -51,7 +53,7 @@ export class UsernameTakenError extends Error {
 
 const PUBLIC_COLUMNS =
   "id, username, display_name, avatar_url, avatar_seed, avatar_background_color, role, coalesce(displayed_badge, role) as badge";
-const PROFILE_COLUMNS = `${PUBLIC_COLUMNS}, location, created_at, is_private, show_saved`;
+const PROFILE_COLUMNS = `${PUBLIC_COLUMNS}, location, created_at, is_private, show_saved, ai_inspiration`;
 const UNIQUE_VIOLATION = "23505";
 
 export async function findUserByEmail(email: string): Promise<UserWithPassword | null> {
@@ -107,8 +109,12 @@ export async function updateProfile(id: string, changes: ProfileChanges): Promis
   const db = await getDb();
   try {
     const { rows } = await db.query<ProfileUser>(
-      `update users set username = $2, display_name = $3, location = $4, avatar_seed = $5, avatar_background_color = $6,
-         is_private = coalesce($7, is_private), show_saved = coalesce($8, show_saved)
+      // Refus de l'usage par Biirbou (#114) : extractions déjà gardées de ses récits supprimées dans la même requête.
+      `with forgotten as (
+         delete from post_extraction where $9::boolean is false and post_id in (select id from post where author_id = $1)
+       )
+       update users set username = $2, display_name = $3, location = $4, avatar_seed = $5, avatar_background_color = $6,
+         is_private = coalesce($7, is_private), show_saved = coalesce($8, show_saved), ai_inspiration = coalesce($9, ai_inspiration)
        where id = $1
        returning ${PROFILE_COLUMNS}`,
       [
@@ -120,6 +126,7 @@ export async function updateProfile(id: string, changes: ProfileChanges): Promis
         changes.avatar_background_color,
         changes.is_private ?? null,
         changes.show_saved ?? null,
+        changes.ai_inspiration ?? null,
       ],
     );
     return rows[0] ?? null;

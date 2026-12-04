@@ -93,8 +93,9 @@ const profileUser = {
     created_at: { type: "string", format: "date-time" },
     is_private: { type: "boolean", description: "Profil privé : les visiteurs ne voient que l'identité" },
     show_saved: { type: "boolean", description: "Onglet « Enregistrés » visible des visiteurs" },
+    ai_inspiration: { type: "boolean", description: "Récits utilisés par Biirbou pour les voyages des autres et « Reprendre ce voyage » (#114) ; false supprime les extractions gardées" },
   },
-  required: [...publicUser.required, "location", "created_at", "is_private", "show_saved"],
+  required: [...publicUser.required, "location", "created_at", "is_private", "show_saved", "ai_inspiration"],
 };
 
 const postSummary = {
@@ -2059,7 +2060,8 @@ export function buildOpenApiDocument() {
       "/admin/users/{id}/transactions": {
         get: adminRoute("Transactions d'un compte (support)", {
           params: [userIdParam],
-          description: "Pass voyage (état, voyage concerné) et dons, 100 au plus, références Buy Me a Coffee. Aucun email ni donnée bancaire.",
+          description: "Pass voyage (état, voyage concerné) et dons, 100 au plus, références Buy Me a Coffee (transaction_url : lien vers la " +
+            "transaction si BMC_TRANSACTION_URL est configurée). Aucun email ni donnée bancaire. Remboursement fait chez Buy Me a Coffee, jamais par l'API.",
         }),
       },
       "/admin/trip-passes/{id}": {
@@ -2084,7 +2086,9 @@ export function buildOpenApiDocument() {
         delete: adminRoute("Retirer un terme", { params: [numericIdParam("id")], ok: noContent }),
       },
       "/admin/actions": {
-        get: adminRoute("Journal des actions admin", { description: "200 dernières actions." }),
+        get: adminRoute("Journal des actions admin", {
+          description: "200 dernières actions. Remboursements reçus par le webhook : admin null, target_type payment (trip_pass.refund, donation.refund).",
+        }),
       },
     },
   };

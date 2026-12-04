@@ -67,6 +67,7 @@ export default defineConfig({
       BMC_TRIP_PASS_EXTRA_ID: "1",
       BMC_TRIP_PASS_PACK_URL: "https://buymeacoffee.com/biirb-e2e/e/2",
       BMC_TRIP_PASS_PACK_EXTRA_ID: "2",
+      BMC_TRANSACTION_URL: "https://studio.buymeacoffee.com/biirb-e2e/transactions/{id}",
       ...Object.fromEntries(RATE_LIMITS.map((name) => [`RATE_LIMIT_${name}_MAX`, "10000"])),
       AI_DAILY_LIMIT_PER_USER: "1000",
     },

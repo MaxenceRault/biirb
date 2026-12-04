@@ -282,6 +282,24 @@ export function getBuyMeACoffeeConfig(): BuyMeACoffeeConfig | null {
   });
 }
 
+// Lien vers une transaction dans le tableau de bord Buy Me a Coffee (#110), modèle avec {id}. Facultatif : absent ou
+// invalide, l'admin n'a que la référence à copier. Domaine imposé : jamais un lien vers un autre site.
+const bmcTransactionUrlSchema = z
+  .url({ protocol: /^https$/, hostname: /^(www\.|studio\.)?buymeacoffee\.com$/ })
+  .refine((url) => url.includes("{id}"));
+
+let bmcTransactionUrl: string | null | undefined;
+
+export function getBmcTransactionUrl(paymentId: number): string | null {
+  if (bmcTransactionUrl === undefined) {
+    const value = process.env.BMC_TRANSACTION_URL;
+    const parsed = value ? bmcTransactionUrlSchema.safeParse(value) : null;
+    if (parsed && !parsed.success) logError("config", "invalid BMC_TRANSACTION_URL env (transaction link disabled)");
+    bmcTransactionUrl = parsed?.success ? parsed.data : null;
+  }
+  return bmcTransactionUrl ? bmcTransactionUrl.replace("{id}", String(paymentId)) : null;
+}
+
 function readTripPassConfig(): TripPassConfig | null {
   const { BMC_TRIP_PASS_URL, BMC_TRIP_PASS_EXTRA_ID, BMC_TRIP_PASS_PRICE_EUR } = process.env;
   if (!BMC_TRIP_PASS_URL && !BMC_TRIP_PASS_EXTRA_ID) return null;

@@ -34,6 +34,8 @@ export const updateProfileSchema = z.strictObject({
   // Facultatifs : absents = inchangés (le formulaire du profil ne les envoie pas encore tous).
   is_private: z.boolean().optional(),
   show_saved: z.boolean().optional(),
+  // false : ses récits n'inspirent plus Biirbou pour les voyages des autres (#114).
+  ai_inspiration: z.boolean().optional(),
 });
 
 // PUT /api/v1/users/me/badge : null rend le badge du rôle. Débloqué ou non : vérifié par le service.

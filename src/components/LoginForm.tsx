@@ -9,12 +9,14 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { FormError } from "@/components/ui/FormError";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { useProductTour } from "@/components/ProductTour";
 import { apiFetch, authErrorCode, nextPathAfterLogin, postAuth, saveSession } from "@/client/session";
 
 export function LoginForm() {
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
+  const tour = useProductTour();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -36,10 +38,11 @@ export function LoginForm() {
     saveSession(result.token, result.user, remember);
     // Langue de la page gardée sur le compte (emails, exports, Biirbou), sans attendre.
     void apiFetch("/api/v1/users/me/locale", { method: "PUT", body: { locale } });
-    // Parcours d'accueil ni fait ni passé (#91) : proposé avant la page demandée, qui suit.
+    // Visite guidée ni faite ni passée (#91) : proposée avant la page demandée, qui suit.
     const onboarding = await apiFetch<{ done: boolean }>("/api/v1/users/me/onboarding");
     const next = nextPathAfterLogin();
-    router.push("data" in onboarding && !onboarding.data.done ? `/welcome?${new URLSearchParams({ next })}` : next);
+    if ("data" in onboarding && !onboarding.data.done) return tour.start(next);
+    router.push(next);
   }
 
   return (

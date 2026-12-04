@@ -70,4 +70,37 @@ test.describe("Reprendre un récit en voyage (#85, #86)", () => {
     await expect(page.getByText("Récit repris : « Récit de test à Lisbonne » · 2 lieux à inclure")).toBeVisible();
     await expect(page.locator("#trip-archetype")).toHaveValue("city_break");
   });
+
+  test("auteur qui refuse l'usage par Biirbou (#114) : extraction oubliée, reprise refusée, bouton remplacé", async ({ page, request }) => {
+    const [author, reader] = [await createUser(request), await createUser(request)];
+    const post = await createPost(request, author);
+    const extract = () => request.post("/api/v1/trips/from-post", { headers: auth(reader), data: { postId: post.id } });
+    expect((await extract()).status()).toBe(200);
+    expect(await sql("select 1 from post_extraction where post_id = $1", [post.id])).toHaveLength(1);
+
+    const { user } = await (await request.get("/api/v1/users/me", { headers: auth(author) })).json();
+    expect(user.ai_inspiration).toBe(true);
+    const { username, display_name, location, avatar_seed, avatar_background_color } = user;
+    const profile = { username, display_name, location: location ?? "", avatar_seed, avatar_background_color };
+    const saved = await request.patch("/api/v1/users/me", { headers: auth(author), data: { ...profile, ai_inspiration: false } });
+    expect((await saved.json()).user.ai_inspiration).toBe(false);
+    expect(await sql("select 1 from post_extraction where post_id = $1", [post.id])).toHaveLength(0);
+    expect((await extract()).status()).toBe(404);
+
+    // Le récit reste lisible de tous ; seul « Reprendre ce voyage » disparaît.
+    await page.goto(`/post/${post.slug}`);
+    await expect(page.getByText("Son auteur préfère que Biirbou ne reprenne pas ce récit.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Reprendre ce voyage" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Planifier mon voyage", exact: true })).toHaveAttribute("href", "/planner");
+
+    // Changement d'avis : de nouveau proposé.
+    await request.patch("/api/v1/users/me", { headers: auth(author), data: { ...profile, ai_inspiration: true } });
+    expect((await extract()).status()).toBe(200);
+  });
+
+  test("CGU (#114) : nouvelle version acceptée à l'inscription", async ({ request }) => {
+    const user = await createUser(request);
+    const [row] = await sql<{ terms_version: string }>("select terms_version from users where id = $1", [user.id]);
+    expect(row.terms_version).toBe("2026-12-04");
+  });
 });

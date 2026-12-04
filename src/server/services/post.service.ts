@@ -21,6 +21,7 @@ import {
   findPostSlugById,
   findPostIdsByPlace,
   findPostSummariesByIds,
+  findVisiblePostPlaces,
   insertPost,
   insertPostTags,
   photoPathFromUrl,
@@ -41,6 +42,9 @@ import {
 import {
   countryPlace,
   describePlace,
+  destinationCandidates,
+  destinationPath,
+  findDestination,
   findPlace,
   getPlace,
   placeScope,
@@ -287,6 +291,8 @@ export type PostDetail = {
   createdAt: string;
   archetype: Archetype;
   author: { id: string; username: string; displayName: string; avatarUrl: string | null; avatarSeed: string | null; avatarBackgroundColor: string | null; role: UserRole };
+  // « Reprendre ce voyage » proposé seulement si l'auteur l'accepte (#114).
+  reusable: boolean;
   tags: { label: string; countryCode: string; placeId: number | null }[];
 };
 
@@ -322,6 +328,7 @@ export async function getPostDetail(slug: string): Promise<PostDetail | null> {
     readingMinutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     createdAt: row.created_at,
     archetype: row.archetype,
+    reusable: row.reusable,
     author: {
       id: row.author.id,
       username: row.author.username,
@@ -364,6 +371,53 @@ export async function getPostsByPlace(placeId: number): Promise<PlacePosts | nul
     place: { ...describePlace(placeId)!, id: place.id, countryCode: place.country },
     posts: (await findPostSummariesByIds(ids, PLACE_POSTS_LIMIT)).map(withPlaceName),
   };
+}
+
+// Page destination (#97) : moins de récits que ce seuil, la page reste visible mais n'est pas indexée (contenu trop maigre)
+// ni proposée dans le plan du site.
+export const DESTINATION_MIN_STORIES = 3;
+
+export type Destination = PlacePosts & { path: string };
+
+// /destinations/<pays>[/<lieu>] : null si l'URL ne désigne aucun lieu.
+export async function getDestination(countrySlug: string, placeSlug: string | null): Promise<Destination | null> {
+  const placeId = findDestination(countrySlug, placeSlug);
+  const path = placeId === null ? null : destinationPath(placeId);
+  const result = placeId === null ? null : await getPostsByPlace(placeId);
+  return result && path ? { ...result, path } : null;
+}
+
+// Adresse /destinations/… connue (proxy : sans base de données).
+export function destinationExists(countrySlug: string, placeSlug: string | null): boolean {
+  return findDestination(countrySlug, placeSlug) !== null;
+}
+
+// Chemin canonique de la page d'un lieu (liens /tags?place=…, redirigés par le proxy).
+export function destinationPathOf(placeId: number): string | null {
+  return destinationPath(placeId);
+}
+
+// Plan du site : pages destinations assez fournies, avec la date du récit le plus récent.
+export async function listIndexableDestinations(): Promise<{ path: string; lastModified: string }[]> {
+  const rows = await findVisiblePostPlaces();
+  const candidates = destinationCandidates(
+    rows.flatMap((row) => (row.place_id === null ? [] : [row.place_id])),
+    rows.map((row) => row.country_code),
+  );
+  return candidates.flatMap((id) => {
+    const scope = placeScope(id);
+    const path = destinationPath(id);
+    if (!scope || !path) return [];
+    const ids = scope.ids ? new Set(scope.ids) : null;
+    const posts = new Map<number, string>();
+    for (const row of rows) {
+      if (row.country_code !== scope.country || (ids && (row.place_id === null || !ids.has(row.place_id)))) continue;
+      posts.set(row.post_id, row.created_at);
+    }
+    if (posts.size < DESTINATION_MIN_STORIES) return [];
+    const lastModified = [...posts.values()].map((date) => new Date(date).toISOString()).sort().at(-1)!;
+    return [{ path, lastModified }];
+  });
 }
 
 const SEARCH_LIMIT = 30;

@@ -76,7 +76,7 @@ export function NotificationBell() {
   const unread = list?.unread ?? 0;
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} data-tour="nav-bell" className="relative">
       <button
         type="button"
         onClick={() => void toggle()}

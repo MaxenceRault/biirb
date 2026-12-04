@@ -218,6 +218,9 @@ export function CopilotLauncher({ onOpen, mood = "idle", oops = 0 }: { onOpen: (
 
 // Panneau du copilote, non modal (le planning reste visible et utilisable à côté). Toujours monté : la discussion et le
 // brouillon survivent à sa fermeture. Une proposition n'est ajoutée au planning que si l'utilisateur répond oui.
+// Aides de Biirbou restantes dans la journée à partir desquelles le pass est mentionné (sans pass seulement).
+const LOW_QUOTA = 3;
+
 export function TripCopilot({
   open,
   onClose,
@@ -542,13 +545,21 @@ export function TripCopilot({
 
         {/* Combien de fois Biirbou peut encore aider aujourd'hui (rien pour un compte sans limite). */}
         {canEdit && aiQuota.limit !== null && !quotaReached && (
-          <p aria-live="polite" className="inline-flex items-center gap-1.5 self-start rounded-lg bg-surface-muted px-2.5 py-1 text-label-sm text-ink-soft">
-            <Icon name="sparkles" className="size-3.5 text-accent" />
-            {t.rich("chat.left", {
-              count: Math.max(0, aiQuota.limit - used),
-              strong: (chunks) => <strong className="font-semibold text-ink">{chunks}</strong>,
-            })}
-          </p>
+          <div className="flex flex-col items-start gap-1">
+            <p aria-live="polite" className="inline-flex items-center gap-1.5 rounded-lg bg-surface-muted px-2.5 py-1 text-label-sm text-ink-soft">
+              <Icon name="sparkles" className="size-3.5 text-accent" />
+              {t.rich("chat.left", {
+                count: Math.max(0, aiQuota.limit - used),
+                strong: (chunks) => <strong className="font-semibold text-ink">{chunks}</strong>,
+              })}
+            </p>
+            {/* Pass au bon moment (#79) : quand Biirbou va bientôt manquer, une ligne discrète ; la fenêtre ne s'ouvre qu'au clic. */}
+            {!passActive && pass.available && aiQuota.limit - used <= LOW_QUOTA && (
+              <button type="button" onClick={() => onUpsell("copilot")} className="text-label-sm font-medium text-accent hover:underline">
+                {t("chat.lowQuotaPass")}
+              </button>
+            )}
+          </div>
         )}
 
         <div className="flex flex-col gap-3" aria-live="polite">

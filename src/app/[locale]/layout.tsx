@@ -1,5 +1,6 @@
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
+import { ProductTourProvider } from "@/components/ProductTour";
 import { getAnalyticsConfig, getSiteUrl } from "@/server/config";
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
@@ -54,7 +55,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
         />
         <NextIntlClientProvider>
           {/* Fenêtre de confirmation commune (useConfirm), à la place de window.confirm. */}
-          <ConfirmProvider>{children}</ConfirmProvider>
+          {/* Visite guidée (#91) : gardée d'une page à l'autre. */}
+          <ConfirmProvider>
+            <ProductTourProvider>{children}</ProductTourProvider>
+          </ConfirmProvider>
         </NextIntlClientProvider>
         <ServiceWorkerRegister />
         {/* Sans query ni fragment : ils portent des recherches, l'UUID d'un voyage, le code d'invitation et celui du mot de passe oublié. */}

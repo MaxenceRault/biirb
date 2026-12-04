@@ -174,6 +174,8 @@ export async function findPostsByAuthor(
 }
 
 export type PostDetailRow = {
+  // false : l'auteur a refusé que Biirbou reprenne ses récits (#114).
+  reusable: boolean;
   id: number;
   title: string;
   slug: string;
@@ -202,7 +204,7 @@ export async function findPostDetail(key: { slug: string } | { id: number }): Pr
     `select p.id, p.title, p.slug, p.photo_url, p.photo_alt, p.short_description, p.long_description, p.body,
        p.destination_country_code, p.destination_place_id, p.start_date, p.end_date, p.created_at,
        json_build_object('slug', a.slug, 'label', ${archetypeLabelSql()}) as archetype,
-       ${AUTHOR_JSON} as author,
+       ${AUTHOR_JSON} as author, u.ai_inspiration as reusable,
        coalesce(
          (select json_agg(json_build_object('tag', json_build_object(
                    'country_code', t.country_code, 'place_id', t.place_id)))
@@ -239,6 +241,21 @@ export async function findPostIdsByPlace({ country, ids }: PlaceFilter): Promise
     [country, ids],
   );
   return rows.map(({ id }) => id);
+}
+
+// Lieux de tous les récits visibles (destination et tags), pour le plan du site (#97) : mêmes règles que findPostIdsByPlace.
+export type PostPlaceRow = { post_id: number; country_code: string; place_id: number | null; created_at: string };
+
+export async function findVisiblePostPlaces(): Promise<PostPlaceRow[]> {
+  const db = await getDb();
+  const { rows } = await db.query<PostPlaceRow>(
+    `select id as post_id, destination_country_code as country_code, destination_place_id as place_id, created_at
+       from post where not is_hidden
+     union all
+     select p.id, t.country_code, t.place_id, p.created_at
+       from post_tag pt join tag t on t.id = pt.tag_id join post p on p.id = pt.post_id and not p.is_hidden`,
+  );
+  return rows;
 }
 
 export type PostSummaryWithAuthor = PostSummary & {
@@ -290,6 +307,8 @@ export async function findPostsForTrip(
          from post p
         where p.archetype_id = $3
           and not p.is_hidden
+          -- Auteur qui a refusé l'usage de ses récits par Biirbou (#114) : jamais envoyé à l'IA.
+          and exists (select 1 from users u where u.id = p.author_id and u.ai_inspiration)
           and p.id in (
             select id from post
              where destination_country_code = $1
@@ -344,8 +363,8 @@ export async function findSourcePost(id: number): Promise<SourcePostRow | null> 
            where pt.post_id = p.id),
          '[]'
        ) as tags
-     from post p join archetype a on a.id = p.archetype_id
-     where p.id = $1 and not p.is_hidden and not p.pending_review`,
+     from post p join archetype a on a.id = p.archetype_id join users u on u.id = p.author_id
+     where p.id = $1 and not p.is_hidden and not p.pending_review and u.ai_inspiration`,
     [id],
   );
   return rows[0] ?? null;
