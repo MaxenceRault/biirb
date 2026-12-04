@@ -285,10 +285,10 @@ async function PostContent({ params }: Pick<PageProps<"/[locale]/post/[slug]">, 
                 <Icon name="sparkles" className="size-5 text-accent" />
                 {t("aiTitle")}
               </h2>
-              <p className="mb-4 text-body-sm text-ink-soft/70">{t("aiText")}</p>
-              <Link href={`/planner?from=${post.id}`} className={buttonClassName("md", "w-full gap-2")}>
+              <p className="mb-4 text-body-sm text-ink-soft/70">{t(post.reusable ? "aiText" : "aiTextOptOut")}</p>
+              <Link href={post.reusable ? `/planner?from=${post.id}` : "/planner"} className={buttonClassName("md", "w-full gap-2")}>
                 <Icon name="sparkles" className="size-4" />
-                {t("openPlanner")}
+                {t(post.reusable ? "openPlanner" : "openPlannerOptOut")}
               </Link>
             </Card>
           </aside>

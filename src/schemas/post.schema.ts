@@ -15,8 +15,11 @@ export const BODY_FONT_SIZES = ["14px", "20px", "24px"] as const;
 // Lieu GeoNames (src/server/places) : arrive en texte dans le formulaire multipart ; existence vérifiée par le service.
 const placeId = z.coerce.number().int().positive().max(2_147_483_647);
 
-// Page d'un lieu : /tags?place=<numéro GeoNames> ou /tags?country=FR (tout le pays).
+// Lien de lieu : /tags?place=<numéro GeoNames> ou /tags?country=FR (tout le pays), redirigé vers /destinations/… (proxy).
 export const placePageQuerySchema = z.union([z.strictObject({ place: placeId }), z.strictObject({ country: z.string().regex(/^[A-Z]{2}$/) })]);
+// Page destination (#97) : /destinations/<pays> ou /destinations/<pays>/<lieu>, slugs en ASCII minuscule.
+const destinationSlug = z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const destinationSlugSchema = z.union([z.tuple([destinationSlug]), z.tuple([destinationSlug, destinationSlug])]);
 // Anciens liens (avant GeoNames) : /tags?country=FR&state=IDF&city=Montesson, redirigés vers le lieu.
 export const legacyPlaceQuerySchema = z.strictObject({
   country: z.string().regex(/^[A-Z]{2}$/),

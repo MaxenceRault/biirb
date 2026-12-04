@@ -164,7 +164,7 @@ export function PlannerHome({
         </Link>
       </header>
 
-      <section aria-labelledby="planner-create-title" className="flex flex-col gap-3">
+      <section aria-labelledby="planner-create-title" data-tour="planner-create" className="flex flex-col gap-3">
         <h2 id="planner-create-title" className="flex items-center gap-2 font-display text-headline-sm text-ink">
           <Icon name="sparkles" className="size-5 text-accent" />
           {t("create.title")}

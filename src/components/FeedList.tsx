@@ -87,9 +87,16 @@ export function FeedList({ initialPosts, initialCursor, archetype, now }: FeedLi
   return (
     <>
       <div className="space-y-12">
-        {posts.map((post, index) => (
-          <TravelCard key={post.id} post={post} now={now} preload={index === 0} />
-        ))}
+        {posts.map((post, index) =>
+          // Premier récit : éclairé par la visite guidée.
+          index === 0 ? (
+            <div key={post.id} data-tour="feed">
+              <TravelCard post={post} now={now} preload />
+            </div>
+          ) : (
+            <TravelCard key={post.id} post={post} now={now} preload={false} />
+          ),
+        )}
       </div>
 
       <div ref={sentinel} aria-hidden="true" />

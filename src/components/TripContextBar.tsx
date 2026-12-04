@@ -137,7 +137,20 @@ function DestinationField({ id, initial }: { id: string; initial?: Place }) {
 
 // Étapes choisies une à une dans la liste (Biirbou en fait le parcours le plus logique) ; requis tant qu'aucune n'est choisie,
 // sauf optional (destinations préférées du profil de voyage). Champs cachés « destination » lus par le formulaire parent.
-export function DestinationsField({ id, max, initial = [], optional = false }: { id: string; max: number; initial?: Place[]; optional?: boolean }) {
+// onChange : sélection remontée au parent (parcours d'accueil : gardée d'une étape à l'autre).
+export function DestinationsField({
+  id,
+  max,
+  initial = [],
+  optional = false,
+  onChange,
+}: {
+  id: string;
+  max: number;
+  initial?: Place[];
+  optional?: boolean;
+  onChange?: (places: Place[]) => void;
+}) {
   const t = useTranslations("TripContextBar");
   const input = useRef<HTMLInputElement>(null);
   const { query, places, error, noResult, changeQuery, reset } = usePlaceSearch();
@@ -148,10 +161,15 @@ export function DestinationsField({ id, max, initial = [], optional = false }: {
     input.current?.setCustomValidity(query ? t("destinationPick") : "");
   }, [query, t]);
 
+  function update(next: Place[]) {
+    setSelected(next);
+    onChange?.(next);
+  }
+
   function handleSelect({ key }: Suggestion) {
     const place = places.find((option) => String(option.id) === key);
     if (!place) return;
-    setSelected((current) => (current.some((option) => option.id === place.id) ? current : [...current, place].slice(0, max)));
+    update(selected.some((option) => option.id === place.id) ? selected : [...selected, place].slice(0, max));
     reset("");
   }
 
@@ -165,7 +183,7 @@ export function DestinationsField({ id, max, initial = [], optional = false }: {
                 {place.name}
                 <button
                   type="button"
-                  onClick={() => setSelected((current) => current.filter((option) => option.id !== place.id))}
+                  onClick={() => update(selected.filter((option) => option.id !== place.id))}
                   aria-label={t("destinationRemove", { place: place.label })}
                   className="rounded-full p-0.5 text-ink-soft transition hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
                 >

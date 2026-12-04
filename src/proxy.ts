@@ -2,15 +2,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "@/i18n/routing";
 import { getUserIdFromRequest } from "@/server/jwt";
-import { getPostSlug, legacyPlaceId } from "@/server/services/post.service";
-import { legacyPlaceQuerySchema, postIdSchema } from "@/schemas/post.schema";
+import { countryPlaceId, destinationExists, destinationPathOf, getPostSlug, legacyPlaceId } from "@/server/services/post.service";
+import { destinationSlugSchema, legacyPlaceQuerySchema, placePageQuerySchema, postIdSchema } from "@/schemas/post.schema";
 
 const intl = createMiddleware(routing);
 
 // Pages :
 // 1. Anciens liens /post/{id} : redirection 308 avant le rendu (depuis la page, rendue en streaming, ce serait 200).
 // 2. Anciens liens du feed sur l'accueil (/?q=, /?archetype=) : redirection 308 vers la page Explorer, mêmes paramètres.
-// 3. Anciens liens de lieu (/tags?country=FR&state=IDF&city=Paris, avant GeoNames) : 308 vers /tags?place=<numéro>.
+// 3. Liens de lieu /tags?place=<numéro>, /tags?country=FR et anciens /tags?country=FR&state=IDF&city=Paris (avant
+//    GeoNames) : 308 vers la page destination /destinations/<pays>/<lieu> (#97). Adresse /destinations/… inconnue : vrai
+//    404 décidé ici (la page, rendue en streaming, répondrait 200).
 // 4. Langue : /en/… pour l'anglais, sans préfixe pour le français (réécrit vers le segment [locale]).
 // API : routes privées refusées sans token valide (chaque controller revérifie aussi).
 export async function proxy(request: NextRequest) {
@@ -31,14 +33,32 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(`${prefix}/explore${request.nextUrl.search}`, request.url), 308);
   }
 
-  // Anciens liens de lieu seulement (la base de lieux n'est chargée que pour eux).
-  if (path === "/tags" && (searchParams.has("state") || searchParams.has("city"))) {
-    const legacy = legacyPlaceQuerySchema.safeParse(Object.fromEntries(searchParams));
-    const placeId = legacy.success ? legacyPlaceId(legacy.data.country, legacy.data.city ?? null) : null;
-    if (placeId) return NextResponse.redirect(new URL(`${prefix}/tags?place=${placeId}`, request.url), 308);
+  if (path.startsWith("/destinations/")) {
+    const slug = destinationSlugSchema.safeParse(path.slice("/destinations/".length).split("/"));
+    // Route inexistante : Next y répond par la page introuvable, avec le statut 404.
+    if (!slug.success || !destinationExists(slug.data[0], slug.data[1] ?? null)) {
+      return NextResponse.rewrite(new URL(`/${prefix ? "en" : "fr"}/destinations-introuvable`, request.url));
+    }
+  }
+
+  // La base de lieux n'est chargée que pour ces liens.
+  if (path === "/tags") {
+    const destination = tagsDestination(Object.fromEntries(searchParams));
+    if (destination) return NextResponse.redirect(new URL(`${prefix}${destination}`, request.url), 308);
   }
 
   return intl(request);
+}
+
+function tagsDestination(params: Record<string, string>): string | null {
+  const query = placePageQuerySchema.safeParse(params);
+  if (query.success) {
+    const placeId = "place" in query.data ? query.data.place : countryPlaceId(query.data.country);
+    return placeId ? destinationPathOf(placeId) : null;
+  }
+  const legacy = legacyPlaceQuerySchema.safeParse(params);
+  const placeId = legacy.success ? legacyPlaceId(legacy.data.country, legacy.data.city ?? null) : null;
+  return placeId ? destinationPathOf(placeId) : null;
 }
 
 async function api(request: NextRequest) {

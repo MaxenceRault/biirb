@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
 import type { UserRole } from "@/lib/roles";
 import { apiFetch } from "@/client/session";
+import { Link } from "@/i18n/navigation";
 import {
   AVATAR_BACKGROUND_COLORS,
   PROFILE_IMAGE_MAX_BYTES,
@@ -34,6 +35,7 @@ export type EditableProfile = {
   // Confidentialité du profil public (/profile/{pseudo}).
   is_private: boolean;
   show_saved: boolean;
+  ai_inspiration: boolean;
 };
 
 type ProfileEditFormProps = {
@@ -72,6 +74,7 @@ export function ProfileEditForm({ user, onSaved, onCancel, onImageChange }: Prof
         avatar_background_color: backgroundColor,
         is_private: form.get("is_private") === "on",
         show_saved: form.get("show_saved") === "on",
+        ai_inspiration: form.get("ai_inspiration") === "on",
       },
     });
     setPending(false);
@@ -175,6 +178,16 @@ export function ProfileEditForm({ user, onSaved, onCancel, onImageChange }: Prof
             </Checkbox>
             <p id="profile-saved-hint" className="pl-6.5 text-body-sm text-ink-soft/70">
               {t("form.showSavedHint")}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <Checkbox name="ai_inspiration" defaultChecked={user.ai_inspiration} aria-describedby="profile-ai-hint">
+              {t("form.aiInspiration")}
+            </Checkbox>
+            <p id="profile-ai-hint" className="pl-6.5 text-body-sm text-ink-soft/70">
+              {t.rich("form.aiInspirationHint", {
+                link: (chunks) => <Link href="/legal/privacy" className="text-accent hover:underline">{chunks}</Link>,
+              })}
             </p>
           </div>
         </fieldset>

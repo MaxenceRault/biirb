@@ -11,7 +11,7 @@ Project rules (architecture, security, design system): see [CLAUDE.md](CLAUDE.md
 ### Travel stories
 - **Feed** of stories with infinite scroll, filters by type of trip (solo, culture, food…) and trending destinations.
 - **Search** (`/?q=`) across places, then titles, then story text.
-- **Destination pages** (`/tags?country=JP&state=…&city=…`) gathering every story about a country, region or city.
+- **Destination pages** (`/destinations/japon/kyoto`) gathering every story about a country, region or city, with their own SEO title and description, a sitemap (`/sitemap.xml`) and `noindex` below 3 stories.
 - **Story editor**: rich text (bold, italic, lists, sizes), cover photo and up to 10 photos in the text (resized by the browser before upload), ready-made layouts (day by day, highlights, practical info), destination, dates, type of trip and tags.
 - **Reactions and discussion**: likes, saved stories, threaded comments (questions to the author), sharing link, reporting.
 - **Profiles**: public profile per user (stories, saved stories if shared, or a "private profile"), avatar or generated "blobatar", **badges** (Traveller, Globetrotter after 50 stories, Dreamer after 50 liked stories, Patron) with the displayed badge chosen by the user.
