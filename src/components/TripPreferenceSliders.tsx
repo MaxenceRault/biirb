@@ -5,7 +5,16 @@ import { TRIP_PREFERENCE_KEYS, type TripPreferenceKey, type TripPreferences } fr
 
 // Curseurs « Affinez vos envies » (étape 2 de la création) : 5 crans de -2 à +2, au milieu « peu importe ».
 // Seules ces valeurs partent au serveur, qui les traduit en phrases fixes pour Biirbou.
-export function TripPreferenceSliders({ value, onChange }: { value: TripPreferences; onChange: (value: TripPreferences) => void }) {
+// compact : une seule colonne (colonne étroite, préférences d'un membre du groupe).
+export function TripPreferenceSliders({
+  value,
+  onChange,
+  compact = false,
+}: {
+  value: TripPreferences;
+  onChange: (value: TripPreferences) => void;
+  compact?: boolean;
+}) {
   const t = useTranslations("Planner.preferences");
 
   function set(key: TripPreferenceKey, level: number) {
@@ -13,7 +22,7 @@ export function TripPreferenceSliders({ value, onChange }: { value: TripPreferen
   }
 
   return (
-    <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+    <div className={compact ? "grid gap-y-5" : "grid gap-x-10 gap-y-6 md:grid-cols-2"}>
       {TRIP_PREFERENCE_KEYS.map((key) => {
         const level = value[key] ?? 0;
         const id = `trip-preference-${key}`;

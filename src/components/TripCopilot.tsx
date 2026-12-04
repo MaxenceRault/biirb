@@ -53,6 +53,8 @@ type TripSuggestion = Omit<TripItem, "id" | "color" | "origin" | "version"> & {
   action: "add" | "update" | "delete";
   // Activité modifiée ou supprimée, telle qu'elle est maintenant (null : ajout, ou activité déjà supprimée).
   target: { id: number; day: string; start_time: string; title: string } | null;
+  // Voix consultatives des membres (#47) ; mine : la mienne (null : pas votée).
+  votes?: { in_favor: number; against: number; mine: boolean | null };
 };
 
 type TripMessage = {
@@ -503,6 +505,14 @@ export function TripCopilot({
     );
   }
 
+  // Voix consultative (#47), lecteurs compris : la même voix une seconde fois la retire.
+  async function vote(suggestion: TripSuggestion, value: boolean) {
+    const path = `${basePath}/suggestions/${suggestion.id}/vote`;
+    const result =
+      suggestion.votes?.mine === value ? await apiFetch<MessagePage>(path, { method: "DELETE" }) : await apiFetch<MessagePage>(path, { method: "PUT", body: { vote: value } });
+    if ("data" in result) applyLatest(result.data);
+  }
+
   return (
     <aside
       ref={panel}
@@ -588,6 +598,7 @@ export function TripCopilot({
                             : []
                         }
                         onAnswer={canEdit ? (accepted) => answer(suggestion, accepted) : undefined}
+                        onVote={detail.group ? (value) => vote(suggestion, value) : undefined}
                       />
                     ))}
                   </ul>
@@ -944,12 +955,15 @@ function SuggestionCard({
   days,
   warnings,
   onAnswer,
+  onVote,
 }: {
   suggestion: TripSuggestion;
   days: string[];
   warnings: ItemWarning[];
   // Absent : lecteur, la proposition est affichée sans boutons.
   onAnswer?: (accepted: boolean) => Promise<unknown>;
+  // Voyage de groupe : avis de chaque membre, consultatif (un éditeur décide).
+  onVote?: (value: boolean) => Promise<unknown>;
 }) {
   const t = useTranslations("Planner");
   const format = useFormatter();
@@ -1011,6 +1025,26 @@ function SuggestionCard({
             {t("origin.toVerify")}
           </span>
         </p>
+      )}
+
+      {onVote && (suggestion.status === "pending" || (suggestion.votes && suggestion.votes.in_favor + suggestion.votes.against > 0)) && (
+        <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label={t("chat.vote.label")}>
+          {([true, false] as const).map((value) => (
+            <button
+              key={String(value)}
+              type="button"
+              aria-pressed={suggestion.votes?.mine === value}
+              disabled={suggestion.status !== "pending"}
+              onClick={() => void onVote(value)}
+              className={`rounded-full border px-2.5 py-0.5 text-label-sm transition disabled:cursor-default ${
+                suggestion.votes?.mine === value ? "border-ink bg-ink text-surface" : "border-line text-ink-soft hover:text-ink disabled:hover:text-ink-soft"
+              }`}
+            >
+              {t(value ? "chat.vote.inFavor" : "chat.vote.against", { count: value ? (suggestion.votes?.in_favor ?? 0) : (suggestion.votes?.against ?? 0) })}
+            </button>
+          ))}
+          <span className="text-label-sm text-ink-soft">{t("chat.vote.hint")}</span>
+        </div>
       )}
 
       {suggestion.status === "pending" && !onAnswer ? null : suggestion.status === "pending" ? (

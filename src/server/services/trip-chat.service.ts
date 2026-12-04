@@ -11,7 +11,8 @@ import { findSpendingByCategory } from "@/server/repositories/trip-expense.repos
 import { currencyDecimals } from "@/schemas/trip-expense.schema";
 import { acceptMessageSuggestions as acceptMessageSuggestionsRows, answerTripSuggestion as answerTripSuggestionRow, findTripItems, findTripMessages, insertTripExchange, type TripDisruptionRecord, type TripItemRow, type TripMessageRow, type TripRow, updateTrip as updateTripRow } from "@/server/repositories/trip.repository";
 import { TRIP_MEMORY_MAX, TRIP_SUGGESTION_ACTIONS, type TripDisruption, type TripEnergyLevel, type TripMessageContext, type TripWeatherKind } from "@/schemas/trip.schema";
-import { chargeAiCall, countFilterBlock, findTripFor, getTrip, logAiError, planLock, plannedBudgetMinor, TripError } from "@/server/services/trip.service";
+import { chargeAiCall, countFilterBlock, findTripFor, getTrip, groupForPrompt, logAiError, planLock, plannedBudgetMinor, TripError } from "@/server/services/trip.service";
+import { findSuggestionVotes } from "@/server/repositories/trip-group.repository";
 import { isDuringTrip, PARIS_TIME, timeRange, tripLength } from "@/server/tripDays";
 import { chatWeather, freeSlot, tripLocalNow } from "@/server/services/trip-map.service";
 import { aiItemSchema, CHAT_POST_EXCERPT, type PlanRequest, postsForTrip, postSources, tripContext, tripPromptContext, wishesBlock } from "@/server/services/trip-plan.service";
@@ -32,7 +33,23 @@ const DISRUPTION_MAX_IMPACTED = 20;
 const CLIENT_TIME_TOLERANCE_MS = 15 * 60 * 1000;
 export async function getTripMessages(userId: string, tripId: number, before?: number) {
   await findTripFor(userId, tripId, "viewer");
-  return findTripMessages(tripId, before);
+  return withVotes(userId, tripId, await findTripMessages(tripId, before));
+}
+
+// Voix des membres sur chaque proposition (#47) : consultatives, un éditeur ou le propriétaire décide toujours.
+async function withVotes(userId: string, tripId: number, page: Awaited<ReturnType<typeof findTripMessages>>) {
+  const ids = page.messages.flatMap((message) => message.suggestions.map((suggestion) => suggestion.id));
+  const votes = new Map((await findSuggestionVotes(tripId, ids, userId)).map((entry) => [entry.suggestion_id, entry]));
+  return {
+    ...page,
+    messages: page.messages.map((message) => ({
+      ...message,
+      suggestions: message.suggestions.map((suggestion) => {
+        const entry = votes.get(suggestion.id);
+        return { ...suggestion, votes: { in_favor: entry?.in_favor ?? 0, against: entry?.against ?? 0, mine: entry?.mine ?? null } };
+      }),
+    })),
+  };
 }
 
 // Les propositions restent en attente jusqu'au « oui » de l'utilisateur.
@@ -51,7 +68,7 @@ export async function sendTripMessage(userId: string, tripId: number, content: s
   if (blocked) {
     countFilterBlock(blocked);
     await insertTripExchange(tripId, userId, { user_content: content, assistant_content: "…", off_topic: true, suggestions: [] });
-    return findTripMessages(tripId);
+    return withVotes(userId, tripId, await findTripMessages(tripId));
   }
 
   await chargeAiCall(userId, tripId);
@@ -61,9 +78,14 @@ export async function sendTripMessage(userId: string, tripId: number, content: s
     postsForTrip(trip),
     findSpendingByCategory(tripId),
   ]);
-  const [plannedMinor, weather] = await Promise.all([plannedBudgetMinor(trip, spending?.currency ?? "EUR"), chatWeather(trip, items)]);
+  const [plannedMinor, weather, group] = await Promise.all([
+    plannedBudgetMinor(trip, spending?.currency ?? "EUR"),
+    chatWeather(trip, items),
+    groupForPrompt(tripId),
+  ]);
   const { memory, ...answer } = await generateChatAnswer({
     ...tripContext(trip),
+    group,
     posts,
     items,
     // Le hors sujet n'est pas renvoyé à l'IA.
@@ -77,7 +99,7 @@ export async function sendTripMessage(userId: string, tripId: number, content: s
   await insertTripExchange(tripId, userId, { user_content: content, ...answer });
   if (memory !== trip.memory) await updateTripRow(tripId, { memory });
   await trackServerEvent("ai_generation_completed", { kind: "chat" });
-  return findTripMessages(tripId);
+  return withVotes(userId, tripId, await findTripMessages(tripId));
 }
 
 export async function answerTripSuggestion(userId: string, tripId: number, suggestionId: number, accepted: boolean) {

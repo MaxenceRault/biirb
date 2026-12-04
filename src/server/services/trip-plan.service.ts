@@ -13,7 +13,8 @@ import { transportLinks } from "@/lib/transport";
 import { deleteTrip as deleteTripRow, findTripItems, findTripLodgings, insertPinnedTripItems, insertTrip, replaceTripDayItems, replaceTripPlan, saveDayAnecdotes, type TripDayRow, type TripDestinationRow, type TripItemRow, type TripPlan, type TripRow, type TripStopRow, upsertTripDays, upsertTripLodging } from "@/server/repositories/trip.repository";
 import { type CreateTripInput, TRIP_ITEM_CATEGORIES, TRIP_ITEM_MAX_DURATION, TRIP_ITEM_MIN_DURATION, TRIP_MAX_DAYS, TRIP_PREFERENCE_KEYS, type TripPreferenceKey, type TripPreferences } from "@/schemas/trip.schema";
 import { travelInterestLabels } from "@/server/services/travel-profile.service";
-import { chargeAiCall, countFilterBlock, findTripFor, getTrip, logAiError, planLock, TripError } from "@/server/services/trip.service";
+import { chargeAiCall, countFilterBlock, findTripFor, getTrip, groupForPrompt, logAiError, planLock, TripError } from "@/server/services/trip.service";
+import { type GroupSynthesis } from "@/lib/tripGroup";
 import { DAY_SCHEMA, DAY_SYSTEM_PROMPT, EXCLUDED_DESTINATION_COUNTRIES, inInterfaceLanguage, PLAN_SCHEMA, SYSTEM_PROMPT } from "@/server/tripPrompts";
 import { allTripDays, isDuringTrip, timeRange, tripLength } from "@/server/tripDays";
 import { destinationLabel, placeLabel, routeOrder, stepPlace, tripDestinations } from "@/server/services/trip-map.service";
@@ -151,7 +152,8 @@ export async function regenerateTrip(userId: string, tripId: number) {
     const place = getPlace(entry.place_id);
     return place ? [{ day: entry.day, city: place.name }] : [];
   });
-  const generated = await generatePlan({ ...tripContext(trip), posts, keptItems: items.filter((item) => item.pinned || past(item.day)), nights });
+  const group = await groupForPrompt(tripId);
+  const generated = await generatePlan({ ...tripContext(trip), group, posts, keptItems: items.filter((item) => item.pinned || past(item.day)), nights });
   generated.plan.items = generated.plan.items.filter((item) => !past(item.day));
   generated.plan.days = [...generated.plan.days.filter((entry) => !booked.some((kept) => kept.day === entry.day)), ...booked].filter(
     (entry) => !past(entry.day),
@@ -172,9 +174,10 @@ export async function regenerateTripDay(userId: string, tripId: number, day: str
   await requireTripPass(tripId);
 
   await chargeAiCall(userId, tripId);
-  const [items, posts] = await Promise.all([findTripItems(tripId), postsForTrip(trip)]);
+  const [items, posts, group] = await Promise.all([findTripItems(tripId), postsForTrip(trip), groupForPrompt(tripId)]);
   const { items: dayItems, anecdote } = await generateDay({
     ...tripContext(trip),
+    group,
     posts,
     day,
     otherItems: items.filter((item) => item.day !== day),
@@ -255,6 +258,8 @@ export type PlanRequest = {
   sourcePost?: { id: number; items: { title: string; category: string }[] };
   // Profil de voyage du créateur (#91) : libellés des types de récit qu'il aime (écrits par l'admin).
   interests?: string[];
+  // Voyage de groupe (#46) : synthèse anonyme des curseurs des membres (deux réponses au moins), sinon absent.
+  group?: GroupSynthesis | null;
 };
 
 // Réponse de l'IA = donnée non fiable, revalidée.
@@ -524,10 +529,12 @@ export function wishesBlock(instructions: string | null, memory: string | null =
   return wishes ? [`<envies>\n${wishes}\n</envies>`] : [];
 }
 
-export function tripPromptContext({ destinations, countries, preferences, archetype, startDate, endDate, travelers }: Omit<PlanRequest, "posts" | "instructions" | "memory">) {
+export function tripPromptContext({ destinations, countries, preferences, group, archetype, startDate, endDate, travelers }: Omit<PlanRequest, "posts" | "instructions" | "memory">) {
   return {
     etapes: destinations,
-    preferences: preferencesForPrompt(preferences),
+    // Groupe : ce sur quoi les membres s'accordent remplace les curseurs choisis à la création ; désaccords à part.
+    preferences: group ? groupPreferencesForPrompt(group) : preferencesForPrompt(preferences),
+    ...(group && { groupe: groupForPromptBlock(group) }),
     // Noms fixes (jamais d'URL) : le planning affiche lui-même les liens officiels correspondants.
     transportsOfficiels: transportLinks(countries).map((link) => link.name),
     voyageurs: travelers,
@@ -554,14 +561,46 @@ const PREFERENCE_PHRASES: Record<TripPreferenceKey, [string, string, string, str
   ],
 };
 
+const preferencePhrase = (key: TripPreferenceKey, level: number) => PREFERENCE_PHRASES[key][level < 0 ? level + 2 : level + 1];
+
 function preferencesForPrompt(preferences: TripPreferences) {
   return Object.fromEntries(
     TRIP_PREFERENCE_KEYS.flatMap((key) => {
       const level = preferences[key];
       if (!level) return [];
-      return [[key, PREFERENCE_PHRASES[key][level < 0 ? level + 2 : level + 1]]];
+      return [[key, preferencePhrase(key, level)]];
     }),
   );
+}
+
+// Noms fixes des curseurs dans les désaccords du groupe.
+const PREFERENCE_NAMES: Record<TripPreferenceKey, string> = {
+  budget: "budget",
+  pace: "rythme",
+  effort: "effort physique",
+  setting: "nature ou ville",
+  focus: "culture ou expériences",
+  offbeat: "classique ou moins touristique",
+};
+
+function groupPreferencesForPrompt(group: GroupSynthesis) {
+  return Object.fromEntries(group.entries.flatMap((entry) => (entry.kind === "lean" ? [[entry.key, preferencePhrase(entry.key, entry.level)]] : [])));
+}
+
+// Nombres et phrases fixes seulement : aucun nom, aucun texte d'un voyageur.
+function groupForPromptBlock(group: GroupSynthesis) {
+  const voyageurs = (count: number) => `${count} voyageur${count > 1 ? "s" : ""}`;
+  return {
+    voyageursAyantRepondu: group.answered,
+    desaccords: group.entries.flatMap((entry) =>
+      entry.kind === "split"
+        ? [
+            `${PREFERENCE_NAMES[entry.key]} : ${voyageurs(entry.low.count)} « ${preferencePhrase(entry.key, entry.low.level)} », ` +
+              `${voyageurs(entry.high.count)} « ${preferencePhrase(entry.key, entry.high.level)} »`,
+          ]
+        : [],
+    ),
+  };
 }
 
 const MONTH_NAMES = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" });
