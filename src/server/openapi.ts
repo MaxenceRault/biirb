@@ -939,7 +939,8 @@ export function buildOpenApiDocument() {
               "les prévisions (environ 9 jours) : les autres sont absents, jamais estimés. Lecteur compris, gratuit (sans pass). " +
               "unavailable : une partie des prévisions n'a pas pu être lue (panne, délai) ; les jours trouvés restent renvoyés. " +
               "risks : activités marquées en extérieur (outdoor = true) dont le créneau (début + durée, 1 h si inconnue) tombe " +
-              "sous l'orage, la neige ou une vraie pluie (1 mm/h ou plus) ; jamais pour un créneau déjà passé.",
+              "sous l'orage, la neige ou une vraie pluie (1 mm/h ou plus) ; jamais pour un créneau déjà passé. " +
+              "updatedAt : heure de calcul des prévisions par MET Norway (la plus ancienne des villes du voyage), null sans prévision.",
             ok: {
               200: json("Prévisions par jour", {
                 type: "object",
@@ -966,6 +967,7 @@ export function buildOpenApiDocument() {
                       properties: { itemId: { type: "integer" }, kind: { type: "string", enum: ["rain", "snow", "storm"] } },
                     },
                   },
+                  updatedAt: { type: "string", format: "date-time", nullable: true },
                 },
               }),
               429: tooManyRequests,

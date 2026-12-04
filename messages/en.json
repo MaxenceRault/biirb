@@ -1218,6 +1218,9 @@
         "storm": "thunderstorms"
       },
       "source": "MET Norway forecast",
+      "updatedAt": "updated at {time}",
+      "updatedOn": "updated on {date} at {time}",
+      "updatedStale": "updated on {date} at {time}, may be out of date",
       "unavailable": "Weather forecast unavailable for now."
     },
     "checks": {

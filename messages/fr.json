@@ -1218,6 +1218,9 @@
         "storm": "orages"
       },
       "source": "Prévisions MET Norway",
+      "updatedAt": "mises à jour à {time}",
+      "updatedOn": "mises à jour le {date} à {time}",
+      "updatedStale": "mises à jour le {date} à {time}, peut-être dépassées",
       "unavailable": "Prévisions météo indisponibles pour le moment."
     },
     "checks": {

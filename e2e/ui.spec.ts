@@ -56,10 +56,16 @@ test.describe("Parcours dans l'interface", () => {
     const data = { day: day(1), startTime: "15:00", durationMinutes: 60, title: "Balade au jardin", description: "", category: "activity", outdoor: true };
     expect((await request.post(`/api/v1/trips/${tripId}/items`, { headers: auth(user), data })).status()).toBe(201);
     await login(page, user);
+    // Horloge du navigateur contrôlée : on la fait avancer pour vieillir les prévisions affichées.
+    await page.clock.install();
     await page.goto(`/planner/${tripId}`);
     await expect(page.getByText("Pluie prévue pendant cette activité en extérieur.")).toHaveCount(1);
+    await expect(page.getByText(/mises à jour à \d{2}:\d{2}/).first()).toBeVisible();
     await page.getByRole("button", { name: "Adapter la journée" }).click();
     await expect(page.getByRole("button", { name: "Il pleut" })).toHaveAttribute("aria-pressed", "true");
+    // Plus de 6 h après leur calcul (hors ligne, l'app garde les dernières) : signalées comme peut-être dépassées.
+    await page.clock.fastForward("07:00:00");
+    await expect(page.getByText(/peut-être dépassées/).first()).toBeVisible();
   });
 
   test("ajout d'une activité avec sa durée depuis le formulaire", async ({ page, request }) => {
