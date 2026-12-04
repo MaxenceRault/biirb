@@ -3,7 +3,7 @@ import { serverLocale } from "@/server/locale";
 import { trackServerEvent } from "@/server/services/analytics.service";
 import { detectImage } from "@/server/images";
 import { randomUUID } from "node:crypto";
-import type { Archetype, FeedPage, FeedPost, TrendingDestination } from "@/lib/posts";
+import { DEFAULT_FEED_SORT, type Archetype, type FeedPage, type FeedPost, type FeedSort, type TrendingDestination } from "@/lib/posts";
 import type { UserRole } from "@/lib/roles";
 import { findSelectableArchetype } from "@/server/services/archetype.service";
 import { moderatePost, type ModerationReason } from "@/server/services/moderation.service";
@@ -196,20 +196,23 @@ function withPhotoUrls(body: PostBody, urls: string[]): PostBody {
 
 export async function getFeedPage({
   archetype,
+  sort = DEFAULT_FEED_SORT,
   cursor,
   limit = FEED_PAGE_SIZE,
 }: {
   archetype?: string;
+  sort?: FeedSort;
   cursor?: number;
   limit?: number;
 }): Promise<FeedPage> {
   // Un post de plus que demandé : s'il existe, il y a une suite.
-  const rows = await findFeedPosts({ archetype, beforeId: cursor, limit: limit + 1 });
+  const rows = await findFeedPosts({ archetype, sort, cursor, limit: limit + 1 });
   const page = rows.slice(0, limit);
+  const byId = sort === "recent" || sort === "oldest";
 
   return {
     posts: page.map(toFeedPost),
-    nextCursor: rows.length > limit ? page[page.length - 1].id : null,
+    nextCursor: rows.length > limit ? (byId ? page[page.length - 1].id : (cursor ?? 0) + limit) : null,
   };
 }
 

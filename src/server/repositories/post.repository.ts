@@ -1,3 +1,4 @@
+import type { FeedSort } from "@/lib/posts";
 import "server-only";
 import type { UserRole } from "@/lib/roles";
 import type { PostBody } from "@/schemas/post.schema";
@@ -405,24 +406,39 @@ const feedSelect = () => `select p.id, p.title, p.slug, p.short_description, p.p
      join archetype a on a.id = p.archetype_id
      join users u on u.id = p.author_id`;
 
+// Tendance : likes reçus pendant cette période.
+const TRENDING_DAYS = 14;
+
+// Ordre de chaque tri, choisi dans cette liste fixe (jamais un texte de la requête).
+const FEED_ORDER: Record<FeedSort, string> = {
+  recent: "p.id desc",
+  oldest: "p.id asc",
+  likes: "like_count desc, p.id desc",
+  trending: `(select count(*) from post_like l where l.post_id = p.id and l.created_at > now() - interval '${TRENDING_DAYS} days') desc, like_count desc, p.id desc`,
+};
+
+// cursor : id du dernier récit lu (récents, anciens), sinon nombre de récits déjà lus (l'ordre des likes bouge).
 export async function findFeedPosts({
   archetype,
-  beforeId,
+  sort,
+  cursor,
   limit,
 }: {
   archetype?: string;
-  beforeId?: number;
+  sort: FeedSort;
+  cursor?: number;
   limit: number;
 }): Promise<FeedPostRow[]> {
   const db = await getDb();
+  const byId = sort === "recent" || sort === "oldest";
   const { rows } = await db.query<FeedPostRow>(
     `${feedSelect()}
      where not p.is_hidden
        and ($1::text is null or a.slug = $1)
-       and ($2::int is null or p.id < $2)
-     order by p.id desc
-     limit $3`,
-    [archetype ?? null, beforeId ?? null, limit],
+       and ($2::int is null or ${sort === "oldest" ? "p.id > $2" : "p.id < $2"})
+     order by ${FEED_ORDER[sort]}
+     limit $3 offset $4`,
+    [archetype ?? null, byId ? (cursor ?? null) : null, limit, byId ? 0 : (cursor ?? 0)],
   );
   return rows;
 }

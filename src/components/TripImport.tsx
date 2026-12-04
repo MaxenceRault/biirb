@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { apiFetch } from "@/client/session";
 import type { Place } from "@/client/hooks/usePlaceSearch";
 import { Badge } from "@/components/ui/Badge";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FormError } from "@/components/ui/FormError";
@@ -76,12 +77,13 @@ export function TripImport({ onUse }: { onUse: (draft: ImportDraft) => void }) {
     <div className="flex flex-col gap-3">
       <input ref={input} type="file" accept={ACCEPT} onChange={(event) => void handleFile(event)} className="sr-only" tabIndex={-1} aria-hidden="true" />
       {state.status !== "review" && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Button variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={state.status === "reading"} className="gap-1.5">
-            <Icon name="download" className="size-4 rotate-180" />
-            {t("open")}
-          </Button>
-          <span className="text-label-sm text-ink-soft">{t("formats")}</span>
+        <div className="flex">
+          <Tooltip content={t("formats")} align="start">
+            <Button variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={state.status === "reading"} className="gap-1.5">
+              <Icon name="download" className="size-4 rotate-180" />
+              {t("open")}
+            </Button>
+          </Tooltip>
         </div>
       )}
       {state.status === "reading" && <ReasoningText phrases={t.raw("reading") as string[]} />}

@@ -16,7 +16,7 @@ export type TripMapData = {
 
 // Carte vectorielle « plan » (pas de satellite), gratuite et sans clé.
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-// Copié depuis node_modules par scripts/copy-maplibre-worker.mjs : même origine que le site (CSP).
+// Copié depuis node_modules par scripts/copy-vendor-assets.mjs : même origine que le site (CSP).
 const WORKER_URL = "/maplibre/maplibre-gl-worker.mjs";
 const ROUTE_SOURCE = "trip-route";
 

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { InfoTip } from "@/components/ui/Tooltip";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
@@ -132,7 +133,7 @@ export function ProfileEditForm({ user, onSaved, onCancel, onImageChange }: Prof
             />
           </Field>
 
-          <Field id="profile-username" label={t("form.username")}>
+          <Field id="profile-username" label={t("form.username")} hint={{ label: t("form.hintLabel"), text: t("form.usernameHint") }}>
             <Input
               id="profile-username"
               name="username"
@@ -145,9 +146,6 @@ export function ProfileEditForm({ user, onSaved, onCancel, onImageChange }: Prof
               maxLength={30}
               required
             />
-            <p id="profile-username-hint" className="text-body-sm text-ink-soft/70">
-              {t("form.usernameHint")}
-            </p>
           </Field>
         </div>
 
@@ -165,18 +163,28 @@ export function ProfileEditForm({ user, onSaved, onCancel, onImageChange }: Prof
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-2 font-display text-label-md text-ink">{t("form.privacy")}</legend>
           <div className="flex flex-col gap-1">
-            <Checkbox name="is_private" defaultChecked={user.is_private} aria-describedby="profile-private-hint">
-              {t("form.isPrivate")}
-            </Checkbox>
-            <p id="profile-private-hint" className="pl-6.5 text-body-sm text-ink-soft/70">
+            <span className="flex items-center gap-1">
+              <Checkbox name="is_private" defaultChecked={user.is_private} aria-describedby="profile-private-hint">
+                {t("form.isPrivate")}
+              </Checkbox>
+              <InfoTip label={t("form.hintLabel")} align="start">
+                {t("form.isPrivateHint")}
+              </InfoTip>
+            </span>
+            <p id="profile-private-hint" className="sr-only">
               {t("form.isPrivateHint")}
             </p>
           </div>
           <div className="flex flex-col gap-1">
-            <Checkbox name="show_saved" defaultChecked={user.show_saved} aria-describedby="profile-saved-hint">
-              {t("form.showSaved")}
-            </Checkbox>
-            <p id="profile-saved-hint" className="pl-6.5 text-body-sm text-ink-soft/70">
+            <span className="flex items-center gap-1">
+              <Checkbox name="show_saved" defaultChecked={user.show_saved} aria-describedby="profile-saved-hint">
+                {t("form.showSaved")}
+              </Checkbox>
+              <InfoTip label={t("form.hintLabel")} align="start">
+                {t("form.showSavedHint")}
+              </InfoTip>
+            </span>
+            <p id="profile-saved-hint" className="sr-only">
               {t("form.showSavedHint")}
             </p>
           </div>
