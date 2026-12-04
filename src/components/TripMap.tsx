@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { useOnline } from "@/client/hooks/useOnline";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -27,6 +28,8 @@ export function TripMap({ map: data }: { map: TripMapData }) {
   const format = useFormatter();
   const container = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  // Tuiles chargées en ligne uniquement : hors connexion, la carte est remplacée par une explication.
+  const online = useOnline();
   // La carte n'est recréée que si les villes ou leurs dates changent (pas à chaque modification du planning).
   const dataKey = JSON.stringify(data);
 
@@ -143,7 +146,7 @@ export function TripMap({ map: data }: { map: TripMapData }) {
       cancelled = true;
       remove();
     };
-  }, [dataKey, format]);
+  }, [dataKey, format, online]);
 
   if (data.pins.length === 0) return null;
 
@@ -153,7 +156,9 @@ export function TripMap({ map: data }: { map: TripMapData }) {
         <Icon name="pin" className="size-5 text-accent" />
         {t("map.title")}
       </h2>
-      {failed ? (
+      {!online ? (
+        <p className="text-body-sm text-ink-soft">{t("map.offline")}</p>
+      ) : failed ? (
         <p className="text-body-sm text-ink-soft">{t("map.error")}</p>
       ) : (
         <div ref={container} role="region" aria-label={t("map.label")} className="h-80 overflow-hidden rounded-lg bg-surface-muted md:h-96" />

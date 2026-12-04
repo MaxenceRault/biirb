@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
+import { OnlineOnly } from "@/components/ui/OnlineOnly";
 import { trackEvent } from "@/client/analytics";
 import { apiFetch } from "@/client/session";
 import type { TripRole } from "@/components/TripSharePanel";
@@ -129,10 +130,12 @@ function TripPassOffer({ tripId, pass, role, feature, onRefresh }: OfferProps & 
             {pass.wallet.nextExpiry &&
               ` ${t("pass.walletExpiry", { date: format.dateTime(new Date(pass.wallet.nextExpiry), { day: "numeric", month: "long", year: "numeric" }) })}`}
           </p>
-          <Button onClick={() => void activate()} disabled={pending} className="gap-1.5">
-            <Icon name="sparkles" className="size-4" />
-            {t("pass.walletActivate")}
-          </Button>
+          <OnlineOnly>
+            <Button onClick={() => void activate()} disabled={pending} className="gap-1.5">
+              <Icon name="sparkles" className="size-4" />
+              {t("pass.walletActivate")}
+            </Button>
+          </OnlineOnly>
         </div>
       ) : null}
 
