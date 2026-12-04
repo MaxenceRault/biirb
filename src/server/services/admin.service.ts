@@ -190,7 +190,7 @@ export async function deleteUser(adminId: string, userId: string) {
 
   const mediaUrls = await findUserMediaUrls(userId);
   // Comme une suppression par le titulaire (#112) : voyages partagés transmis à un membre, nom gardé sur les dépenses.
-  const result = await deleteAccount(userId);
+  const result = await deleteAccount(userId, adminId);
   if (!result) throw new AdminError("NOT_FOUND");
   await log(adminId, "user.delete", "user", userId, result);
 

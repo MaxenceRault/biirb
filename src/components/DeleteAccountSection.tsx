@@ -12,7 +12,7 @@ import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
-type Preview = { ownedShared: number; ownedAlone: number; memberOf: number };
+type Preview = { ownedShared: number; ownedAlone: number; memberOf: number; walletPasses: number };
 const KNOWN_ERRORS = ["INVALID_CREDENTIALS", "ADMIN_ACCOUNT", "TOO_MANY_REQUESTS"];
 
 // Suppression du compte par son titulaire (#112) : conséquences sur ses voyages d'abord, puis mot de passe.
@@ -61,6 +61,7 @@ export function DeleteAccountSection() {
                 <li>{t("ownedShared", { count: preview.ownedShared })}</li>
                 <li>{t("ownedAlone", { count: preview.ownedAlone })}</li>
                 <li>{t("memberOf", { count: preview.memberOf })}</li>
+                {preview.walletPasses > 0 && <li>{t("walletPasses", { count: preview.walletPasses })}</li>}
               </>
             ) : null}
             <li>{t("stories")}</li>
