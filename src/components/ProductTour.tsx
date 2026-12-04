@@ -235,6 +235,9 @@ function TourOverlay({ step, setStep, returnTo }: { step: number; setStep: (step
                 <Button size="sm" variant="secondary" onClick={() => end(returnTo)}>
                   {t("finish")}
                 </Button>
+                <Button size="sm" variant="secondary" onClick={() => go(-1)} className="sm:mr-auto">
+                  {t("previous")}
+                </Button>
               </div>
             ) : (
               <div className="flex items-center justify-between gap-2">
