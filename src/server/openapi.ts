@@ -10,6 +10,7 @@ import {
   tripCurrencySchema,
   updatePaymentTaskSchema,
 } from "@/schemas/trip-expense.schema";
+import { createCollectionSchema } from "@/schemas/collection.schema";
 import {
   answerTripSuggestionSchema,
   suggestionVoteSchema,
@@ -1374,6 +1375,17 @@ export function buildOpenApiDocument() {
       },
       "/posts/{id}/like": reactionPaths("like", "Aimer"),
       "/posts/{id}/save": reactionPaths("save", "Enregistrer"),
+      "/posts/{id}/view": {
+        post: {
+          tags: ["Réactions"],
+          summary: "Compter une vue (statistiques du créateur)",
+          description:
+            "Public, token facultatif : la vue de l'auteur connecté ne compte pas. Une vue par appareil et par récit sur 24 h " +
+            "(adresse IP gardée en mémoire seulement, jamais enregistrée). Toujours 204, même pour un récit masqué ou inconnu.",
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+          responses: { 204: { description: "Vue reçue" }, 400: invalidInput, 429: tooManyRequests, 500: internalError },
+        },
+      },
       "/posts/{id}/reactions": {
         parameters: [postIdParameter],
         get: {
@@ -1696,6 +1708,169 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      "/users/me/collections": {
+        get: {
+          tags: ["Réactions"],
+          summary: "Mes collections de récits enregistrés",
+          description: "Collections privées (jamais montrées sur le profil public), dans l'ordre de création.",
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "postId", in: "query", required: false, description: "Récit dont on veut savoir s'il est dans chaque collection", schema: { type: "integer", minimum: 1 } }],
+          responses: { 200: json("Collections", {
+                type: "object",
+                properties: {
+                  collections: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: { type: "integer" },
+                        name: { type: "string" },
+                        count: { type: "integer", description: "Récits encore visibles" },
+                        contains: { type: "boolean", description: "Contient le récit postId (false sans postId)" },
+                      },
+                    },
+                  },
+                },
+              }), 400: invalidInput, 401: unauthorized, 500: internalError },
+        },
+        post: {
+          tags: ["Réactions"],
+          summary: "Créer une collection",
+          description: "Nom unique pour l'utilisateur (409 COLLECTION_EXISTS), 20 collections au plus (409 COLLECTION_LIMIT).",
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "postId", in: "query", required: false, description: "Récit dont on veut savoir s'il est dans chaque collection", schema: { type: "integer", minimum: 1 } }],
+          requestBody: requestBody(createCollectionSchema),
+          responses: {
+            201: json("Collections à jour", {
+                type: "object",
+                properties: {
+                  collections: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: { type: "integer" },
+                        name: { type: "string" },
+                        count: { type: "integer", description: "Récits encore visibles" },
+                        contains: { type: "boolean", description: "Contient le récit postId (false sans postId)" },
+                      },
+                    },
+                  },
+                },
+              }),
+            400: invalidInput,
+            401: unauthorized,
+            409: error("Nom déjà pris ou limite atteinte", ["COLLECTION_EXISTS", "COLLECTION_LIMIT"]),
+            429: tooManyRequests,
+            500: internalError,
+          },
+        },
+      },
+      "/users/me/collections/{id}": {
+        delete: {
+          tags: ["Réactions"],
+          summary: "Supprimer une collection",
+          description: "Ses récits restent enregistrés. Collection d'un autre utilisateur : 404.",
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+          responses: { 200: json("Collections à jour", {
+                type: "object",
+                properties: {
+                  collections: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: { type: "integer" },
+                        name: { type: "string" },
+                        count: { type: "integer", description: "Récits encore visibles" },
+                        contains: { type: "boolean", description: "Contient le récit postId (false sans postId)" },
+                      },
+                    },
+                  },
+                },
+              }), 401: unauthorized, 404: error("Collection introuvable", ["NOT_FOUND"]), 429: tooManyRequests, 500: internalError },
+        },
+      },
+      "/users/me/collections/{id}/posts/{postId}": {
+        put: {
+          tags: ["Réactions"],
+          summary: "Ranger un récit dans une collection",
+          description: "Enregistre aussi le récit (post_save). Récit masqué ou collection d'un autre utilisateur : 404.",
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }, { name: "postId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+          responses: { 200: json("Collections à jour (contains pour ce récit)", {
+                type: "object",
+                properties: {
+                  collections: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: { type: "integer" },
+                        name: { type: "string" },
+                        count: { type: "integer", description: "Récits encore visibles" },
+                        contains: { type: "boolean", description: "Contient le récit postId (false sans postId)" },
+                      },
+                    },
+                  },
+                },
+              }), 401: unauthorized, 404: error("Récit ou collection introuvable", ["NOT_FOUND"]), 429: tooManyRequests, 500: internalError },
+        },
+        delete: {
+          tags: ["Réactions"],
+          summary: "Retirer un récit d'une collection",
+          description: "Le récit reste enregistré ; retirer l'enregistrement (DELETE /posts/{id}/save) le retire de toutes les collections.",
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }, { name: "postId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+          responses: { 200: json("Collections à jour", {
+                type: "object",
+                properties: {
+                  collections: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: { type: "integer" },
+                        name: { type: "string" },
+                        count: { type: "integer", description: "Récits encore visibles" },
+                        contains: { type: "boolean", description: "Contient le récit postId (false sans postId)" },
+                      },
+                    },
+                  },
+                },
+              }), 401: unauthorized, 404: error("Récit absent de la collection", ["NOT_FOUND"]), 429: tooManyRequests, 500: internalError },
+        },
+      },
+      "/users/me/stats": {
+        get: {
+          tags: ["Utilisateurs"],
+          summary: "Vues de mes récits (profil créateur)",
+          description:
+            "Réservé aux créateurs (5 récits visibles ou plus, sinon 403 CREATOR_REQUIRED). Compteurs anonymes par jour : " +
+            "jamais qui a lu ; les vues de l'auteur ne comptent pas. stories : 10 récits les plus vus sur 30 jours.",
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: json("Statistiques", {
+              type: "object",
+              properties: {
+                views30d: { type: "integer" },
+                viewsTotal: { type: "integer" },
+                stories: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: { id: { type: "integer" }, title: { type: "string" }, slug: { type: "string" }, views_30d: { type: "integer" }, views_total: { type: "integer" } },
+                  },
+                },
+              },
+            }),
+            401: unauthorized,
+            403: error("Pas encore créateur", ["CREATOR_REQUIRED"]),
+            500: internalError,
+          },
+        },
+      },
       "/users/{username}": {
         get: {
           tags: ["Utilisateurs"],
@@ -1759,14 +1934,20 @@ export function buildOpenApiDocument() {
         patch: {
           tags: ["Utilisateurs"],
           summary: "Modifier mon profil",
-          description: "L'utilisateur modifié est toujours celui du token : impossible de modifier un autre compte.",
+          description:
+            "L'utilisateur modifié est toujours celui du token : impossible de modifier un autre compte. bio et links (profil " +
+            "créateur, publics) : réservés aux créateurs (5 récits visibles, sinon 403 CREATOR_REQUIRED ; les effacer reste " +
+            "possible) ; bio passée au filtre de mots bannis (422 CONTENT_REJECTED) ; links : https, 4 au plus, réseaux connus " +
+            "(src/lib/creator.ts) et un seul autre site, sinon 400.",
           security: [{ bearerAuth: [] }],
           requestBody: requestBody(updateProfileSchema),
           responses: {
             200: json("Profil mis à jour", { type: "object", properties: { user: profileUser } }),
             400: invalidInput,
             401: unauthorized,
+            403: error("Biographie ou liens sans être créateur", ["CREATOR_REQUIRED"]),
             409: error("Pseudo déjà pris", ["USERNAME_TAKEN"]),
+            422: error("Biographie refusée par la modération (motif non communiqué)", ["CONTENT_REJECTED"]),
             429: tooManyRequests,
             500: internalError,
           },

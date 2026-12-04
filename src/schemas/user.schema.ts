@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LOCALES } from "@/lib/locales";
 import { USER_ROLES } from "@/lib/roles";
+import { CREATOR_BIO_MAX, CREATOR_LINK_MAX, CREATOR_LINKS_MAX, isKnownNetwork, linkHost } from "@/lib/creator";
 
 // Mêmes règles que la table users.
 export const USERNAME_PATTERN = "^[a-z0-9_]{3,30}$";
@@ -34,7 +35,25 @@ export const updateProfileSchema = z.strictObject({
   // Facultatifs : absents = inchangés (le formulaire du profil ne les envoie pas encore tous).
   is_private: z.boolean().optional(),
   show_saved: z.boolean().optional(),
+  // Profil créateur (réservé aux créateurs, vérifié par le service) : absents = inchangés ; vide = effacée.
+  bio: z
+    .string()
+    .trim()
+    .max(CREATOR_BIO_MAX)
+    .transform((value) => value || null)
+    .optional(),
+  links: creatorLinksSchema().optional(),
 });
+
+// Liens https : réseaux connus, plus un seul autre site (le site personnel) ; vides ignorés, sans doublon.
+function creatorLinksSchema() {
+  return z
+    .array(z.string().trim().max(CREATOR_LINK_MAX))
+    .max(CREATOR_LINKS_MAX)
+    .transform((links) => [...new Set(links.filter(Boolean))])
+    .refine((links) => links.every((link) => linkHost(link) !== null), { message: "https" })
+    .refine((links) => links.filter((link) => !isKnownNetwork(linkHost(link) ?? "")).length <= 1, { message: "site" });
+}
 
 // PUT /api/v1/users/me/badge : null rend le badge du rôle. Débloqué ou non : vérifié par le service.
 export const displayedBadgeSchema = z.strictObject({ badge: z.enum(USER_ROLES).nullable() });

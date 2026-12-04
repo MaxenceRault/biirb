@@ -9,6 +9,7 @@ import {
   removeReaction,
   type ReactionKind,
 } from "@/server/repositories/reaction.repository";
+import { removePostFromAllCollections } from "@/server/repositories/collection.repository";
 
 export type { ReactionKind };
 
@@ -32,6 +33,8 @@ export async function setReaction(kind: ReactionKind, userId: string, postId: nu
     }
   } else {
     await removeReaction(kind, userId, postId);
+    // Plus enregistré : retiré aussi de ses collections.
+    if (kind === "save") await removePostFromAllCollections(userId, postId);
   }
   return toReactions(await findReactionState(userId, postId));
 }

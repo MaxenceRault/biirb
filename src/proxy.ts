@@ -50,6 +50,8 @@ async function api(request: NextRequest) {
   if (request.method === "GET" && /^\/api\/v1\/users\/[a-z0-9_]{3,30}$/.test(pathname)) return NextResponse.next();
   // Les commentaires d'un récit se lisent sans compte.
   if (request.method === "GET" && /^\/api\/v1\/posts\/\d+\/comments$/.test(pathname)) return NextResponse.next();
+  // Vue d'un récit (compteur anonyme du profil créateur) : comptée aussi pour un visiteur sans compte.
+  if (request.method === "POST" && /^\/api\/v1\/posts\/\d+\/view$/.test(pathname)) return NextResponse.next();
 
   if (!(await getUserIdFromRequest(request))) {
     return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });

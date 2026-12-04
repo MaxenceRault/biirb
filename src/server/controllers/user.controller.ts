@@ -276,6 +276,8 @@ function handleError(error: unknown) {
     if (error.code === "BADGE_LOCKED") return errorResponse(403, "BADGE_LOCKED");
     if (error.code === "INVALID_CREDENTIALS") return errorResponse(403, "INVALID_CREDENTIALS");
     if (error.code === "ADMIN_ACCOUNT") return errorResponse(403, "ADMIN_ACCOUNT");
+    if (error.code === "CREATOR_REQUIRED") return errorResponse(403, "CREATOR_REQUIRED");
+    if (error.code === "CONTENT_REJECTED") return errorResponse(422, "CONTENT_REJECTED");
     return errorResponse(401, "UNAUTHORIZED");
   }
 

@@ -10,6 +10,8 @@ import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
+import { CREATOR_BIO_MAX, CREATOR_LINK_MAX, CREATOR_LINKS_MAX, CREATOR_MIN_STORIES } from "@/lib/creator";
 import type { UserRole } from "@/lib/roles";
 import { apiFetch } from "@/client/session";
 import {
@@ -34,10 +36,15 @@ export type EditableProfile = {
   // Confidentialité du profil public (/profile/{pseudo}).
   is_private: boolean;
   show_saved: boolean;
+  // Profil créateur : publics tant que l'utilisateur est créateur.
+  bio: string | null;
+  links: string[];
 };
 
 type ProfileEditFormProps = {
   user: EditableProfile;
+  // Créateur (5 récits visibles ou plus) : biographie et liens modifiables.
+  creator: boolean;
   onSaved: (user: EditableProfile) => void;
   onCancel: () => void;
   // Photo ou fond enregistrés tout de suite, le formulaire reste ouvert.
@@ -46,8 +53,9 @@ type ProfileEditFormProps = {
 
 const AVATAR_CHOICES = 7;
 
-export function ProfileEditForm({ user, onSaved, onCancel, onImageChange }: ProfileEditFormProps) {
+export function ProfileEditForm({ user, creator, onSaved, onCancel, onImageChange }: ProfileEditFormProps) {
   const t = useTranslations("Profile");
+  const tCreator = useTranslations("Creator");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const currentSeed = user.avatar_seed ?? user.id;
@@ -72,6 +80,11 @@ export function ProfileEditForm({ user, onSaved, onCancel, onImageChange }: Prof
         avatar_background_color: backgroundColor,
         is_private: form.get("is_private") === "on",
         show_saved: form.get("show_saved") === "on",
+        // Non-créateur : absents (inchangés), le serveur les refuserait.
+        ...(creator && {
+          bio: form.get("bio"),
+          links: form.getAll("links").map(String),
+        }),
       },
     });
     setPending(false);
@@ -157,6 +170,29 @@ export function ProfileEditForm({ user, onSaved, onCancel, onImageChange }: Prof
             maxLength={80}
           />
         </Field>
+
+        <fieldset className="flex flex-col gap-3" disabled={!creator}>
+          <legend className="mb-2 font-display text-label-md text-ink">{tCreator("form.title")}</legend>
+          {!creator && <p className="text-body-sm text-ink-soft">{tCreator("form.locked", { min: CREATOR_MIN_STORIES })}</p>}
+          <Field id="profile-bio" label={tCreator("form.bio")}>
+            <Textarea id="profile-bio" name="bio" defaultValue={user.bio ?? ""} maxLength={CREATOR_BIO_MAX} className="min-h-24" />
+          </Field>
+          <div className="flex flex-col gap-2">
+            <p className="font-display text-label-md text-ink">{tCreator("form.links")}</p>
+            {Array.from({ length: CREATOR_LINKS_MAX }, (_, index) => (
+              <Input
+                key={index}
+                name="links"
+                type="url"
+                defaultValue={user.links[index] ?? ""}
+                maxLength={CREATOR_LINK_MAX}
+                placeholder="https://"
+                aria-label={tCreator("form.link", { number: index + 1 })}
+              />
+            ))}
+            <p className="text-body-sm text-ink-soft/70">{tCreator("form.linksHint")}</p>
+          </div>
+        </fieldset>
 
         {/* Appliqués côté serveur : ce qui est caché n'est jamais envoyé aux visiteurs. */}
         <fieldset className="flex flex-col gap-3">
