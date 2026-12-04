@@ -4,6 +4,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { useFormatter, useNow, useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
+import { InfoTip, Tooltip } from "@/components/ui/Tooltip";
 import { ReasoningText } from "@/components/ui/ReasoningText";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -522,7 +523,11 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         }}
       />
 
-      <div role="tablist" aria-label={t("views.label")} className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1 sm:flex sm:self-start">
+      <div
+        role="tablist"
+        aria-label={t("views.label")}
+        className={`grid gap-1 rounded-lg bg-surface-muted p-1 sm:flex sm:self-start ${PHASE_VIEWS[phase].length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+      >
         {PHASE_VIEWS[phase].map((value) => (
           <button
             key={value}
@@ -530,7 +535,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
             role="tab"
             aria-selected={view === value}
             onClick={() => setChosenView(value)}
-            className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 font-display text-label-lg transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none sm:px-4 ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 font-display text-label-md whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none sm:px-4 sm:text-label-lg ${
               view === value ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"
             }`}
           >
@@ -735,19 +740,6 @@ function TripHeader({
   // Version du titre au début de l'édition (If-Match) : la synchronisation ne doit pas masquer un conflit. null : pas d'édition.
   const [editingVersion, setEditingVersion] = useState<number | null>(null);
   const editing = editingVersion !== null;
-  const [copied, setCopied] = useState(false);
-
-  // ID à donner au support ou à un admin (pass voyage, problème de paiement…).
-  async function copyId() {
-    try {
-      await navigator.clipboard.writeText(trip.id);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   function exportCsv() {
     const days = tripDays(trip.start_date, trip.end_date);
     const csv = buildTripCsv({ trip, items }, days, {
@@ -759,14 +751,15 @@ function TripHeader({
   }
 
   const [downloading, setDownloading] = useState<"pdf" | "calendar" | null>(null);
-  const [pdfMenu, setPdfMenu] = useState(false);
-  const pdfMenuRef = useRef<HTMLDivElement>(null);
-  useDismiss(pdfMenuRef, pdfMenu, () => setPdfMenu(false));
+  const online = useOnline();
+  const [exportMenu, setExportMenu] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+  useDismiss(exportMenuRef, exportMenu, () => setExportMenu(false));
 
   // Pass voyage : fichier généré par le serveur, qui vérifie lui-même le pass.
   async function download(kind: "pdf" | "calendar", template?: TripPdfTemplate) {
+    setExportMenu(false);
     if (!passActive) return onLocked(kind);
-    setPdfMenu(false);
     setDownloading(kind);
     const query = template ? `?${new URLSearchParams({ template })}` : "";
     const result = await apiDownload(`/api/v1/trips/${trip.id}/export/${kind}${query}`);
@@ -831,130 +824,138 @@ function TripHeader({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 lg:max-w-md lg:shrink-0 lg:justify-end">
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
           <OnlineOnly>
-            <TripNotificationSettings tripId={trip.id} />
+            <TripNotificationSettings tripId={trip.id} compact />
           </OnlineOnly>
-          <Button variant="secondary" size="sm" onClick={onToggleSharing} aria-expanded={sharing} className="gap-1.5">
+          <Button variant="secondary" size="sm" onClick={onToggleSharing} aria-expanded={sharing} aria-label={t("share.open")} className="gap-1.5 max-sm:px-2.5">
             <Icon name="share" className="size-4" />
-            {t("share.open")}
+            <span className="max-sm:sr-only">{t("share.open")}</span>
           </Button>
-          <Button variant="secondary" size="sm" onClick={exportCsv} className="gap-1.5">
-            <Icon name="download" className="size-4" />
-            {t("export.csv")}
-          </Button>
-          {/* Exports PDF et calendrier : fichiers générés par le serveur ; le CSV, fait dans le navigateur, reste disponible. */}
-          <OnlineOnly>
-          <div ref={pdfMenuRef} className="relative">
+          {/* Un seul menu pour les exports : CSV (navigateur, hors ligne compris), PDF et calendrier (pass voyage, serveur). */}
+          <div ref={exportMenuRef} className="relative">
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => (passActive ? setPdfMenu((open) => !open) : onLocked("pdf"))}
+              onClick={() => setExportMenu((open) => !open)}
               disabled={downloading !== null}
-              aria-expanded={passActive ? pdfMenu : undefined}
-              title={passActive ? undefined : t("pass.locked", { feature: t("export.pdf") })}
-              className={`gap-1.5 ${passActive ? "" : LOCKED_BUTTON}`}
+              aria-expanded={exportMenu}
+              aria-haspopup="menu"
+              aria-label={t("export.open")}
+              className="gap-1.5 max-sm:px-2.5"
             >
-              <Icon name={passActive ? "download" : "lock"} className="size-4" />
-              {t("export.pdf")}
-              {passActive && <Icon name="chevronDown" className="size-4" />}
+              <Icon name="download" className="size-4" />
+              <span className="max-sm:sr-only">{downloading ? t("export.preparing") : t("export.open")}</span>
+              <Icon name="chevronDown" className="size-4 max-sm:hidden" />
             </Button>
-            {pdfMenu && (
+            {exportMenu && (
               <ul
-                aria-label={t("export.templatesLabel")}
-                className="absolute right-0 z-20 mt-1 flex w-72 flex-col rounded-lg border border-line bg-surface p-1 shadow-sm"
+                role="menu"
+                aria-label={t("export.open")}
+                className="absolute left-0 z-20 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-lg border border-line bg-surface p-1 shadow-sm lg:right-0 lg:left-auto"
               >
+                <ExportMenuItem
+                  label={t("export.csv")}
+                  hint={t("export.csvHint")}
+                  onClick={() => {
+                    setExportMenu(false);
+                    exportCsv();
+                  }}
+                />
                 {TRIP_PDF_TEMPLATES.map((template) => (
-                  <li key={template}>
-                    <button
-                      type="button"
-                      onClick={() => void download("pdf", template)}
-                      className="flex w-full flex-col items-start rounded-lg px-3 py-2 text-left transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none"
-                    >
-                      <span className="font-display text-label-lg text-ink">{t(`export.templates.${template}`)}</span>
-                      <span className="text-label-sm text-ink-soft">{t(`export.templateHints.${template}`)}</span>
-                    </button>
-                  </li>
+                  <ExportMenuItem
+                    key={template}
+                    label={`${t("export.pdf")} · ${t(`export.templates.${template}`)}`}
+                    hint={t(`export.templateHints.${template}`)}
+                    locked={!passActive}
+                    disabled={!online}
+                    onClick={() => void download("pdf", template)}
+                  />
                 ))}
+                <ExportMenuItem
+                  label={t("export.calendar")}
+                  hint={t("export.calendarHint")}
+                  locked={!passActive}
+                  disabled={!online}
+                  onClick={() => void download("calendar")}
+                />
               </ul>
             )}
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void download("calendar")}
-            disabled={downloading !== null}
-            title={passActive ? undefined : t("pass.locked", { feature: t("export.calendar") })}
-            className={`gap-1.5 ${passActive ? "" : LOCKED_BUTTON}`}
-          >
-            <Icon name={passActive ? "calendar" : "lock"} className="size-4" />
-            {t("export.calendar")}
-          </Button>
-          {role === "owner" && (
-            <Button variant="secondary" size="sm" onClick={onDelete} disabled={regenerating} className="gap-1.5">
-              <Icon name="delete" className="size-4" />
-              {t("trip.delete")}
-            </Button>
-          )}
-          {role !== "viewer" && !frozen && (
-            <Button size="sm" onClick={onRegenerate} disabled={regenerating} className="gap-1.5">
-              <Icon name="sparkles" className="size-4" />
-              {regenerating ? t("trip.regenerating") : t("trip.regenerate")}
-            </Button>
-          )}
+          <OnlineOnly>
+            {role === "owner" && (
+              <Tooltip content={t("trip.delete")}>
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  disabled={regenerating}
+                  aria-label={t("trip.delete")}
+                  className={buttonClassName("sm", "px-2.5 hover:text-error", "secondary")}
+                >
+                  <Icon name="delete" className="size-4" />
+                </button>
+              </Tooltip>
+            )}
+            {role !== "viewer" && !frozen && (
+              <Button size="sm" onClick={onRegenerate} disabled={regenerating} className="gap-1.5">
+                <Icon name="sparkles" className="size-4" />
+                {regenerating ? t("trip.regenerating") : t("trip.regenerate")}
+              </Button>
+            )}
           </OnlineOnly>
         </div>
       </div>
 
       {regenerating && <ReasoningText phrases={t.raw("create.reasoning") as string[]} />}
 
-      <ul className="flex flex-wrap gap-2">
-        <Chip icon="calendar">
-          {format.dateTimeRange(parseDay(trip.start_date), parseDay(trip.end_date), {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })}
-        </Chip>
-        {trip.destinations.length > 1 && (
-          <Chip icon="pin">
-            <span className="sr-only">{t("trip.route")} </span>
-            {trip.destinations.map((place) => place.name).join(" · ")}
-          </Chip>
-        )}
-        <Chip icon="category">{trip.archetype.label}</Chip>
-        <Chip icon="group">{t("trip.travelers", { count: trip.traveler_count })}</Chip>
-        <Chip icon="book">
-          {trip.budget_target === null
-            ? t("trip.budgetChip", { total })
-            : t("trip.budgetChipTarget", { total, target: trip.budget_target })}
-        </Chip>
-        {trip.generated_at && (
-          <Chip icon="sparkles">
-            {t("trip.aiSynced", { when: format.relativeTime(new Date(trip.generated_at), now) })}
-          </Chip>
-        )}
-        <Chip icon="explore">{t("trip.sources", { count: trip.source_post_count })}</Chip>
-        {trip.source_post && <SourcePostChip post={trip.source_post} />}
-        {passActive && <Chip icon="sparkles">{t("pass.active")}</Chip>}
-        {role !== "owner" && <Chip icon="share">{t(`share.yourRole.${role}`)}</Chip>}
-      </ul>
+      {/* Infos du voyage en une ligne discrète : les détails (Biirbou, récits sources) passent dans l'infobulle. */}
+      <div className="flex flex-col gap-2">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-body-sm text-ink-soft">
+          <Meta icon="calendar">
+            {format.dateTimeRange(parseDay(trip.start_date), parseDay(trip.end_date), { day: "numeric", month: "short", year: "numeric" })}
+          </Meta>
+          {trip.destinations.length > 1 && (
+            <Meta icon="pin">
+              <span className="sr-only">{t("trip.route")} </span>
+              {trip.destinations.map((place) => place.name).join(" · ")}
+            </Meta>
+          )}
+          <Meta icon="category">{trip.archetype.label}</Meta>
+          <Meta icon="group">{t("trip.travelers", { count: trip.traveler_count })}</Meta>
+          <Meta icon="wallet">
+            {trip.budget_target === null ? t("trip.budgetChip", { total }) : t("trip.budgetChipTarget", { total, target: trip.budget_target })}
+          </Meta>
+          {passActive && (
+            <li>
+              <Badge tone="accent">
+                <Icon name="ticket" className="size-3.5" />
+                {t("pass.active")}
+              </Badge>
+            </li>
+          )}
+          {role !== "owner" && (
+            <li>
+              <Badge>{t(`share.yourRole.${role}`)}</Badge>
+            </li>
+          )}
+          <li className="inline-flex">
+            <InfoTip label={t("trip.aboutLabel")} align="end">
+              {[
+                trip.generated_at && t("trip.aiSynced", { when: format.relativeTime(new Date(trip.generated_at), now) }),
+                t("trip.sources", { count: trip.source_post_count }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </InfoTip>
+          </li>
+        </ul>
+        {trip.source_post && <SourcePostLine post={trip.source_post} />}
+      </div>
 
-      <p className="flex flex-wrap items-center gap-2 text-label-sm text-ink-soft">
-        {t("trip.idLabel")}
-        <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-ink select-all">{trip.id}</code>
-        <button
-          type="button"
-          onClick={() => void copyId()}
-          className="rounded-lg px-1.5 py-0.5 font-medium text-accent hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
-        >
-          <span aria-live="polite">{copied ? t("trip.idCopied") : t("trip.copyId")}</span>
-        </button>
-      </p>
+      {/* Voyage terminé : envies et saison ne servent plus (programme figé). */}
+      {!frozen && <TripWishesEditor wishes={trip.instructions} canEdit={role !== "viewer"} mutate={mutate} />}
 
-      <TripWishesEditor wishes={trip.instructions} canEdit={role !== "viewer"} mutate={mutate} />
-
-      {trip.season_note && (
+      {trip.season_note && !frozen && (
         <div className="flex gap-3 rounded-lg bg-surface-muted p-4">
           <Icon name="calendar" className="mt-0.5 size-5 shrink-0 text-accent" />
           <div className="flex flex-col gap-0.5">
@@ -968,26 +969,60 @@ function TripHeader({
 }
 
 // Voyage repris d'un récit (#85) : le récit d'origine reste accessible depuis l'itinéraire.
-function SourcePostChip({ post }: { post: { slug: string; title: string } }) {
+function SourcePostLine({ post }: { post: { slug: string; title: string } }) {
   const t = useTranslations("Planner");
   return (
-    <Chip icon="book">
-      {t.rich("trip.sourcePost", {
-        post: () => (
-          <Link href={`/post/${post.slug}`} className="font-medium text-accent hover:underline">
-            {post.title}
-          </Link>
-        ),
-      })}
-    </Chip>
+    <p className="flex items-center gap-1.5 text-body-sm text-ink-soft">
+      <Icon name="book" className="size-4 shrink-0" />
+      <span>
+        {t.rich("trip.sourcePost", {
+          post: () => (
+            <Link href={`/post/${post.slug}`} className="font-medium text-accent hover:underline">
+              {post.title}
+            </Link>
+          ),
+        })}
+      </span>
+    </p>
   );
 }
 
-function Chip({ icon, children }: { icon: IconName; children: ReactNode }) {
+// Libellé court sur téléphone (boutons côte à côte), complet dès la tablette ; le bouton porte le libellé complet en aria-label.
+function ShortLabel({ short, long }: { short: string; long: string }) {
   return (
-    <li className="inline-flex items-center gap-1.5 rounded-lg bg-surface-muted px-3 py-1.5 text-body-sm text-ink-soft">
-      <Icon name={icon} className="size-4" />
+    <>
+      <span className="sm:hidden">{short}</span>
+      <span className="max-sm:hidden">{long}</span>
+    </>
+  );
+}
+
+function Meta({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <li className="inline-flex items-center gap-1.5">
+      <Icon name={icon} className="size-4 shrink-0" />
       {children}
+    </li>
+  );
+}
+
+// Entrée du menu Exporter ; verrouillée (pass voyage) : cadenas, le clic ouvre l'offre du pass.
+function ExportMenuItem({ label, hint, locked = false, disabled = false, onClick }: { label: string; hint: string; locked?: boolean; disabled?: boolean; onClick: () => void }) {
+  return (
+    <li role="none">
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onClick}
+        disabled={disabled}
+        className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-display text-label-lg text-ink">{label}</span>
+          <span className="text-label-sm text-ink-soft">{hint}</span>
+        </span>
+        {locked && <Icon name="lock" className="mt-0.5 size-4 shrink-0 text-ink-soft" />}
+      </button>
     </li>
   );
 }
@@ -1114,17 +1149,19 @@ function DayPlanner({
         </div>
         <DayWeatherLine weather={weather} day={day} horizon={inForecast} />
 
-        <div className="flex flex-wrap gap-2">
+        {/* Téléphone : les trois actions côte à côte en libellés courts ; dès la tablette, libellés complets. */}
+        <div className="grid grid-cols-3 gap-2 max-sm:[&_:is(a,button)]:px-2 sm:flex sm:flex-wrap">
           <OnlineOnly>
           {canEdit && (
             <Button
               size="sm"
               variant={day === today ? "primary" : "secondary"}
               onClick={() => onAsk({ kind: "adapt", day })}
+              aria-label={t(day === today ? "copilot.adaptToday" : "copilot.adaptDay")}
               className="gap-1.5"
             >
               <Icon name="sparkles" className="size-4" />
-              {t(day === today ? "copilot.adaptToday" : "copilot.adaptDay")}
+              <ShortLabel short={t("days.adaptShort")} long={t(day === today ? "copilot.adaptToday" : "copilot.adaptDay")} />
             </Button>
           )}
           {canEdit && (
@@ -1137,7 +1174,7 @@ function DayPlanner({
               className={`gap-1.5 ${passActive ? "" : LOCKED_BUTTON}`}
             >
               <Icon name={passActive ? "refresh" : "lock"} className="size-4" />
-              {regeneratingDay ? t("days.regenerating") : t("days.regenerate")}
+              {regeneratingDay ? t("days.regenerating") : <ShortLabel short={t("days.regenerateShort")} long={t("days.regenerate")} />}
             </Button>
           )}
           </OnlineOnly>
@@ -1146,10 +1183,11 @@ function DayPlanner({
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={t("days.maps")}
               className={buttonClassName("sm", "gap-1.5", "secondary")}
             >
               <Icon name="pin" className="size-4" />
-              {t("days.maps")}
+              <ShortLabel short={t("days.mapsShort")} long={t("days.maps")} />
             </a>
           ) : (
             !passActive && (
@@ -1158,10 +1196,11 @@ function DayPlanner({
                 size="sm"
                 onClick={() => onLocked("maps")}
                 title={t("pass.locked", { feature: t("days.maps") })}
+                aria-label={t("days.maps")}
                 className={`gap-1.5 ${LOCKED_BUTTON}`}
               >
                 <Icon name="lock" className="size-4" />
-                {t("days.maps")}
+                <ShortLabel short={t("days.mapsShort")} long={t("days.maps")} />
               </Button>
             )
           )}
@@ -1592,12 +1631,17 @@ function ItemForm({
           className="min-h-20"
         />
       </Field>
-      <div className="flex flex-col gap-1">
-        <Checkbox checked={outdoor} onChange={(event) => setOutdoor(event.target.checked)}>
+      <span className="flex items-center gap-1">
+        <Checkbox checked={outdoor} onChange={(event) => setOutdoor(event.target.checked)} aria-describedby="item-outdoor-hint">
           {t("item.outdoor")}
         </Checkbox>
-        <p className="text-label-sm text-ink-soft">{t("item.outdoorHint")}</p>
-      </div>
+        <InfoTip label={t("item.outdoorHintLabel")} align="start">
+          {t("item.outdoorHint")}
+        </InfoTip>
+        <span id="item-outdoor-hint" className="sr-only">
+          {t("item.outdoorHint")}
+        </span>
+      </span>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" size="sm" onClick={onCancel}>
           {t("item.cancel")}

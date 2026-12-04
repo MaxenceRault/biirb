@@ -14,10 +14,11 @@ import { BackToTop } from "@/components/BackToTop";
 import { NewPostButton } from "@/components/NewPostButton";
 import { Card } from "@/components/ui/Card";
 import { filterChipClassName } from "@/components/ui/FilterChip";
-import { FEED_ANCHOR_ID, type Archetype, type FeedPage } from "@/lib/posts";
+import { DEFAULT_FEED_SORT, exploreHref, FEED_ANCHOR_ID, type Archetype, type FeedPage, type FeedSort } from "@/lib/posts";
 import { listActiveArchetypes } from "@/server/services/archetype.service";
 import { getFeedPage, getTrendingDestinations, searchPosts } from "@/server/services/post.service";
-import { searchQuerySchema } from "@/schemas/post.schema";
+import { feedSortSchema, searchQuerySchema } from "@/schemas/post.schema";
+import { FeedSortControl } from "@/components/FeedSortControl";
 
 type SearchParams = PageProps<"/[locale]/explore">["searchParams"];
 
@@ -36,6 +37,12 @@ async function resolveArchetype(searchParams: SearchParams, archetypes: Archetyp
   if (searchQuerySchema.safeParse(params.q).success) return null;
   // Un ?archetype= inconnu ou désactivé retombe sur le feed complet.
   return archetypes.find(({ slug }) => slug === params.archetype)?.slug;
+}
+
+// Tri demandé (?sort=) ; inconnu : récents.
+async function resolveSort(searchParams: SearchParams): Promise<FeedSort> {
+  const parsed = feedSortSchema.safeParse((await searchParams).sort);
+  return parsed.success ? parsed.data : DEFAULT_FEED_SORT;
 }
 
 // Explorer : tous les récits de la communauté (filtres, recherche ?q=, infinite scroll). L'accueil (/) présente Biirb.
@@ -85,7 +92,9 @@ export default function Explore({ searchParams }: PageProps<"/[locale]/explore">
 async function LeftSidebar({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const archetypes = await getArchetypes().catch(() => []);
-  return <HomeArchetypeNav archetypes={archetypes} active={await resolveArchetype(searchParams, archetypes)} />;
+  return (
+    <HomeArchetypeNav archetypes={archetypes} active={await resolveArchetype(searchParams, archetypes)} sort={await resolveSort(searchParams)} />
+  );
 }
 
 // Section secondaire : une panne n'empêche pas l'accueil de s'afficher, la section est simplement omise.
@@ -114,6 +123,7 @@ async function Feed({ searchParams }: Pick<PageProps<"/[locale]">, "searchParams
 
   const t = await getTranslations("Home");
 
+  const sort = await resolveSort(searchParams);
   let archetypes: Archetype[] = [];
   let archetype: string | undefined;
   let page: FeedPage | null;
@@ -121,7 +131,7 @@ async function Feed({ searchParams }: Pick<PageProps<"/[locale]">, "searchParams
     // Server Component = couche controller : appel direct au service.
     archetypes = await getArchetypes();
     archetype = (await resolveArchetype(searchParams, archetypes)) ?? undefined;
-    page = await inPageLocale(() => getFeedPage({ archetype }));
+    page = await inPageLocale(() => getFeedPage({ archetype, sort }));
   } catch {
     page = null;
   }
@@ -129,19 +139,23 @@ async function Feed({ searchParams }: Pick<PageProps<"/[locale]">, "searchParams
 
   return (
     <>
-      <h1 className="mb-6 font-display text-headline-lg text-ink">{t("title")}</h1>
-      <ArchetypeTabs archetypes={archetypes} active={archetype} />
+      <div className="mb-4 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between">
+        <h1 className="font-display text-headline-md text-ink md:text-headline-lg">{t("title")}</h1>
+        <FeedSortControl sort={sort} archetype={archetype} />
+      </div>
+      <ArchetypeTabs archetypes={archetypes} active={archetype} sort={sort} />
 
       {page === null && <p className="py-10 text-center text-body-md text-ink-soft">{t("error")}</p>}
       {page?.posts.length === 0 && <p className="py-10 text-center text-body-md text-ink-soft">{t("empty")}</p>}
 
-      {/* key : un changement d'onglet repart d'une liste neuve. */}
+      {/* key : un changement de filtre ou de tri repart d'une liste neuve. */}
       {page && page.posts.length > 0 && (
         <FeedList
-          key={archetype ?? "all"}
+          key={`${archetype ?? "all"}:${sort}`}
           initialPosts={page.posts}
           initialCursor={page.nextCursor}
           archetype={archetype}
+          sort={sort}
           now={now}
         />
       )}
@@ -180,23 +194,25 @@ async function SearchResults({ query }: { query: string }) {
   );
 }
 
-async function ArchetypeTabs({ archetypes, active }: { archetypes: Archetype[]; active: string | undefined }) {
+// Types de récit sous le titre (sans la colonne de gauche) : une rangée qui défile au doigt, bord droit estompé pour
+// montrer qu'il y en a d'autres ; elle déborde jusqu'aux bords de l'écran sur téléphone.
+async function ArchetypeTabs({ archetypes, active, sort }: { archetypes: Archetype[]; active: string | undefined; sort: FeedSort }) {
   const t = await getTranslations("Home");
   const tabs = [
-    { key: "all", label: t("allArchetypes"), href: "/explore", isActive: active === undefined },
+    { key: "all", label: t("allArchetypes"), href: exploreHref({ sort }), isActive: active === undefined },
     ...archetypes.map(({ slug, label }) => ({
       key: slug,
       label,
-      href: `/explore?archetype=${slug}`,
+      href: exploreHref({ archetype: slug, sort }),
       isActive: active === slug,
     })),
   ];
 
   return (
-    <nav aria-label={t("archetypesLabel")} className="mb-8 border-b border-line pb-3 xl:hidden">
-      <ul className="flex items-center gap-2 overflow-x-auto pb-1">
+    <nav aria-label={t("archetypesLabel")} className="-mx-4 mb-6 border-b border-line pb-3 md:mx-0 md:mb-8 xl:hidden">
+      <ul className="flex snap-x items-center gap-2 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] md:px-0">
         {tabs.map((tab) => (
-          <li key={tab.key}>
+          <li key={tab.key} className="snap-start">
             <FeedFilterLink
               href={tab.href}
               aria-current={tab.isActive ? "page" : undefined}

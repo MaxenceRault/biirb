@@ -33,11 +33,17 @@
     }
   },
   "Home": {
-    "title": "Les derniers voyages de la communauté",
+    "title": "Les voyages de la communauté",
     "archetypesLabel": "Filtrer par type de récit",
-    "allArchetypes": "Tendances",
-    "moreArchetypes": "{count, plural, one {# autre type} other {# autres types}}",
-    "fewerArchetypes": "Moins de types",
+    "allArchetypes": "Tous les récits",
+    "archetypesTitle": "Types de récit",
+    "sort": {
+      "label": "Trier par",
+      "recent": "Récents",
+      "trending": "Tendance",
+      "likes": "Plus aimés",
+      "oldest": "Plus anciens"
+    },
     "empty": "Aucun post pour le moment.",
     "error": "Impossible de charger les posts. Réessayez plus tard.",
     "newPost": "Nouveau post",
@@ -300,6 +306,7 @@
       "displayName": "Nom affiché",
       "username": "Pseudo",
       "usernameHint": "3 à 30 caractères : lettres minuscules, chiffres et _",
+      "hintLabel": "Plus d'informations",
       "location": "Ville / base",
       "locationPlaceholder": "Lyon, France",
       "privacy": "Confidentialité",
@@ -629,6 +636,7 @@
       "wishesLabel": "Vos envies pour Biirbou (facultatif)",
       "wishesPlaceholder": "Ex. : Je veux traverser le Japon du nord au sud, de Sapporo à Fukuoka en passant par Tokyo et Kyoto. Le 12 avril j'ai déjà réservé un ryokan à Hakone.",
       "wishesHint": "Ordre de visite, villes à ne pas manquer, jours déjà prévus, rythme, budget : Biirbou en tient compte et compose le parcours le plus logique.",
+      "wishesHintLabel": "Que peut-on écrire ici ?",
       "wishesCount": "{count}/{max}",
       "reasoning": [
         "Biirbou déploie ses ailes",
@@ -717,13 +725,11 @@
       "notFound": "Ce voyage n'existe pas ou ne vous appartient pas.",
       "back": "Retour à mes voyages",
       "seasonTitle": "À cette période",
-      "idLabel": "ID du voyage :",
-      "copyId": "Copier",
-      "idCopied": "Copié !",
       "wishesEdit": "Modifier",
       "wishesAdd": "Ajouter",
       "wishesEmpty": "Rien pour l'instant. Rythme, lieux à ne pas manquer, contraintes, réservations déjà faites : Biirbou s'en sert dans la discussion et quand il re-génère.",
-      "wishesHint": "Biirbou les relit à chaque message et à chaque re-génération."
+      "wishesHint": "Biirbou les relit à chaque message et à chaque re-génération.",
+      "aboutLabel": "Comment ce voyage a été composé"
     },
     "days": {
       "title": "Planning",
@@ -733,6 +739,7 @@
       "count": "{count, plural, =0 {Aucune activité} one {# activité} other {# activités}}",
       "empty": "Aucune activité ce jour-là.",
       "regenerate": "Re-générer ce jour",
+      "regenerateShort": "Re-générer",
       "regenerating": "Génération du jour…",
       "regenerateConfirm": {
         "title": "Re-générer ce jour ?",
@@ -740,7 +747,9 @@
         "action": "Re-générer"
       },
       "maps": "Itinéraire du jour",
-      "today": "Aujourd'hui"
+      "mapsShort": "Itinéraire",
+      "today": "Aujourd'hui",
+      "adaptShort": "Adapter"
     },
     "travel": {
       "label": "Trajet de « {from} » à « {to} »",
@@ -797,7 +806,8 @@
       "durationMinutes": "{minutes} min",
       "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}",
       "outdoor": "En extérieur",
-      "outdoorHint": "Biirbou vous prévient si la météo risque de la compromettre."
+      "outdoorHint": "Biirbou vous prévient si la météo risque de la compromettre.",
+      "outdoorHintLabel": "À quoi sert cette case ?"
     },
     "categories": {
       "transport": "Transport",
@@ -981,8 +991,10 @@
     },
     "export": {
       "csv": "CSV",
+      "csvHint": "Tableur, fait sur cet appareil (hors ligne aussi)",
       "pdf": "PDF",
       "calendar": "Calendrier",
+      "calendarHint": "Fichier .ics pour Google Agenda, Apple ou Outlook",
       "columns": {
         "day": "Jour",
         "date": "Date",
@@ -993,7 +1005,6 @@
         "source": "Récit source",
         "end": "Fin"
       },
-      "templatesLabel": "Modèle du PDF",
       "templates": {
         "classic": "Classique",
         "table": "Tableau",
@@ -1003,7 +1014,9 @@
         "classic": "Le planning complet à la suite (A4)",
         "table": "Jours en colonnes, cases colorées (A4 paysage)",
         "booklet": "Un chapitre par ville avec sa carte, des dessins et une page par jour pour écrire (A5, sans budget)"
-      }
+      },
+      "open": "Exporter",
+      "preparing": "Préparation…"
     },
     "share": {
       "open": "Partager",
@@ -1178,6 +1191,7 @@
     "table": {
       "title": "Vue tableau",
       "hint": "Le voyage d'un coup d'œil, jour par jour et heure par heure.",
+      "hintLabel": "Comment lire ce tableau ?",
       "hintEditor": "Le voyage d'un coup d'œil. Cliquez sur une case pour changer sa couleur (visible par tous les membres et dans le PDF).",
       "caption": "Planning de {title}, par jour et par heure",
       "hour": "Heure",
@@ -1203,7 +1217,11 @@
         "day": "Re-générer un seul jour fait partie du pass voyage.",
         "maps": "L'itinéraire Google Maps de chaque jour fait partie du pass voyage.",
         "ai": "Biirbou a fini sa journée. Avec le pass voyage, il peut vous aider bien plus souvent chaque jour sur ce voyage."
-      }
+      },
+      "support": "Un souci avec le pass ? <link>Contacter le support</link> en indiquant l'identifiant du voyage.",
+      "tripId": "Identifiant du voyage :",
+      "copy": "Copier",
+      "copied": "Copié !"
     },
     "weather": {
       "summary": "{kind}, {min} à {max} °C{rain, plural, =0 {} other {, pluie {rain} mm}}",
@@ -2288,7 +2306,15 @@
     "chapterDates": "{range} · {count, plural, one {# jour} other {# jours}}",
     "mapCredit": "© OpenFreeMap · © OpenMapTiles · Données © contributeurs OpenStreetMap",
     "memories": "Souvenirs",
-    "photo": "Colle ici ta plus belle photo du voyage"
+    "photo": "Colle ici ta plus belle photo du voyage",
+    "souvenir": {
+      "label": "Carnet souvenir",
+      "stats": "{days, plural, one {# jour} other {# jours}} · {cities, plural, one {# ville} other {# villes}} · {moments, plural, one {# moment vécu} other {# moments vécus}}",
+      "prefaceTitle": "En quelques mots",
+      "topTitle": "Mon top",
+      "momentsTitle": "Ce que j'ai vécu",
+      "freeDay": "Une journée au gré des envies."
+    }
   },
   "Comments": {
     "title": "{count, plural, =0 {Questions et commentaires} one {# commentaire} other {# commentaires}}",
@@ -2582,7 +2608,7 @@
           "title": "Propriété intellectuelle",
           "paragraphs": [
             "La marque Brb, le logo et la conception du site appartiennent à leurs auteurs. Les récits et photos appartiennent aux utilisateurs qui les publient. Toute reproduction sans autorisation est interdite.",
-            "Noms et coordonnées des lieux : GeoNames (www.geonames.org), sous licence Creative Commons Attribution 4.0 (CC BY 4.0), adaptés par Biirb (sélection des lieux, noms en français et en anglais). Prévisions météo : MET Norway, sous licence CC BY 4.0."
+            "Noms et coordonnées des lieux : GeoNames (www.geonames.org), sous licence Creative Commons Attribution 4.0 (CC BY 4.0), adaptés par Biirb (sélection des lieux, noms en français et en anglais). Prévisions météo : MET Norway, sous licence CC BY 4.0. Drapeaux affichés sur Windows : dessins Twemoji (police « Twemoji Country Flags » de TalkJS), sous licence CC BY 4.0."
           ]
         },
         {

@@ -274,7 +274,7 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
                 <Icon name="image" className="size-6" />
               </span>
               <span className="font-display text-label-md text-ink">{t("photo.add")}</span>
-              <span className="text-body-sm text-ink-soft">{t("photo.hint")}</span>
+              <span className="px-4 text-center text-body-sm text-ink-soft">{t("photo.hint")}</span>
             </label>
           )}
 

@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CreateTripLink } from "@/components/CreateTripLink";
 import { FeedFilterLink } from "@/components/FeedFilterLink";
-import { HomeArchetypeMore } from "@/components/HomeArchetypeMore";
 import { buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { filterChipClassName } from "@/components/ui/FilterChip";
 import { Icon } from "@/components/ui/Icon";
 import { countryName, flagEmoji, placeHref } from "@/lib/country";
-import type { Archetype, TrendingDestination } from "@/lib/posts";
+import { exploreHref, type Archetype, type FeedSort, type TrendingDestination } from "@/lib/posts";
 
 // Lien d'une colonne latérale de l'accueil (types de récit, raccourcis).
 export function sidebarLinkClassName(isActive = false) {
@@ -26,46 +26,29 @@ function SidebarSection({ title, children }: { title: string; children: ReactNod
   );
 }
 
-// Colonne de gauche (grand écran) : remplace les pastilles horizontales du feed.
-// active : undefined = « Tendances » ; null = aucun (résultats de recherche).
-// Types les plus utilisés affichés (liste déjà triée par le serveur), les autres repliés.
-const VISIBLE_ARCHETYPES = 8;
-
-export function HomeArchetypeNav({ archetypes, active }: { archetypes: Archetype[]; active: string | null | undefined }) {
+// Colonne de gauche (grand écran) : tous les types de récit d'un coup, en pastilles, sans rien à déplier ; le tri choisi
+// est gardé. active : undefined = tous les récits ; null = aucun (résultats de recherche).
+export function HomeArchetypeNav({ archetypes, active, sort }: { archetypes: Archetype[]; active: string | null | undefined; sort: FeedSort }) {
   const t = useTranslations("Home");
   const links = [
-    { key: "all", label: t("allArchetypes"), href: "/explore", isActive: active === undefined },
-    ...archetypes.map(({ slug, label }) => ({ key: slug, label, href: `/explore?archetype=${slug}`, isActive: active === slug })),
+    { key: "all", label: t("allArchetypes"), href: exploreHref({ sort }), isActive: active === undefined },
+    ...archetypes.map(({ slug, label }) => ({ key: slug, label, href: exploreHref({ archetype: slug, sort }), isActive: active === slug })),
   ];
-  const visible = links.slice(0, VISIBLE_ARCHETYPES + 1);
-  const more = links.slice(VISIBLE_ARCHETYPES + 1);
-
-  const renderLinks = (list: typeof links) => (
-    <ul className="flex flex-col gap-1">
-      {list.map((link) => (
-        <li key={link.key}>
-          <FeedFilterLink href={link.href} aria-current={link.isActive ? "page" : undefined} className={sidebarLinkClassName(link.isActive)}>
-            {link.label}
-          </FeedFilterLink>
-        </li>
-      ))}
-    </ul>
-  );
 
   return (
-    <nav aria-label={t("archetypesLabel")} className="flex flex-col gap-1">
-      {renderLinks(visible)}
-      {more.length > 0 && (
-        // Ouvert d'office si le type affiché est dans la partie repliée.
-        <HomeArchetypeMore
-          moreLabel={t("moreArchetypes", { count: more.length })}
-          fewerLabel={t("fewerArchetypes")}
-          defaultOpen={more.some((link) => link.isActive)}
-        >
-          {renderLinks(more)}
-        </HomeArchetypeMore>
-      )}
-    </nav>
+    <SidebarSection title={t("archetypesTitle")}>
+      <nav aria-label={t("archetypesLabel")}>
+        <ul className="flex flex-wrap gap-1.5">
+          {links.map((link) => (
+            <li key={link.key}>
+              <FeedFilterLink href={link.href} aria-current={link.isActive ? "page" : undefined} className={filterChipClassName(link.isActive, "px-3 py-1")}>
+                {link.label}
+              </FeedFilterLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </SidebarSection>
   );
 }
 

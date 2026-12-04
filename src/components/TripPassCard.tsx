@@ -87,6 +87,7 @@ export function TripPassDialog({ feature, onClose, ...props }: OfferProps & { fe
       <p className="text-body-sm text-ink-soft">{t("pass.hint")}</p>
       {/* key : repart d'un formulaire vierge à chaque ouverture. */}
       {feature && <TripPassOffer key={feature} {...props} feature={feature} onRefresh={refreshAndClose} />}
+      <PassSupport tripId={props.tripId} />
     </Dialog>
   );
 }
@@ -161,6 +162,48 @@ function TripPassOffer({ tripId, pass, role, feature, onRefresh }: OfferProps & 
       )}
 
       {error && <FormError>{t(`errors.${error as "INTERNAL_ERROR"}`)}</FormError>}
+    </div>
+  );
+}
+
+// Un souci avec le pass (paiement, activation) : lien vers le support prérempli et identifiant du voyage à copier.
+// Seul endroit où l'identifiant est montré : partout ailleurs, l'adresse de la page suffit.
+function PassSupport({ tripId }: { tripId: string }) {
+  const t = useTranslations("Planner.passDialog");
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(tripId);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-4 text-label-sm text-ink-soft">
+      <p>
+        {t.rich("support", {
+          link: (chunks) => (
+            <Link href={`/support?${new URLSearchParams({ topic: "trip_pass", trip: tripId })}`} className="font-medium text-accent hover:underline">
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
+      <p className="flex flex-wrap items-center gap-2">
+        {t("tripId")}
+        <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono break-all text-ink select-all">{tripId}</code>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="rounded-lg px-1.5 py-0.5 font-medium text-accent hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
+        >
+          <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
+        </button>
+      </p>
     </div>
   );
 }
