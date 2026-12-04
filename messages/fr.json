@@ -182,7 +182,7 @@
         "perTrip": "par voyage",
         "soon": "Bientôt disponible",
         "items": {
-          "ai": "Biirbou jusqu'à {count} fois par jour sur ce voyage, et une discussion 4 fois plus longue",
+          "ai": "Biirbou jusqu'à {count} fois par jour sur ce voyage",
           "travel": "Temps de trajet à pied et en voiture entre les activités",
           "day": "Re-générer un seul jour sans toucher au reste",
           "exports": "Export PDF, calendrier (.ics) et itinéraire Google Maps de chaque jour"
@@ -388,8 +388,8 @@
     "durationValue": "{days, plural, one {# jour} other {# jours}}",
     "archetype": "Type de récit",
     "aiTitle": "Itinéraire Biirbou",
-    "aiText": "Bientôt, Biirbou pourra transformer ce récit en itinéraire personnalisé, prêt à ajouter à votre planificateur.",
-    "openPlanner": "Ouvrir le planificateur",
+    "aiText": "Biirbou repère les lieux et activités de ce récit : gardez ceux qui vous tentent, choisissez vos dates, il construit votre itinéraire.",
+    "openPlanner": "Reprendre ce voyage",
     "likeCount": "{count, plural, =0 {Aucun j'aime} one {# j'aime} other {# j'aime}}",
     "bodyPhotoAlt": "Photo du récit « {title} »",
     "viewAuthorProfile": "Voir le profil"
@@ -511,7 +511,7 @@
     "photo": {
       "title": "Photo de couverture",
       "add": "Ajouter une photo",
-      "hint": "JPEG, PNG ou WebP · 5 Mo maximum",
+      "hint": "JPEG, PNG ou WebP · réduite automatiquement avant l'envoi",
       "previewAlt": "Aperçu de la photo de couverture",
       "remove": "Retirer la photo",
       "alt": "Décrivez la photo",
@@ -551,7 +551,25 @@
       },
       "bulletList": "Liste à puces",
       "photo": "Insérer une photo ({max} maximum)",
-      "photoError": "Cette photo n'a pas pu être ajoutée. Essayez une image JPEG, PNG ou WebP."
+      "photoError": "Cette photo n'a pas pu être ajoutée. Essayez une image JPEG, PNG ou WebP.",
+    "layouts": {
+      "label": "Insérer une mise en page",
+      "placeholder": "Mise en page",
+      "dayByDay": "Jour par jour",
+      "highlights": "Mes incontournables",
+      "practical": "Infos pratiques"
+    },
+    "templates": {
+      "day": "Jour {number} — ",
+      "dayText": "Ce que j'ai vu, fait et goûté…",
+      "highlightsTitle": "Mes incontournables",
+      "highlight": "Un lieu à ne pas manquer, et pourquoi",
+      "practicalTitle": "Infos pratiques",
+      "budget": "Budget : ",
+      "transport": "Se déplacer : ",
+      "lodging": "Où dormir : ",
+      "tip": "Mon conseil : "
+    }
     }
   },
   "TripContextBar": {
@@ -671,6 +689,7 @@
       "budgetChipTarget": "Budget : {total} € / {target} € prévus",
       "aiSynced": "Imaginé par Biirbou · {when}",
       "sources": "{count, plural, =0 {Aucun récit correspondant : planning général} one {Basé sur # récit de voyageur} other {Basé sur # récits de voyageurs}}",
+      "sourcePost": "Inspiré du récit « <post></post> »",
       "loadError": "Impossible de charger ce voyage.",
       "notFound": "Ce voyage n'existe pas ou ne vous appartient pas.",
       "back": "Retour à mes voyages",
@@ -809,7 +828,8 @@
       "yes": "Oui",
       "no": "Non",
       "rejected": "Refusée",
-      "remaining": "{count, plural, one {Encore # message possible pour ce voyage} other {Encore # messages possibles pour ce voyage}}",
+      "older": "Voir les messages précédents",
+      "loadingOlder": "Chargement…",
       "actions": {
         "add": "Ajout",
         "update": "Modification",
@@ -889,7 +909,6 @@
       "NOT_FOUND": "Élément introuvable.",
       "UNAUTHORIZED": "Votre session a expiré. Reconnectez-vous.",
       "INTERNAL_ERROR": "Une erreur est survenue. Réessayez plus tard.",
-      "CHAT_LIMIT_REACHED": "Vous avez atteint la limite de messages pour ce voyage.",
       "DAILY_LIMIT_REACHED": "Biirbou a fini sa journée : il pourra vous aider de nouveau demain !",
       "AI_DISABLED": "Biirbou fait une pause pour le moment. Réessayez un peu plus tard.",
       "FORBIDDEN": "Vous n'avez pas les droits pour cette action.",
@@ -910,7 +929,7 @@
       "title": "Pass voyage",
       "hint": "Débloquez les outils premium de ce voyage, pour tous ses membres. Un seul paiement, valable pour toujours sur ce voyage.",
       "benefits": {
-        "ai": "Biirbou vous aide bien plus souvent chaque jour sur ce voyage, et la discussion est 4 fois plus longue",
+        "ai": "Biirbou vous aide bien plus souvent chaque jour sur ce voyage",
         "travel": "Temps de trajet à pied et en voiture entre les activités",
         "day": "Re-générer un seul jour sans toucher au reste du planning",
         "exports": "Export PDF, calendrier (.ics) et itinéraire Google Maps de chaque jour"
@@ -1156,8 +1175,7 @@
         "calendar": "L'export du calendrier (.ics) fait partie du pass voyage.",
         "day": "Re-générer un seul jour fait partie du pass voyage.",
         "maps": "L'itinéraire Google Maps de chaque jour fait partie du pass voyage.",
-        "ai": "Biirbou a fini sa journée. Avec le pass voyage, il peut vous aider bien plus souvent chaque jour sur ce voyage.",
-        "chat": "Vous avez atteint la limite de messages de ce voyage. Le pass voyage la multiplie par 4."
+        "ai": "Biirbou a fini sa journée. Avec le pass voyage, il peut vous aider bien plus souvent chaque jour sur ce voyage."
       }
     },
     "weather": {
@@ -1371,6 +1389,32 @@
           "Plutôt moins touristique",
           "Le moins touristique possible"
         ]
+      }
+    },
+    "fromPost": {
+      "reading": ["Biirbou lit le récit…", "Il repère les lieux et les activités…", "Il range tout par catégorie…"],
+      "title": "Reprendre le voyage de « <post></post> »",
+      "intro": "Le récit couvrait {days, plural, one {# jour} other {# jours}}. Gardez les lieux qui vous tentent, corrigez un nom au besoin : Biirbou les placera dans votre itinéraire.",
+      "keep": "Garder « {title} »",
+      "edit": "Nom du lieu ou de l'activité",
+      "remove": "Retirer « {title} »",
+      "uncertain": "À vérifier",
+      "uncertainHint": "Le récit hésite ou reste vague sur ce lieu : vérifiez-le avant de le garder.",
+      "duplicate": "Doublon",
+      "duplicateHint": "Même lieu qu'un élément plus haut dans la liste.",
+      "empty": "Biirbou n'a trouvé aucun lieu précis dans ce récit : il s'en inspirera quand même pour votre itinéraire.",
+      "hint": "Le lien vers le récit reste sur votre voyage.",
+      "cancel": "Retour",
+      "use": "Utiliser {count, plural, =0 {le récit} one {ce lieu} other {ces # lieux}}",
+      "summary": "Récit repris : « {title} » · {count, plural, =0 {aucun lieu imposé} one {# lieu à inclure} other {# lieux à inclure}}",
+      "drop": "Ne plus reprendre ce récit",
+      "errors": {
+        "NOT_FOUND": "Ce récit n'est plus disponible.",
+        "AI_UNAVAILABLE": "Biirbou n'a pas pu lire ce récit. Réessayez dans un instant.",
+        "DAILY_LIMIT_REACHED": "Biirbou a fini sa journée : il pourra lire ce récit demain !",
+        "AI_DISABLED": "Biirbou fait une pause pour le moment. Réessayez un peu plus tard.",
+        "TOO_MANY_REQUESTS": "Trop de demandes à Biirbou. Réessayez dans une heure.",
+        "generic": "Une erreur est survenue. Réessayez plus tard."
       }
     },
     "import": {
@@ -2224,7 +2268,7 @@
     "sales": {
       "short": "CGV",
       "title": "Conditions générales de vente — Pass voyage",
-      "date": "30 novembre 2026",
+      "date": "4 décembre 2026",
       "sections": [
         {
           "title": "1. Vendeur",
@@ -2242,7 +2286,7 @@
         {
           "title": "3. Produit",
           "paragraphs": [
-            "Le pass voyage est un contenu numérique rattaché à un seul voyage du planificateur. Il débloque, pour tous les membres de ce voyage : davantage de requêtes IA par jour sur ce voyage et une discussion plus longue, la re-génération d'un seul jour, l'export PDF, le calendrier (.ics) et l'itinéraire Google Maps de chaque jour.",
+            "Le pass voyage est un contenu numérique rattaché à un seul voyage du planificateur. Il débloque, pour tous les membres de ce voyage : davantage de requêtes IA par jour sur ce voyage, la re-génération d'un seul jour, l'export PDF, le calendrier (.ics) et l'itinéraire Google Maps de chaque jour.",
             "Le pass est valable sans limite de durée, tant que le voyage et le service existent. Il n'est ni transférable à un autre voyage ni remboursable en cas de suppression du voyage par son propriétaire.",
             "Lot de pass : plusieurs pass achetés en un seul paiement. Ils sont ajoutés au compte de l'acheteur (« Mes pass voyage » du profil), sans date limite, et activés ensuite par lui, chacun sur un voyage dont il est éditeur. Il en va de même d'un pass acheté à l'unité depuis la page « Mes pass voyage » sans être le propriétaire du voyage concerné. Une fois activé, un pass suit les règles ci-dessus. Les pass d'un lot ne sont ni cessibles à un autre compte ni remboursables à l'unité."
           ]

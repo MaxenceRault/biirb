@@ -137,12 +137,13 @@ export async function findPendingInvitations(userId: string): Promise<PendingInv
   const db = await getDb();
   const { rows } = await db.query<PendingInvitationRow>(
     `select i.id, i.role, i.expires_at,
-       json_build_object('id', t.public_id, 'title', t.title, 'destination_country_code', t.destination_country_code,
-         'destination_place_id', t.destination_place_id, 'start_date', to_char(t.start_date, 'YYYY-MM-DD'),
+       json_build_object('id', t.public_id, 'title', t.title, 'destination_country_code', first.country_code,
+         'destination_place_id', first.place_id, 'start_date', to_char(t.start_date, 'YYYY-MM-DD'),
          'end_date', to_char(t.end_date, 'YYYY-MM-DD')) as trip,
        inviter.display_name as invited_by
      from trip_invitation i
      join trip t on t.id = i.trip_id
+     join lateral (select d.country_code, d.place_id from trip_destination d where d.trip_id = t.id order by d.position limit 1) first on true
      left join users inviter on inviter.id = i.created_by
      where i.invitee_id = $1 and i.expires_at > now()
      order by i.created_at desc`,

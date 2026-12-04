@@ -61,6 +61,28 @@ export async function createTrip(request: APIRequestContext, user: TestUser, { s
   return id as string;
 }
 
+export const BODY = JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Un récit de test, publié par les tests de bout en bout." }] }] });
+
+// Récit publié à Lisbonne (city_break, 6 jours il y a trois semaines) : photo vérifiée par le faux Gemini.
+export async function createPost(request: APIRequestContext, user: TestUser, title = "Récit de test à Lisbonne") {
+  const response = await request.post("/api/v1/posts", {
+    headers: auth(user),
+    multipart: {
+      title,
+      photo: { name: "photo.jpg", mimeType: "image/jpeg", buffer: PHOTO },
+      photoAlt: "Une photo de test",
+      shortDescription: "Résumé du récit de test.",
+      body: BODY,
+      destinationPlaceId: String(PLACES.lisbon),
+      startDate: day(-20),
+      endDate: day(-15),
+      archetype: "city_break",
+    },
+  });
+  expect(response.status()).toBe(201);
+  return (await response.json()) as { id: number; slug: string };
+}
+
 export async function getTrip(request: APIRequestContext, user: TestUser, tripId: string) {
   const response = await request.get(`/api/v1/trips/${tripId}`, { headers: auth(user) });
   expect(response.status()).toBe(200);

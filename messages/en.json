@@ -182,7 +182,7 @@
         "perTrip": "per trip",
         "soon": "Coming soon",
         "items": {
-          "ai": "Biirbou up to {count} times a day on this trip, and a chat 4 times longer",
+          "ai": "Biirbou up to {count} times a day on this trip",
           "travel": "Walking and driving times between activities",
           "day": "Regenerate a single day without touching the rest",
           "exports": "PDF export, calendar (.ics) and Google Maps route for each day"
@@ -388,8 +388,8 @@
     "durationValue": "{days, plural, one {# day} other {# days}}",
     "archetype": "Story type",
     "aiTitle": "Biirbou itinerary",
-    "aiText": "Soon, Biirbou will be able to turn this story into a personalised itinerary, ready to add to your planner.",
-    "openPlanner": "Open the planner",
+    "aiText": "Biirbou spots the places and activities in this story: keep the ones you like, pick your dates, and it builds your itinerary.",
+    "openPlanner": "Take over this trip",
     "likeCount": "{count, plural, =0 {No likes} one {# like} other {# likes}}",
     "bodyPhotoAlt": "Photo from the story “{title}”",
     "viewAuthorProfile": "View profile"
@@ -511,7 +511,7 @@
     "photo": {
       "title": "Cover photo",
       "add": "Add a photo",
-      "hint": "JPEG, PNG or WebP · 5 MB maximum",
+      "hint": "JPEG, PNG or WebP · resized automatically before upload",
       "previewAlt": "Cover photo preview",
       "remove": "Remove the photo",
       "alt": "Describe the photo",
@@ -551,7 +551,25 @@
       },
       "bulletList": "Bulleted list",
       "photo": "Insert a photo ({max} maximum)",
-      "photoError": "This photo couldn't be added. Try a JPEG, PNG or WebP image."
+      "photoError": "This photo couldn't be added. Try a JPEG, PNG or WebP image.",
+      "layouts": {
+        "label": "Insert a layout",
+        "placeholder": "Layout",
+        "dayByDay": "Day by day",
+        "highlights": "My must-sees",
+        "practical": "Practical info"
+      },
+      "templates": {
+        "day": "Day {number} — ",
+        "dayText": "What I saw, did and tasted…",
+        "highlightsTitle": "My must-sees",
+        "highlight": "A place not to miss, and why",
+        "practicalTitle": "Practical info",
+        "budget": "Budget: ",
+        "transport": "Getting around: ",
+        "lodging": "Where to stay: ",
+        "tip": "My tip: "
+      }
     }
   },
   "TripContextBar": {
@@ -671,6 +689,7 @@
       "budgetChipTarget": "Budget: €{total} / €{target} planned",
       "aiSynced": "Imagined by Biirbou · {when}",
       "sources": "{count, plural, =0 {No matching stories: general schedule} one {Based on # traveller's story} other {Based on # travellers' stories}}",
+      "sourcePost": "Inspired by the story “<post></post>”",
       "loadError": "Couldn't load this trip.",
       "notFound": "This trip doesn't exist or doesn't belong to you.",
       "back": "Back to my trips",
@@ -795,6 +814,8 @@
       "label": "Message for Biirbou",
       "placeholder": "Your question about this trip…",
       "send": "Send",
+      "older": "See earlier messages",
+      "loadingOlder": "Loading…",
       "reasoning": [
         "Biirbou is smoothing its feathers",
         "Biirbou is leafing through your stories",
@@ -809,7 +830,6 @@
       "yes": "Yes",
       "no": "No",
       "rejected": "Declined",
-      "remaining": "{count, plural, one {# more message possible for this trip} other {# more messages possible for this trip}}",
       "actions": {
         "add": "Addition",
         "update": "Change",
@@ -889,7 +909,6 @@
       "NOT_FOUND": "Item not found.",
       "UNAUTHORIZED": "Your session has expired. Log in again.",
       "INTERNAL_ERROR": "Something went wrong. Please try again later.",
-      "CHAT_LIMIT_REACHED": "You've reached the message limit for this trip.",
       "DAILY_LIMIT_REACHED": "Biirbou's day is over: it can help you again tomorrow!",
       "AI_DISABLED": "Biirbou is taking a break for now. Try again a little later.",
       "FORBIDDEN": "You don't have permission for this action.",
@@ -910,7 +929,7 @@
       "title": "Trip pass",
       "hint": "Unlock the premium tools of this trip, for all its members. A single payment, valid forever on this trip.",
       "benefits": {
-        "ai": "Biirbou helps you much more often each day on this trip, and the chat is 4 times longer",
+        "ai": "Biirbou helps you much more often each day on this trip",
         "travel": "Walking and driving times between activities",
         "day": "Regenerate a single day without touching the rest of the schedule",
         "exports": "PDF export, calendar (.ics) and Google Maps route for each day"
@@ -1156,8 +1175,7 @@
         "calendar": "Calendar export (.ics) is part of the trip pass.",
         "day": "Regenerating a single day is part of the trip pass.",
         "maps": "The Google Maps route for each day is part of the trip pass.",
-        "ai": "Biirbou's day is over. With the trip pass, it can help you much more often each day on this trip.",
-        "chat": "You've reached this trip's message limit. The trip pass multiplies it by 4."
+        "ai": "Biirbou's day is over. With the trip pass, it can help you much more often each day on this trip."
       }
     },
     "weather": {
@@ -1371,6 +1389,32 @@
           "Rather off the beaten track",
           "As off the beaten track as possible"
         ]
+      }
+    },
+    "fromPost": {
+      "reading": ["Biirbou is reading the story…", "It's spotting the places and activities…", "It's sorting everything by category…"],
+      "title": "Take over the trip from “<post></post>”",
+      "intro": "The story covered {days, plural, one {# day} other {# days}}. Keep the places you like and fix a name if needed: Biirbou will fit them into your itinerary.",
+      "keep": "Keep “{title}”",
+      "edit": "Name of the place or activity",
+      "remove": "Remove “{title}”",
+      "uncertain": "To check",
+      "uncertainHint": "The story is unsure or vague about this place: check it before keeping it.",
+      "duplicate": "Duplicate",
+      "duplicateHint": "Same place as an item higher in the list.",
+      "empty": "Biirbou didn't find any specific place in this story: it'll still draw on it for your itinerary.",
+      "hint": "The link to the story stays on your trip.",
+      "cancel": "Back",
+      "use": "Use {count, plural, =0 {the story} one {this place} other {these # places}}",
+      "summary": "Story taken over: “{title}” · {count, plural, =0 {no place required} one {# place to include} other {# places to include}}",
+      "drop": "Stop using this story",
+      "errors": {
+        "NOT_FOUND": "This story is no longer available.",
+        "AI_UNAVAILABLE": "Biirbou couldn't read this story. Try again in a moment.",
+        "DAILY_LIMIT_REACHED": "Biirbou is done for today: it can read this story tomorrow!",
+        "AI_DISABLED": "Biirbou is taking a break. Try again a little later.",
+        "TOO_MANY_REQUESTS": "Too many requests to Biirbou. Try again in an hour.",
+        "generic": "Something went wrong. Try again later."
       }
     },
     "import": {
@@ -2224,7 +2268,7 @@
     "sales": {
       "short": "Terms of sale",
       "title": "Terms of sale — Trip pass",
-      "date": "30 November 2026",
+      "date": "4 December 2026",
       "sections": [
         {
           "title": "1. Seller",
@@ -2242,7 +2286,7 @@
         {
           "title": "3. Product",
           "paragraphs": [
-            "The trip pass is digital content linked to a single trip in the planner. It unlocks, for all members of that trip: more AI requests per day on that trip and a longer chat, regeneration of a single day, PDF export, the calendar (.ics) and the Google Maps route for each day.",
+            "The trip pass is digital content linked to a single trip in the planner. It unlocks, for all members of that trip: more AI requests per day on that trip, regeneration of a single day, PDF export, the calendar (.ics) and the Google Maps route for each day.",
             "The pass is valid with no time limit, for as long as the trip and the service exist. It cannot be transferred to another trip and is not refundable if the trip is deleted by its owner.",
             "Bundle of passes: several passes bought in a single payment. They are added to the buyer's account (“My trip passes” in the profile), with no deadline, and then activated by them, each on a trip they are an editor of. The same applies to a pass bought individually from the “My trip passes” page without being the owner of the trip concerned. Once activated, a pass follows the rules above. Passes in a bundle cannot be transferred to another account and are not refundable individually."
           ]

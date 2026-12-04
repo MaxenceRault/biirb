@@ -189,10 +189,9 @@ export async function chatWeather(trip: TripRow, items: TripItemRow[]): Promise<
   return result.days.length === 0 && !result.unavailable ? null : result;
 }
 
-// Anciens voyages sans étape enregistrée : leur destination principale.
+// Tout voyage a au moins une étape (trip_destination, anciens voyages recopiés par la migration du 19/10).
 export function tripDestinations(trip: TripRow): TripDestinationRow[] {
-  if (trip.destinations.length > 0) return trip.destinations;
-  return [{ country_code: trip.destination_country_code, place_id: trip.destination_place_id }];
+  return trip.destinations;
 }
 
 // Étapes rangées selon le trajet le plus court qui passe une fois par chacune (8 étapes au plus : toutes les permutations

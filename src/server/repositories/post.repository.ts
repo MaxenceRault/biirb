@@ -322,6 +322,34 @@ export async function findPostsForTrip(
   return rows;
 }
 
+// Récit repris en voyage (#85) : visible seulement (ni masqué ni en attente de modération), texte complet pour
+// l'extraction des lieux (#86), tronqué comme les autres pour la génération.
+export type SourcePostRow = Omit<PostForTrip, "like_rank" | "recent_rank" | "random_rank"> & {
+  slug: string;
+  archetype_slug: string;
+  start_date: string;
+  end_date: string;
+};
+
+export async function findSourcePost(id: number): Promise<SourcePostRow | null> {
+  const db = await getDb();
+  const { rows } = await db.query<SourcePostRow>(
+    `select p.id, p.slug, p.title, p.short_description, left(p.long_description, 6000) as long_description,
+       p.destination_country_code, p.destination_place_id, a.slug as archetype_slug,
+       to_char(p.start_date, 'YYYY-MM-DD') as start_date, to_char(p.end_date, 'YYYY-MM-DD') as end_date,
+       coalesce(
+         (select json_agg(json_build_object('country_code', t.country_code, 'place_id', t.place_id))
+            from post_tag pt join tag t on t.id = pt.tag_id
+           where pt.post_id = p.id),
+         '[]'
+       ) as tags
+     from post p join archetype a on a.id = p.archetype_id
+     where p.id = $1 and not p.is_hidden and not p.pending_review`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
 // Jamais d'email ni de hash.
 export type FeedPostRow = {
   id: number;

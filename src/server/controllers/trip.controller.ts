@@ -9,6 +9,7 @@ import { createTrip, regenerateTrip, regenerateTripDay } from "@/server/services
 import { exportTripCalendar, exportTripPdf } from "@/server/services/trip-export.service";
 import { getDayTravel } from "@/server/services/trip-travel.service";
 import { importTripDocument } from "@/server/services/trip-import.service";
+import { extractPostPlaces } from "@/server/services/trip-from-post.service";
 import { IMPORT_MAX_BYTES } from "@/server/tripImport";
 import { resolveTripId, TripAccessError } from "@/server/services/trip-access.service";
 import { reopenTripJournal, saveTripJournal } from "@/server/services/trip-journal.service";
@@ -19,6 +20,8 @@ import {
   createTripSchema,
   createTripTaskSchema,
   currentTripQuerySchema,
+  tripMessagesQuerySchema,
+  tripFromPostSchema,
   dayParamSchema,
   tripJournalSchema,
   tripLodgingSchema,
@@ -67,6 +70,16 @@ export function importTripController(request: Request) {
     const file = form?.get("file");
     if (!(file instanceof File) || form!.getAll("file").length !== 1) return errorResponse(400, "INVALID_INPUT");
     return json({ draft: await importTripDocument(userId, file) });
+  });
+}
+
+// POST /api/v1/trips/from-post : lieux et activités d'un récit à reprendre (extraction gardée par récit), rien n'est créé
+export function tripFromPostController(request: Request) {
+  return withUser(request, async (userId) => {
+    const body = await parseBody(request, tripFromPostSchema);
+    if (!body) return errorResponse(400, "INVALID_INPUT");
+    if (isAiRateLimited(userId)) return errorResponse(429, "TOO_MANY_REQUESTS");
+    return json(await extractPostPlaces(userId, body.postId));
   });
 }
 
@@ -225,7 +238,11 @@ export function reopenTripJournalController(request: Request, { params }: { para
 
 // GET /api/v1/trips/[id]/messages
 export function listTripMessagesController(request: Request, { params }: { params: Params }) {
-  return withTrip(request, params, async (userId, tripId) => json({ messages: await getTripMessages(userId, tripId) }));
+  return withTrip(request, params, async (userId, tripId) => {
+    const query = tripMessagesQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+    if (!query.success) return errorResponse(400, "INVALID_INPUT");
+    return json(await getTripMessages(userId, tripId, query.data.before));
+  });
 }
 
 // POST /api/v1/trips/[id]/messages
@@ -239,7 +256,7 @@ export function sendTripMessageController(request: Request, { params }: { params
     }
 
     const { content, ...context } = body;
-    return json({ messages: await sendTripMessage(userId, tripId, content, context) }, 201);
+    return json(await sendTripMessage(userId, tripId, content, context), 201);
   });
 }
 
@@ -407,7 +424,6 @@ function handleError(error: unknown) {
     if (error.code === "NOT_FOUND") return errorResponse(404, "NOT_FOUND");
     if (error.code === "AI_UNAVAILABLE") return errorResponse(503, "AI_UNAVAILABLE");
     if (error.code === "TRAVEL_UNAVAILABLE") return errorResponse(503, "TRAVEL_UNAVAILABLE");
-    if (error.code === "CHAT_LIMIT_REACHED") return errorResponse(429, "CHAT_LIMIT_REACHED");
     if (error.code === "SUGGESTION_OUTDATED") return errorResponse(409, "SUGGESTION_OUTDATED");
     if (error.code === "NOTHING_TO_UNDO") return errorResponse(404, "NOTHING_TO_UNDO");
     if (error.code === "PLAN_CHANGED") return errorResponse(409, "PLAN_CHANGED");

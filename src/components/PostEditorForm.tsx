@@ -17,6 +17,8 @@ import { RichTextEditor, type RichTextEditorHandle } from "@/components/RichText
 import { TripContextBar } from "@/components/TripContextBar";
 import type { Archetype } from "@/lib/posts";
 import { apiFetch, getSessionSnapshot } from "@/client/session";
+import { shrinkPhoto } from "@/client/photo";
+import { PHOTO_MAX_BYTES } from "@/schemas/post.schema";
 import { usePlaceSearch, type Place } from "@/client/hooks/usePlaceSearch";
 
 type PostEditorFormProps = {
@@ -73,6 +75,12 @@ export function PostEditorForm({ archetypes }: PostEditorFormProps) {
 
     setPending(true);
     setError(null);
+    const cover = body.get("photo");
+    if (cover instanceof File && cover.size > 0) {
+      // Échec de la réduction : la photo d'origine part telle quelle, l'API vérifie sa taille.
+      const reduced = await shrinkPhoto(cover, PHOTO_MAX_BYTES).catch(() => null);
+      if (reduced) body.set("photo", reduced);
+    }
     const result = await apiFetch<{ id: number; slug: string; pendingReview: boolean }>("/api/v1/posts", { method: "POST", body });
     setPending(false);
 

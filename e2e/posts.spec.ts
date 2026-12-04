@@ -1,26 +1,31 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-import { auth, createUser, day, PHOTO, PLACES, type TestUser } from "./support";
+import { expect, test } from "@playwright/test";
+import { auth, BODY, createPost, createUser, day, login, PHOTO, PLACES } from "./support";
 
-const BODY = JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Un récit de test, publié par les tests de bout en bout." }] }] });
-
-async function createPost(request: APIRequestContext, user: TestUser, title = "Récit de test à Lisbonne") {
-  const response = await request.post("/api/v1/posts", {
-    headers: auth(user),
-    multipart: {
-      title,
-      photo: { name: "photo.jpg", mimeType: "image/jpeg", buffer: PHOTO },
-      photoAlt: "Une photo de test",
-      shortDescription: "Résumé du récit de test.",
-      body: BODY,
-      destinationPlaceId: String(PLACES.lisbon),
-      startDate: day(-20),
-      endDate: day(-15),
-      archetype: "city_break",
-    },
-  });
-  expect(response.status()).toBe(201);
-  return (await response.json()) as { id: number; slug: string };
+// Récit avec n photos dans le texte (champ bodyPhotos répété : FormData).
+function postWithBodyPhotos(count: number) {
+  const form = new FormData();
+  const fields = {
+    title: `Récit photos ${count}`,
+    photoAlt: "Une photo de test",
+    shortDescription: "Résumé du récit de test.",
+    destinationPlaceId: String(PLACES.lisbon),
+    startDate: day(-20),
+    endDate: day(-15),
+    archetype: "city_break",
+    body: JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Un récit illustré." }] },
+        ...Array.from({ length: count }, (_, index) => ({ type: "image", attrs: { src: `upload:${index}`, alt: null } })),
+      ],
+    }),
+  };
+  Object.entries(fields).forEach(([name, value]) => form.set(name, value));
+  form.set("photo", new Blob([PHOTO], { type: "image/jpeg" }), "photo.jpg");
+  for (let index = 0; index < count; index++) form.append("bodyPhotos", new Blob([PHOTO], { type: "image/jpeg" }), "photo.jpg");
+  return form;
 }
+
 
 test.describe("Récits", () => {
   test("publication : visible dans le fil et sur sa page", async ({ request, page }) => {
@@ -51,6 +56,23 @@ test.describe("Récits", () => {
       },
     });
     expect(response.status()).toBe(400);
+  });
+
+  test("jusqu'à 10 photos dans le texte, pas 11", async ({ request }) => {
+    const author = await createUser(request);
+    expect((await request.post("/api/v1/posts", { headers: auth(author), multipart: postWithBodyPhotos(10) })).status()).toBe(201);
+    expect((await request.post("/api/v1/posts", { headers: auth(author), multipart: postWithBodyPhotos(11) })).status()).toBe(400);
+  });
+
+  test("éditeur : une mise en page toute prête s'insère dans le texte", async ({ page, request }) => {
+    const author = await createUser(request);
+    await login(page, author);
+    await page.goto("/post/new");
+    await page.locator("#post-long-description").click();
+    await page.getByLabel("Insérer une mise en page").selectOption("practical");
+    const editor = page.locator("#post-long-description");
+    await expect(editor.getByText("Infos pratiques", { exact: true })).toBeVisible();
+    await expect(editor.getByText("Mon conseil :")).toBeVisible();
   });
 
   test("j'aime : idempotent, un seul like par compte", async ({ request }) => {

@@ -65,6 +65,11 @@ const tripDestinationSchema = z.strictObject({ placeId: placeIdSchema });
 
 // Réservations reprises d'un document importé (gardées à la création) : assez pour un long voyage, borné pour le prompt.
 export const TRIP_IMPORT_MAX_ITEMS = 60;
+// Lieux et activités extraits d'un récit (#86) : même limite que post_extraction (db/migrations).
+export const POST_EXTRACTION_MAX_ITEMS = 30;
+const postIdSchema = z.number().int().positive().max(2_147_483_647);
+// POST /api/v1/trips/from-post : récit à reprendre en voyage.
+export const tripFromPostSchema = z.strictObject({ postId: postIdSchema });
 
 // Curseurs « Affinez vos envies » (5 crans, -2 à +2 ; absent : peu importe). Valeurs fixes, jamais de texte.
 export const TRIP_PREFERENCE_KEYS = ["budget", "pace", "effort", "setting", "focus", "offbeat"] as const;
@@ -143,6 +148,13 @@ export const createTripSchema = z
       .trim()
       .max(TRIP_INSTRUCTIONS_MAX)
       .transform((value) => value || undefined)
+      .optional(),
+    // « Reprendre ce voyage » (#85) : récit d'origine et lieux choisis (corrigés par le voyageur : non fiables).
+    fromPost: z
+      .strictObject({
+        postId: postIdSchema,
+        items: z.array(z.strictObject({ title: z.string().trim().min(1).max(120), category: z.enum(TRIP_ITEM_CATEGORIES) })).max(POST_EXTRACTION_MAX_ITEMS),
+      })
       .optional(),
   })
   // Dates AAAA-MM-JJ : l'ordre des chaînes est chronologique.
@@ -257,6 +269,9 @@ export const tripItemNoteSchema = z.strictObject({
 
 // GET /api/v1/trips/current?day= : jour de l'appareil (en voyage, le jour local du voyageur).
 export const currentTripQuerySchema = z.strictObject({ day: isoDate });
+
+// GET /api/v1/trips/[id]/messages?before= : messages plus anciens que celui-ci (« Voir les messages précédents »).
+export const tripMessagesQuerySchema = z.strictObject({ before: z.coerce.number().int().positive().max(2_147_483_647).optional() });
 
 // GET /api/v1/trips/[id]/export/pdf?template=
 export const tripPdfQuerySchema = z.strictObject({ template: z.enum(TRIP_PDF_TEMPLATES).default("classic") });

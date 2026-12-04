@@ -61,6 +61,8 @@ export type TripRow = Omit<TripSummary, "item_count" | "role" | "owner_name"> & 
   days: TripDayRow[];
   // Verrouillage optimiste du titre et du budget (If-Match).
   version: number;
+  // Récit d'origine (#85), null : aucun, ou récit supprimé, masqué ou en attente de modération.
+  source_post: { id: number; slug: string; title: string } | null;
 };
 
 export type TripStopRow = { name: string; country_code: string; latitude: number; longitude: number; start_day: string; end_day: string };
@@ -96,7 +98,7 @@ export type TripTaskRow = { id: number; label: string; detail: string | null; do
 export type NewTrip = {
   user_id: string;
   title: string;
-  // La première étape devient trip.destination_*.
+  // Toutes les étapes, dans l'ordre (trip_destination) ; la première est encore recopiée dans trip.destination_*.
   destinations: TripDestinationRow[];
   start_date: string;
   end_date: string;
@@ -104,6 +106,8 @@ export type NewTrip = {
   instructions: string | null;
   traveler_count: number;
   preferences: TripPreferences;
+  // « Reprendre ce voyage » (#85) : récit d'origine, null sinon.
+  source_post_id: number | null;
 };
 
 export type TripPlan = {
@@ -206,8 +210,12 @@ const TRIP_COLUMNS = ["title", "memory", "instructions", "notes", "budget_target
 const ITEM_COLUMNS = ["day", "start_time", "duration_minutes", "title", "description", "category", "color", "origin", "pinned"] as const;
 const TASK_COLUMNS = ["label", "done"] as const;
 
+// Première étape lue dans trip_destination : les colonnes trip.destination_* en double seront supprimées.
+const FIRST_DESTINATION_COLUMNS = `(select d.country_code from trip_destination d where d.trip_id = t.id order by d.position limit 1) as destination_country_code,
+  (select d.place_id from trip_destination d where d.trip_id = t.id order by d.position limit 1) as destination_place_id`;
+
 // Fonction : libellé du type de récit dans la langue de chaque requête.
-const tripSummaryColumns = () => `t.public_id as id, t.title, t.destination_country_code, t.destination_place_id,
+const tripSummaryColumns = () => `t.public_id as id, t.title, ${FIRST_DESTINATION_COLUMNS},
   t.start_date, t.end_date, json_build_object('slug', a.slug, 'label', ${archetypeLabelSql()}) as archetype, t.created_at,
   (select count(*)::int from trip_destination d where d.trip_id = t.id) as destination_count`;
 
@@ -223,8 +231,8 @@ export async function insertTrip(trip: NewTrip): Promise<{ id: number; publicId:
     await client.query("begin");
     const { rows } = await client.query<{ id: number; public_id: string }>(
       `insert into trip (user_id, title, destination_country_code, destination_place_id,
-         start_date, end_date, archetype_id, instructions, traveler_count, preferences)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         start_date, end_date, archetype_id, instructions, traveler_count, preferences, source_post_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        returning id, public_id`,
       [
         trip.user_id,
@@ -237,6 +245,7 @@ export async function insertTrip(trip: NewTrip): Promise<{ id: number; publicId:
         trip.instructions,
         trip.traveler_count,
         JSON.stringify(trip.preferences),
+        trip.source_post_id,
       ],
     );
     await client.query(
@@ -303,7 +312,9 @@ export async function findTripById(id: number): Promise<TripRow | null> {
          (select json_agg(json_build_object('country_code', d.country_code, 'place_id', d.place_id) order by d.position)
             from trip_destination d where d.trip_id = t.id),
          '[]'
-       ) as destinations
+       ) as destinations,
+       (select json_build_object('id', p.id, 'slug', p.slug, 'title', p.title) from post p
+         where p.id = t.source_post_id and not p.is_hidden and not p.pending_review) as source_post
      from trip t join archetype a on a.id = t.archetype_id
      where t.id = $1`,
     [id],
@@ -593,7 +604,10 @@ export async function deleteTripTask(tripId: number, taskId: number): Promise<bo
   return rowCount === 1;
 }
 
-export async function findTripMessages(tripId: number): Promise<TripMessageRow[]> {
+// Discussion sans plafond total : seulement les derniers messages (avant `before`), hasMore s'il en reste de plus anciens.
+export const TRIP_MESSAGES_PAGE = 50;
+
+export async function findTripMessages(tripId: number, before?: number): Promise<{ messages: TripMessageRow[]; hasMore: boolean }> {
   const db = await getDb();
   const { rows } = await db.query<TripMessageRow>(
     `select m.id, m.role, m.content, m.off_topic, m.created_at,
@@ -624,11 +638,12 @@ export async function findTripMessages(tripId: number): Promise<TripMessageRow[]
           where x.message_id = m.id)
        ) end as disruption
      from trip_message m left join users u on u.id = m.author_id
-     where m.trip_id = $1
-     order by m.id`,
-    [tripId],
+     where m.trip_id = $1 and ($2::int is null or m.id < $2)
+     order by m.id desc
+     limit $3`,
+    [tripId, before ?? null, TRIP_MESSAGES_PAGE + 1],
   );
-  return rows;
+  return { messages: rows.slice(0, TRIP_MESSAGES_PAGE).reverse(), hasMore: rows.length > TRIP_MESSAGES_PAGE };
 }
 
 // Activités touchées par le dernier imprévu repéré par Biirbou, s'il date de moins de `hours` heures (surlignées dans
@@ -646,14 +661,6 @@ export async function findRecentImpacts(tripId: number, hours: number): Promise<
   return rows;
 }
 
-export async function countTripUserMessages(tripId: number): Promise<number> {
-  const db = await getDb();
-  const { rows } = await db.query<{ count: number }>(
-    "select count(*)::int as count from trip_message where trip_id = $1 and role = 'user'",
-    [tripId],
-  );
-  return rows[0].count;
-}
 
 // Une transaction : jamais de question sans sa réponse.
 export async function insertTripExchange(tripId: number, authorId: string, exchange: NewTripExchange) {

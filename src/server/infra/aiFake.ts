@@ -89,11 +89,24 @@ function anecdotes(prompt: string) {
   return { anecdotes: days.map((date, index) => ({ day: date, text: `Anecdote réécrite ${index + 1}.`, itemTitle: null, sure: index < days.length - 1 })) };
 }
 
+// Récit repris (#86) : un lieu sûr, le même lieu cité deux fois (doublon) et un lieu incertain.
+function extraction() {
+  return {
+    items: [
+      { title: "Visite du château Saint-Georges", category: "activity", placeName: "Castelo de São Jorge", certain: true },
+      { title: "Pastéis de Belém", category: "food", placeName: "Pastéis de Belém", certain: true },
+      { title: "Coucher de soleil au château", category: "activity", placeName: "Castelo de São Jorge", certain: true },
+      { title: "Bar caché du Bairro Alto", category: "food", placeName: null, certain: false },
+    ],
+  };
+}
+
 export function fakeGenerateJson({ prompt, attachments = [] }: { prompt: string; attachments?: { mimeType: string }[] }): unknown {
   if (attachments.some((file) => file.mimeType.startsWith("image/"))) return { approved: true, reasons: [] };
   if (prompt.includes("<message>")) return chat(prompt);
   if (prompt.includes("<jour>")) return day(prompt);
   if (prompt.includes("<document>")) return importDraft(prompt);
   if (prompt.includes("<jours>")) return anecdotes(prompt);
+  if (prompt.includes("<recit>")) return extraction();
   return plan(prompt);
 }

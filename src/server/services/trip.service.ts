@@ -36,7 +36,6 @@ export class TripError extends Error {
       | "INSTRUCTIONS_REJECTED"
       | "NOT_FOUND"
       | "AI_UNAVAILABLE"
-      | "CHAT_LIMIT_REACHED"
       // L'activité qu'une proposition modifie ou supprime n'existe plus.
       | "SUGGESTION_OUTDATED"
       // « Annuler » : aucun changement de Biirbou dans le délai, ou planning modifié à la main depuis.
@@ -62,9 +61,6 @@ export class TripError extends Error {
   }
 }
 
-export const CHAT_MAX_USER_MESSAGES = 50;
-// Pass voyage : discussion plus longue (les limites horaires restent les mêmes).
-export const CHAT_MAX_USER_MESSAGES_PASS = 200;
 // Activités touchées surlignées dans le planning tant que l'imprévu est récent.
 const DISRUPTION_HIGHLIGHT_HOURS = 24;
 export async function listTrips(userId: string) {
@@ -123,7 +119,6 @@ export async function getTrip(userId: string, tripId: number) {
     pass,
     // Requêtes IA du jour de l'utilisateur sur ce voyage : le chat propose le pass avant d'atteindre l'erreur.
     aiQuota: await getAiQuota(userId, { tripPass: pass.active }),
-    chatLimit: pass.active ? CHAT_MAX_USER_MESSAGES_PASS : CHAT_MAX_USER_MESSAGES,
     mapsUrls: pass.active ? dayMapsUrls(trip, items) : null,
     map: tripMap(trip, items),
     // Dernier changement de Biirbou encore annulable (null : rien, délai passé ou planning modifié depuis).

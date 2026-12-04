@@ -26,7 +26,7 @@ export type TripPass = {
 const BENEFITS = ["ai", "travel", "day", "exports"] as const;
 
 // Pourquoi la fenêtre s'ouvre : une fonction du pass touchée, une limite atteinte, ou « info » (carte de la colonne).
-export type TripPassFeature = "info" | "pdf" | "calendar" | "day" | "maps" | "ai" | "chat";
+export type TripPassFeature = "info" | "pdf" | "calendar" | "day" | "maps" | "ai";
 
 type OfferProps = { tripId: string; pass: TripPass; role: TripRole; onRefresh: () => Promise<boolean> };
 

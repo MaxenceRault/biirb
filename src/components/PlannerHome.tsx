@@ -19,18 +19,21 @@ import { Textarea } from "@/components/ui/Textarea";
 import { TRIP_INSTRUCTIONS_MAX, TRIP_MAX_DAYS, TRIP_MAX_DESTINATIONS, type TripPreferences } from "@/schemas/trip.schema";
 import { TripPreferenceSliders } from "@/components/TripPreferenceSliders";
 import { TripImport, type BookedItem, type ImportDraft, type ImportedLodging } from "@/components/TripImport";
+import { TripFromPost, type PostTripChoice } from "@/components/TripFromPost";
 import { TRIP_MAX_TRAVELERS } from "@/schemas/trip-share.schema";
 import { apiFetch, getSessionSnapshot } from "@/client/session";
 import { plannerError, type PlannerError } from "@/components/TripPlanner";
 
 type AiQuota = { used: number; limit: number | null };
 
+const EMPTY_DRAFT: ImportDraft = { destinations: [], startDate: null, endDate: null, travelers: null, items: [], lodgings: [], dayPlaces: [] };
+
 type ListState =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; trips: TripSummary[]; aiQuota: AiQuota };
 
-export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }) {
+export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { archetypes: readonly Archetype[]; fromPostId: number | null }) {
   const t = useTranslations("Planner");
   const online = useOnline();
   const router = useRouter();
@@ -44,11 +47,15 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
   const [imported, setImported] = useState<{ draft: ImportDraft; version: number } | null>(null);
   const [booked, setBooked] = useState<BookedItem[]>([]);
   const [lodgings, setLodgings] = useState<ImportedLodging[]>([]);
+  // « Reprendre ce voyage » (/planner?from=<id du récit>) : récit à relire, puis récit et lieux choisis.
+  const [fromPostId, setFromPostId] = useState<number | null>(initialFromPostId);
+  const [fromPost, setFromPost] = useState<PostTripChoice | null>(null);
 
   // Confort uniquement : la vraie protection est la vérification du JWT par l'API.
   useEffect(() => {
-    // Retour ici après la connexion ou l'inscription.
-    const login = `/login?${new URLSearchParams({ next: "/planner" })}`;
+    // Retour ici après la connexion ou l'inscription (récit à reprendre compris).
+    const next = initialFromPostId === null ? "/planner" : `/planner?from=${initialFromPostId}`;
+    const login = `/login?${new URLSearchParams({ next })}`;
     if (!getSessionSnapshot()) return router.replace(login);
 
     apiFetch<{ trips: TripSummary[]; aiQuota: AiQuota }>("/api/v1/trips").then((result) => {
@@ -56,7 +63,7 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
       if (result.error === "UNAUTHORIZED") return router.replace(login);
       setList({ status: "error" });
     });
-  }, [router]);
+  }, [router, initialFromPostId]);
 
   // Next garde la page en mémoire (cacheComponents) : sans ce nettoyage, le bouton resterait « en cours » au retour.
   useEffect(
@@ -87,6 +94,7 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
       bookedItems: booked.filter(inTrip),
       importedLodgings: lodgings.filter(inTrip),
       importedDayPlaces: (imported?.draft.dayPlaces ?? []).filter(inTrip).map(({ day, placeId }) => ({ day, placeId })),
+      fromPost: fromPost ? { postId: fromPost.post.id, items: fromPost.items } : undefined,
     };
 
     setPending(true);
@@ -117,6 +125,21 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
           <OnlineOnly>
           {/* Étape 1 masquée (pas retirée) à l'étape 2 : ses champs partent avec le formulaire. */}
           <div className={step === "details" ? "flex flex-col gap-3" : "hidden"}>
+            {fromPostId !== null && (
+              <TripFromPost
+                postId={fromPostId}
+                onUse={(choice) => {
+                  setFromPost(choice);
+                  setFromPostId(null);
+                  // Remonte le formulaire avec la destination et le type du récit.
+                  setImported((current) => ({ draft: { ...EMPTY_DRAFT, destinations: choice.post.destination ? [choice.post.destination] : [] }, version: (current?.version ?? 0) + 1 }));
+                }}
+                onCancel={() => {
+                  setFromPostId(null);
+                  router.replace("/planner");
+                }}
+              />
+            )}
             <TripImport
               onUse={(draft) => {
                 setImported((current) => ({ draft, version: (current?.version ?? 0) + 1 }));
@@ -126,7 +149,7 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
             />
             <TripContextBar
               key={imported?.version ?? 0}
-              initial={imported?.draft}
+              initial={imported ? { ...imported.draft, archetype: fromPost?.post.archetype } : undefined}
               idPrefix="trip"
               archetypes={archetypes}
               maxDays={TRIP_MAX_DAYS}
@@ -134,6 +157,22 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
               maxTravelers={TRIP_MAX_TRAVELERS}
               disablePast
             />
+            {fromPost && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
+                <Icon name="sparkles" className="size-4 text-accent" />
+                {t("fromPost.summary", { title: fromPost.post.title, count: fromPost.items.length })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFromPost(null);
+                    router.replace("/planner");
+                  }}
+                  className="font-medium text-accent hover:underline"
+                >
+                  {t("fromPost.drop")}
+                </button>
+              </p>
+            )}
             {booked.length > 0 && (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
                 <Icon name="lock" className="size-4 text-accent" />

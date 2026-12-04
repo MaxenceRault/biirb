@@ -7,7 +7,7 @@ export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_TAGS = 10;
 export const LONG_DESCRIPTION_MAX = 10_000;
 // Photos insérées dans le récit : réduites par le navigateur avant l'envoi (corps de requête limité).
-export const BODY_PHOTO_MAX = 5;
+export const BODY_PHOTO_MAX = 10;
 export const BODY_PHOTO_MAX_BYTES = 1024 * 1024;
 // Tailles du texte proposées par l'éditeur (absente : taille normale).
 export const BODY_FONT_SIZES = ["14px", "20px", "24px"] as const;
@@ -47,7 +47,10 @@ export const BODY_UPLOAD_PREFIX = "upload:";
 const bodyImageSchema = z.strictObject({
   type: z.literal("image"),
   attrs: z.strictObject({
-    src: z.string().regex(new RegExp(`^${BODY_UPLOAD_PREFIX}[0-${BODY_PHOTO_MAX - 1}]$`)),
+    src: z
+      .string()
+      .regex(new RegExp(`^${BODY_UPLOAD_PREFIX}(0|[1-9]\\d?)$`))
+      .refine((src) => Number(src.slice(BODY_UPLOAD_PREFIX.length)) < BODY_PHOTO_MAX),
     alt: z.string().trim().max(200).nullable(),
   }),
 });
