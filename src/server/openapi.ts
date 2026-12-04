@@ -45,6 +45,7 @@ import { createCommentSchema } from "@/schemas/comment.schema";
 import { adminUpdateTicketSchema, createTicketSchema, TICKET_MAX_ASSIGNEES, TICKET_STATUSES } from "@/schemas/ticket.schema";
 import { createDevTicketSchema, updateDevTicketSchema } from "@/schemas/dev-ticket.schema";
 import { deleteAccountSchema, displayedBadgeSchema, profileImageSchema, updateProfileSchema, userLocaleSchema } from "@/schemas/user.schema";
+import { travelProfileSchema } from "@/schemas/travel-profile.schema";
 import { USER_ROLES } from "@/lib/roles";
 import {
   NOTIFICATION_KINDS,
@@ -1410,6 +1411,62 @@ export function buildOpenApiDocument() {
           security: [{ bearerAuth: [] }],
           requestBody: requestBody(userLocaleSchema),
           responses: { ...noContent, 400: invalidInput, 401: unauthorized, 404: error("Compte introuvable", ["NOT_FOUND"]), 429: tooManyRequests, 500: internalError },
+        },
+      },
+      "/users/me/travel-profile": {
+        get: {
+          tags: ["Utilisateurs"],
+          summary: "Mes envies de voyage (parcours d'accueil)",
+          description: "profile null : parcours jamais vu (proposé après l'inscription). archetypes : types de récit actifs, dans la langue de la requête.",
+          security: [{ bearerAuth: [] }],
+          responses: { 200: json("Envies de voyage", {
+            type: "object",
+            properties: {
+              profile: {
+                type: "object",
+                nullable: true,
+                properties: {
+                  interests: { type: "array", items: { type: "object", properties: { slug: { type: "string" }, label: { type: "string" } } } },
+                  places: { type: "array", items: { type: "object" } },
+                  style: { type: "object", additionalProperties: { type: "integer", minimum: -2, maximum: 2 } },
+                },
+              },
+              archetypes: { type: "array", items: { type: "object", properties: { slug: { type: "string" }, label: { type: "string" } } } },
+            },
+          }), 401: unauthorized, 500: internalError },
+        },
+        put: {
+          tags: ["Utilisateurs"],
+          summary: "Enregistrer mes envies de voyage",
+          description: "Tout facultatif ; marque le parcours d'accueil comme fait. Types de récit actifs et lieux de la base GeoNames uniquement, sinon 400. Alimentent « Pour vous » (Explorer), les curseurs de création d'un voyage et les centres d'intérêt envoyés à Biirbou. Même limite que la modification du profil.",
+          security: [{ bearerAuth: [] }],
+          requestBody: requestBody(travelProfileSchema),
+          responses: { 200: json("Envies enregistrées", { type: "object", properties: { profile: { type: "object" } } }), 400: invalidInput, 401: unauthorized, 429: tooManyRequests, 500: internalError },
+        },
+      },
+      "/users/me/onboarding": {
+        get: {
+          tags: ["Utilisateurs"],
+          summary: "État du parcours d'accueil",
+          description: "done false : parcours ni fait ni passé, proposé après la connexion et l'inscription. Rejouable depuis le profil sans changer cet état.",
+          security: [{ bearerAuth: [] }],
+          responses: { 200: json("État du parcours", { type: "object", properties: { done: { type: "boolean" } } }), 401: unauthorized, 500: internalError },
+        },
+        post: {
+          tags: ["Utilisateurs"],
+          summary: "Passer le parcours d'accueil",
+          description: "Le parcours n'est plus proposé ; aucune envie n'est enregistrée ni effacée.",
+          security: [{ bearerAuth: [] }],
+          responses: { ...noContent, 401: unauthorized, 500: internalError },
+        },
+      },
+      "/users/me/for-you": {
+        get: {
+          tags: ["Utilisateurs"],
+          summary: "Récits « Pour vous »",
+          description: "Récits visibles des autres voyageurs, classés par destinations préférées (régions et villes comprises) puis centres d'intérêt. onboardingDone false : parcours d'accueil ni fait ni passé (invitation).",
+          security: [{ bearerAuth: [] }],
+          responses: { 200: json("Récits recommandés", { type: "object", properties: { posts: { type: "array", items: { type: "object" } }, onboardingDone: { type: "boolean" } } }), 401: unauthorized, 500: internalError },
         },
       },
       "/users/me/badge": {

@@ -1457,6 +1457,11 @@
         ]
       }
     },
+    "demo": {
+      "link": "Voir un voyage d'exemple",
+      "summary": "Exemple repris : {place}, mêmes dates, voyageurs et envies. Changez ce que vous voulez avant de générer.",
+      "drop": "Repartir de zéro"
+    },
     "fromPost": {
       "reading": ["Biirbou lit le récit…", "Il repère les lieux et les activités…", "Il range tout par catégorie…"],
       "title": "Reprendre le voyage de « <post></post> »",
@@ -2741,5 +2746,127 @@
     "subject": "Biirb : demande de pass voyage à traiter (ticket #{id})",
     "body": "Bonjour,\n\n@{username} a ouvert le ticket #{id} au sujet du pass voyage (paiement ou activation).\n\nÀ faire au plus vite :\n1. Lire le ticket : Administration → Tickets.\n2. Rattacher l'achat ou activer le pass : Administration → Pass voyage.\n\n{adminUrl}\n\nCet email est envoyé à tous les administrateurs de Biirb.",
     "adminPath": "Administration (/admin)"
+  },
+  "TravelProfile": {
+    "metaTitle": "Vos envies de voyage",
+    "welcomeTitle": "Comment aimez-vous voyager ?",
+    "welcomeIntro": "Trois questions, toutes facultatives : Biirb vous montrera les récits qui vous ressemblent et Biirbou en tiendra compte pour vos itinéraires. Vous pourrez tout changer depuis votre profil.",
+    "profileTitle": "Mes envies de voyage",
+    "profileIntro": "Elles choisissent les récits « Pour vous » d'Explorer et préremplissent vos nouveaux voyages.",
+    "replay": "Refaire le tutoriel",
+    "interests": {
+      "title": "Ce qui vous attire",
+      "hint": "Choisissez autant de types de voyage que vous voulez."
+    },
+    "places": {
+      "title": "Destinations qui vous font rêver",
+      "hint": "Pays, régions ou villes, {max} au plus."
+    },
+    "style": {
+      "title": "Votre style de voyage",
+      "hint": "Au milieu : peu importe. Ces réglages préremplissent la création de vos voyages."
+    },
+    "skip": "Passer",
+    "submitWelcome": "C'est parti",
+    "submit": "Enregistrer",
+    "saved": "Vos envies sont enregistrées.",
+    "saveError": "Vos envies n'ont pas pu être enregistrées. Réessayez.",
+    "loadError": "Impossible de charger vos envies de voyage.",
+    "next": {
+      "title": "C'est noté !",
+      "intro": "Voici par où commencer :",
+      "placeStories": "Les récits sur {place}",
+      "planner": "Créer mon voyage avec Biirbou",
+      "demo": "Voir un voyage d'exemple",
+      "continue": "Continuer"
+    },
+    "forYou": {
+      "title": "Pour vous",
+      "edit": "Modifier mes envies",
+      "inviteTitle": "Des récits choisis pour vous",
+      "inviteText": "Dites à Biirb ce que vous aimez : vos destinations et votre style de voyage, en trois questions facultatives.",
+      "inviteAction": "Personnaliser"
+    }
+  },
+  "TripDemo": {
+    "metaTitle": "Voyage d'exemple : 4 jours à Lisbonne",
+    "title": "4 jours à Lisbonne et Sintra",
+    "archetype": "City break",
+    "travelers": "{count, plural, one {# voyageur} other {# voyageurs}}",
+    "season": "Dans un mois, Lisbonne est douce (environ 20 °C) et ensoleillée, avec des soirées fraîches : prévoyez une petite veste. Sintra est plus humide et souvent dans la brume le matin.",
+    "day": "Jour {number}",
+    "addedByBiirbou": "Ajouté avec Biirbou",
+    "checklist": "Checklist",
+    "createMine": "Créer le mien",
+    "banner": {
+      "title": "Voyage d'exemple, en lecture seule",
+      "text": "Découvrez ce que Biirb prépare pour vous : programme, budget, carte et Biirbou, votre copilote. Rien n'est modifiable ni enregistré, et les réponses de Biirbou sont pré-enregistrées."
+    },
+    "budget": {
+      "total": "Total",
+      "note": "Estimation pour {count, plural, one {# voyageur} other {# voyageurs}}, hors vols."
+    },
+    "pins": {
+      "lisbon": "Lisbonne",
+      "sintra": "Sintra"
+    },
+    "items": {
+      "arrival": "Arrivée à l'aéroport, métro jusqu'à la Baixa",
+      "market": "Déjeuner au Time Out Market",
+      "alfama": "Balade dans l'Alfama jusqu'au miradouro de Santa Luzia",
+      "fado": "Dîner fado dans l'Alfama",
+      "jeronimos": "Monastère des Hiéronymites",
+      "pasteis": "Pastéis de Belém",
+      "belem": "Tour de Belém et bord du Tage",
+      "tram": "Tram 28 jusqu'à Graça",
+      "bairro": "Dîner dans le Bairro Alto",
+      "trainOut": "Train de Rossio à Sintra",
+      "pena": "Palais de Pena et son parc",
+      "sintraLunch": "Déjeuner dans le centre de Sintra",
+      "regaleira": "Quinta da Regaleira et son puits initiatique",
+      "trainBack": "Train retour vers Lisbonne",
+      "lxFactory": "LX Factory",
+      "caisLunch": "Déjeuner à Cais do Sodré",
+      "departure": "Métro puis vol retour",
+      "sunset": "Coucher de soleil au miradouro da Senhora do Monte"
+    },
+    "tasks": {
+      "passport": "Carte d'identité ou passeport valide",
+      "tickets": "Réserver le palais de Pena (créneau du matin)",
+      "sintra": "Carte Navegante pour le métro, le tram et le train",
+      "shoes": "Chaussures confortables : Lisbonne monte et descend"
+    },
+    "copilot": {
+      "name": "Biirbou",
+      "recorded": "Démo : réponses pré-enregistrées",
+      "hello": "Bonjour ! Je suis Biirbou, votre copilote. Posez-moi une question sur ce voyage.",
+      "try": "Essayez :",
+      "done": "Avec votre propre voyage, Biirbou répond à vos questions et adapte le programme à vos imprévus.",
+      "accept": "Accepter",
+      "refuse": "Refuser",
+      "accepted": "Ajouté au programme",
+      "refused": "Proposition refusée",
+      "reasoning": [
+        "Je relis le programme…",
+        "Je regarde la météo de saison…",
+        "Je vérifie les horaires…",
+        "Je cherche le bon créneau…"
+      ],
+      "questions": {
+        "rain": {
+          "question": "Et s'il pleut le jour 2 ?",
+          "answer": "Pas de souci : le monastère des Hiéronymites est couvert, gardez-le. Remplacez la balade au bord du Tage par le MAAT, le musée juste à côté, et le tram 28 reste une bonne idée par temps gris."
+        },
+        "budget": {
+          "question": "Il nous reste combien pour les activités ?",
+          "answer": "Vous avez prévu 180 € d'activités pour deux. Les entrées du programme (Hiéronymites, Pena, Regaleira) font environ 105 € : il vous reste près de 75 € pour un extra."
+        },
+        "sunset": {
+          "question": "Tu peux ajouter un coucher de soleil le jour 1 ?",
+          "answer": "Bonne idée ! Le miradouro da Senhora do Monte est à 15 minutes à pied de l'Alfama et offre la plus belle vue au coucher du soleil, juste avant votre dîner fado.",
+          "proposal": "Jour 1 · 18:45 : coucher de soleil au miradouro da Senhora do Monte"
+        }
+      }
+    }
   }
 }
