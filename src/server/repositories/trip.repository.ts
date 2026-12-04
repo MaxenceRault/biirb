@@ -82,6 +82,8 @@ export type TripItemRow = {
   origin: TripItemOrigin;
   // Nom du lieu donné par Biirbou (« Meiji Jingu »), cherché pour les temps de trajet ; null : pas de lieu précis.
   place_name: string | null;
+  // En extérieur (alerte météo) : donnée par Biirbou, corrigeable à la main ; null : inconnu, jamais d'alerte.
+  outdoor: boolean | null;
   // Note des voyageurs (lien, rendez-vous…), jamais envoyée à Biirbou ; null : aucune.
   note: string | null;
   source_post: { id: number; title: string; slug: string } | null;
@@ -120,6 +122,7 @@ export type TripPlan = {
     category: TripItemCategory;
     source_post_id: number | null;
     place_name: string | null;
+    outdoor: boolean | null;
   }[];
   tasks: { label: string; detail: string | null; done: boolean }[];
   budget: { lodging: number; transit: number; dining: number; activities: number };
@@ -151,6 +154,7 @@ export type TripItemFields = {
   title: string;
   description: string | null;
   category: TripItemCategory;
+  outdoor?: boolean | null;
 };
 
 export type TripItemChanges = Partial<TripItemFields & { color: TripItemColor | null; origin: TripItemOrigin; pinned: boolean }>;
@@ -199,6 +203,7 @@ export type NewTripExchange = {
   suggestions: (TripItemFields & {
     source_post_id: number | null;
     place_name: string | null;
+    outdoor: boolean | null;
     action: TripSuggestionAction;
     target_item_id: number | null;
   })[];
@@ -207,7 +212,7 @@ export type NewTripExchange = {
 
 // Noms de colonnes issus de cette liste, jamais de l'entrée utilisateur.
 const TRIP_COLUMNS = ["title", "memory", "instructions", "notes", "budget_target", "budget_lodging", "budget_transit", "budget_dining", "budget_activities"] as const;
-const ITEM_COLUMNS = ["day", "start_time", "duration_minutes", "title", "description", "category", "color", "origin", "pinned"] as const;
+const ITEM_COLUMNS = ["day", "start_time", "duration_minutes", "title", "description", "category", "color", "origin", "pinned", "outdoor"] as const;
 const TASK_COLUMNS = ["label", "done"] as const;
 
 // Première étape lue dans trip_destination : les colonnes trip.destination_* en double seront supprimées.
@@ -220,7 +225,7 @@ const tripSummaryColumns = () => `t.public_id as id, t.title, ${FIRST_DESTINATIO
   (select count(*)::int from trip_destination d where d.trip_id = t.id) as destination_count`;
 
 // Postgres renvoie « HH:MM:SS ».
-const ITEM_COLUMNS_SELECT = `i.id, i.day, to_char(i.start_time, 'HH24:MI') as start_time, i.duration_minutes, i.title, i.description, i.category, i.color, i.place_name, i.note, i.origin, i.pinned, i.version,
+const ITEM_COLUMNS_SELECT = `i.id, i.day, to_char(i.start_time, 'HH24:MI') as start_time, i.duration_minutes, i.title, i.description, i.category, i.color, i.place_name, i.outdoor, i.note, i.origin, i.pinned, i.version,
   case when p.id is null then null else json_build_object('id', p.id, 'title', p.title, 'slug', p.slug) end as source_post`;
 
 // Clé interne (suite du traitement) et identifiant public (renvoyé au client). Voyage et étapes dans une transaction.
@@ -433,8 +438,9 @@ export async function replaceTripPlan(tripId: number, plan: TripPlan, { record, 
 
     if (plan.items.length > 0) {
       await client.query(
-        `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes)
-         select $1, * from unnest($2::date[], $3::time[], $4::varchar[], $5::varchar[], $6::trip_item_category[], $7::int[], $8::varchar[], $9::smallint[])`,
+        `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes, outdoor)
+         select $1, * from unnest($2::date[], $3::time[], $4::varchar[], $5::varchar[], $6::trip_item_category[], $7::int[], $8::varchar[], $9::smallint[],
+           $10::boolean[])`,
         [
           tripId,
           plan.items.map((item) => item.day),
@@ -445,6 +451,7 @@ export async function replaceTripPlan(tripId: number, plan: TripPlan, { record, 
           plan.items.map((item) => item.source_post_id),
           plan.items.map((item) => item.place_name),
           plan.items.map((item) => item.duration_minutes),
+          plan.items.map((item) => item.outdoor),
         ],
       );
     }
@@ -482,8 +489,9 @@ export async function replaceTripDayItems(tripId: number, day: string, items: Tr
     await client.query("delete from trip_item where trip_id = $1 and day = $2 and not pinned", [tripId, day]);
     if (items.length > 0) {
       await client.query(
-        `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes)
-         select $1, * from unnest($2::date[], $3::time[], $4::varchar[], $5::varchar[], $6::trip_item_category[], $7::int[], $8::varchar[], $9::smallint[])`,
+        `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes, outdoor)
+         select $1, * from unnest($2::date[], $3::time[], $4::varchar[], $5::varchar[], $6::trip_item_category[], $7::int[], $8::varchar[], $9::smallint[],
+           $10::boolean[])`,
         [
           tripId,
           items.map((item) => item.day),
@@ -494,6 +502,7 @@ export async function replaceTripDayItems(tripId: number, day: string, items: Tr
           items.map((item) => item.source_post_id),
           items.map((item) => item.place_name),
           items.map((item) => item.duration_minutes),
+          items.map((item) => item.outdoor),
         ],
       );
     }
@@ -532,10 +541,10 @@ export async function insertPinnedTripItems(
 export async function insertTripItem(tripId: number, item: TripItemFields): Promise<number> {
   const db = await getDb();
   const { rows } = await db.query<{ id: number }>(
-    `insert into trip_item (trip_id, day, start_time, title, description, category, duration_minutes, origin)
-     values ($1, $2, $3, $4, $5, $6, $7, 'manual')
+    `insert into trip_item (trip_id, day, start_time, title, description, category, duration_minutes, outdoor, origin)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, 'manual')
      returning id`,
-    [tripId, item.day, item.start_time, item.title, item.description, item.category, item.duration_minutes],
+    [tripId, item.day, item.start_time, item.title, item.description, item.category, item.duration_minutes, item.outdoor ?? null],
   );
   return rows[0].id;
 }
@@ -550,9 +559,12 @@ export async function updateTripItem(
   const entries = ITEM_COLUMNS.filter((column) => changes[column] !== undefined).map((column) => [column, changes[column]] as const);
   if (entries.length === 0) return "done";
 
-  // Titre changé : le lieu donné par Biirbou ne correspond plus (à droite du =, title est encore l'ancien titre).
+  // Titre changé : le lieu et l'extérieur donnés par Biirbou ne correspondent plus (à droite du =, title est encore
+  // l'ancien titre), sauf extérieur donné dans la même modification.
   const titleParam = entries.findIndex(([column]) => column === "title");
-  const placeReset = titleParam === -1 ? "" : `, place_name = case when title = $${titleParam + 3}::varchar then place_name end`;
+  const keep = (column: string) => `${column} = case when title = $${titleParam + 3}::varchar then ${column} end`;
+  const resetOutdoor = !entries.some(([column]) => column === "outdoor");
+  const placeReset = titleParam === -1 ? "" : `, ${keep("place_name")}${resetOutdoor ? `, ${keep("outdoor")}` : ""}`;
   const db = await getDb();
   const versionParam = entries.length + 3;
   const { rowCount } = await db.query(
@@ -710,9 +722,9 @@ export async function insertTripExchange(tripId: number, authorId: string, excha
     if (suggestions.length > 0) {
       await client.query(
         `insert into trip_suggestion (trip_id, message_id, day, start_time, title, description, category, source_post_id, action, target_item_id,
-           place_name, duration_minutes)
+           place_name, duration_minutes, outdoor)
          select $1, $2, * from unnest($3::date[], $4::time[], $5::varchar[], $6::varchar[], $7::trip_item_category[], $8::int[],
-           $9::trip_suggestion_action[], $10::int[], $11::varchar[], $12::smallint[])`,
+           $9::trip_suggestion_action[], $10::int[], $11::varchar[], $12::smallint[], $13::boolean[])`,
         [
           tripId,
           rows[0].id,
@@ -726,6 +738,7 @@ export async function insertTripExchange(tripId: number, authorId: string, excha
           suggestions.map((item) => item.target_item_id),
           suggestions.map((item) => item.place_name),
           suggestions.map((item) => item.duration_minutes),
+          suggestions.map((item) => item.outdoor),
         ],
       );
     }
@@ -821,8 +834,8 @@ async function applySuggestion(
 ): Promise<boolean> {
   if (action === "add") {
     const { rowCount } = await client.query(
-      `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes)
-       select trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes
+      `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes, outdoor)
+       select trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes, outdoor
        from trip_suggestion where id = $1 and ($2::date is null or day >= $2)`,
       [suggestionId, lockedBefore],
     );
@@ -840,7 +853,7 @@ async function applySuggestion(
   const { rowCount } = await client.query(
     `update trip_item i
      set day = s.day, start_time = s.start_time, duration_minutes = s.duration_minutes, title = s.title, description = s.description, category = s.category,
-       source_post_id = s.source_post_id, place_name = s.place_name, origin = 'ai', version = i.version + 1
+       source_post_id = s.source_post_id, place_name = s.place_name, outdoor = s.outdoor, origin = 'ai', version = i.version + 1
      from trip_suggestion s
      where s.id = $1 and i.id = $2 and i.trip_id = $3 and not i.pinned
        and ($4::date is null or (i.day >= $4 and s.day >= $4))`,
@@ -859,7 +872,7 @@ const PLAN_ITEMS = `coalesce((select json_agg(json_build_object('day', i.day, 's
 // dedans, ou par Biirbou ; épingler ne bloque pas l'annulation). Les ids rendent à « Annuler » les mêmes activités.
 const PLAN_ITEMS_SNAPSHOT = `coalesce((select json_agg(json_build_object('id', i.id, 'version', i.version, 'day', i.day,
     'start_time', i.start_time, 'duration_minutes', i.duration_minutes, 'title', i.title, 'description', i.description, 'category', i.category,
-    'source_post_id', i.source_post_id, 'color', i.color, 'origin', i.origin, 'place_name', i.place_name,
+    'source_post_id', i.source_post_id, 'color', i.color, 'origin', i.origin, 'place_name', i.place_name, 'outdoor', i.outdoor,
     'place_query', i.place_query, 'latitude', i.latitude, 'longitude', i.longitude, 'pinned', i.pinned, 'note', i.note)
     order by i.day, i.start_time, i.title, i.description, i.category, i.color, i.source_post_id, i.origin)
   from trip_item i where i.trip_id = $1), '[]'::json)`;
@@ -957,16 +970,16 @@ export async function findUndoablePlanChange(tripId: number): Promise<{ kind: Tr
 const SNAPSHOT_ITEMS = `select x.* from trip_plan_change c,
   jsonb_to_recordset(c.snapshot -> 'items')
     as x (id int, version int, day date, start_time time, duration_minutes smallint, title varchar, description varchar, category trip_item_category,
-      source_post_id int, color varchar, origin trip_item_origin, place_name varchar, place_query varchar, latitude float8,
+      source_post_id int, color varchar, origin trip_item_origin, place_name varchar, outdoor boolean, place_query varchar, latitude float8,
       longitude float8, pinned boolean, note varchar)
   where c.id = $2`;
 // Durée hors de l'empreinte (PLAN_ITEMS) : une photo prise avant les durées reste annulable ; elle remet une durée vide.
 // Note hors des champs restaurés : écrite par le voyageur, jamais effacée par « Annuler » ; une activité recréée retrouve la sienne.
-const ITEM_FIELDS = "day, start_time, duration_minutes, title, description, category, source_post_id, color, origin, place_name, place_query, latitude, longitude";
+const ITEM_FIELDS = "day, start_time, duration_minutes, title, description, category, source_post_id, color, origin, place_name, outdoor, place_query, latitude, longitude";
 // Récit supprimé depuis : l'activité restaurée perd seulement son lien (comme le on delete set null de trip_item).
 // Photo prise avant la provenance, le lieu ou l'épingle : origin absent = activité de Biirbou, sinon null / non gardée.
 const SNAPSHOT_VALUES = `x.day, x.start_time, x.duration_minutes, x.title, x.description, x.category, (select p.id from post p where p.id = x.source_post_id),
-  x.color, coalesce(x.origin, 'ai'), x.place_name, x.place_query, x.latitude, x.longitude`;
+  x.color, coalesce(x.origin, 'ai'), x.place_name, x.outdoor, x.place_query, x.latitude, x.longitude`;
 
 // Remet les activités de la photo avec leurs ids : une proposition en attente ou un imprévu qui visait une activité la
 // retrouve. Une activité encore là garde son épingle (choix du voyageur, jamais de Biirbou). Photo sans ids (prise avant

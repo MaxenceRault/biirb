@@ -279,6 +279,13 @@ export const aiItemSchema = z.object({
     .nullable()
     .optional()
     .transform((value) => cleanPlaceName(value)),
+  // Extérieur (alerte météo) : absent ou mal formé, inconnu.
+  outdoor: z
+    .boolean()
+    .nullable()
+    .optional()
+    .catch(null)
+    .transform((value) => value ?? null),
 });
 
 function cleanPlaceName(value: string | null | undefined) {
@@ -413,6 +420,7 @@ async function generatePlan(request: PlanRequest): Promise<{ title: string; plan
       // Le modèle peut inventer des ids.
       source_post_id: item.sourcePostId && postIds.has(item.sourcePostId) ? item.sourcePostId : null,
       place_name: item.placeName,
+      outdoor: item.outdoor,
     }));
 
   return {
@@ -624,6 +632,7 @@ async function generateDay(request: DayRequest): Promise<{ items: TripPlan["item
       category: item.category,
       source_post_id: item.sourcePostId && postIds.has(item.sourcePostId) ? item.sourcePostId : null,
       place_name: item.placeName,
+      outdoor: item.outdoor,
     })),
     anecdote: checkedAnecdotes(anecdote, day, day)[0] ?? null,
   };

@@ -936,7 +936,9 @@ export function buildOpenApiDocument() {
             description:
               "MET Norway (api.met.no, CC BY 4.0), dans la ville du jour du planning. Seulement les jours du voyage couverts par " +
               "les prévisions (environ 9 jours) : les autres sont absents, jamais estimés. Lecteur compris, gratuit (sans pass). " +
-              "unavailable : une partie des prévisions n'a pas pu être lue (panne, délai) ; les jours trouvés restent renvoyés.",
+              "unavailable : une partie des prévisions n'a pas pu être lue (panne, délai) ; les jours trouvés restent renvoyés. " +
+              "risks : activités marquées en extérieur (outdoor = true) dont le créneau (début + durée, 1 h si inconnue) tombe " +
+              "sous l'orage, la neige ou une vraie pluie (1 mm/h ou plus) ; jamais pour un créneau déjà passé.",
             ok: {
               200: json("Prévisions par jour", {
                 type: "object",
@@ -956,6 +958,13 @@ export function buildOpenApiDocument() {
                     },
                   },
                   unavailable: { type: "boolean" },
+                  risks: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: { itemId: { type: "integer" }, kind: { type: "string", enum: ["rain", "snow", "storm"] } },
+                    },
+                  },
                 },
               }),
               429: tooManyRequests,
@@ -1139,7 +1148,9 @@ export function buildOpenApiDocument() {
           body: updateTripItemSchema,
           versioned: true,
           description:
-            "pinned : activité verrouillée (cadenas) ; Biirbou ne la modifie ni ne la supprime jamais (discussion, jour re-généré, voyage réimaginé). Verrouillée, seul { pinned: false } est accepté : tout autre champ (couleur comprise) → 409 ITEM_LOCKED.",
+            "pinned : activité verrouillée (cadenas) ; Biirbou ne la modifie ni ne la supprime jamais (discussion, jour re-généré, voyage réimaginé). Verrouillée, seul { pinned: false } est accepté : tout autre champ (couleur comprise) → 409 ITEM_LOCKED. " +
+            "outdoor : activité en extérieur (alerte météo), null : inconnu ; seul, il ne rend pas l'activité « manuel » et ne notifie pas. " +
+            "Titre changé sans outdoor : l'indication de Biirbou est effacée (null).",
         }),
         delete: tripRoute("Supprimer une activité", {
           params: ["id", "itemId"],

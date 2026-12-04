@@ -16,6 +16,9 @@ export const TRIP_UNDO_HOURS = 24;
 // Temps du jour (prévisions MET Norway), du plus clément au plus gênant pour une activité dehors.
 export const TRIP_WEATHER_KINDS = ["clear", "partly", "cloudy", "fog", "rain", "snow", "storm"] as const;
 export type TripWeatherKind = (typeof TRIP_WEATHER_KINDS)[number];
+// Temps qui compromettent une activité en extérieur (alerte du planning), du moins grave au plus grave.
+export const TRIP_WEATHER_RISKS = ["rain", "snow", "storm"] as const satisfies readonly TripWeatherKind[];
+export type TripWeatherRisk = (typeof TRIP_WEATHER_RISKS)[number];
 // Court : limite le coût par message.
 export const TRIP_MESSAGE_MAX = 500;
 // Modes des temps de trajet (OpenRouteService, comme le type travel_profile) : pas de transports en commun.
@@ -247,6 +250,8 @@ const tripItemFields = {
     .max(500)
     .transform((value) => value || null),
   category: z.enum(TRIP_ITEM_CATEGORIES),
+  // En extérieur (alerte météo) ; null : inconnu.
+  outdoor: z.boolean().nullable().optional(),
 };
 
 export const createTripItemSchema = z.strictObject(tripItemFields);

@@ -276,6 +276,7 @@ async function generateChatAnswer(request: ChatRequest) {
                 category: target.category,
                 sourcePostId: target.source_post?.id ?? null,
                 placeName: target.place_name,
+                outdoor: target.outdoor,
               };
               return [{ ...item, ...current, target }];
             }
@@ -291,6 +292,7 @@ async function generateChatAnswer(request: ChatRequest) {
             category: item.category,
             source_post_id: item.sourcePostId && (postIds.has(item.sourcePostId) || item.sourcePostId === item.target?.source_post?.id) ? item.sourcePostId : null,
             place_name: item.placeName,
+            outdoor: item.outdoor,
             action: item.action,
             target_item_id: item.target?.id ?? null,
           })),

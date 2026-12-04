@@ -795,7 +795,9 @@
       "duration": "Durée",
       "durationUnknown": "Non précisée",
       "durationMinutes": "{minutes} min",
-      "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}"
+      "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}",
+      "outdoor": "En extérieur",
+      "outdoorHint": "Biirbou vous prévient si la météo risque de la compromettre."
     },
     "categories": {
       "transport": "Transport",
@@ -1222,6 +1224,12 @@
       "duplicate": "Déjà au programme : « {title} », jour {number} à {time}.",
       "maybeDuplicate": "Doublon possible avec « {title} », jour {number} à {time}.",
       "sameTime": "En même temps que « {title} »."
+    },
+    "weatherRisk": {
+      "rain": "Pluie prévue pendant cette activité en extérieur.",
+      "snow": "Neige prévue pendant cette activité en extérieur.",
+      "storm": "Orage prévu pendant cette activité en extérieur.",
+      "adapt": "Adapter la journée"
     },
     "origin": {
       "post": "Récit de la communauté",

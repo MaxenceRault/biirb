@@ -795,7 +795,9 @@
       "duration": "Duration",
       "durationUnknown": "Not specified",
       "durationMinutes": "{minutes} min",
-      "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}"
+      "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}",
+      "outdoor": "Outdoors",
+      "outdoorHint": "Biirbou warns you if the weather might spoil it."
     },
     "categories": {
       "transport": "Transport",
@@ -1222,6 +1224,12 @@
       "duplicate": "Already on the schedule: “{title}”, day {number} at {time}.",
       "maybeDuplicate": "Possible duplicate of “{title}”, day {number} at {time}.",
       "sameTime": "At the same time as “{title}”."
+    },
+    "weatherRisk": {
+      "rain": "Rain expected during this outdoor activity.",
+      "snow": "Snow expected during this outdoor activity.",
+      "storm": "Thunderstorm expected during this outdoor activity.",
+      "adapt": "Adapt the day"
     },
     "origin": {
       "post": "Community story",
