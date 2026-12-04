@@ -14,7 +14,8 @@ import { ReasoningText } from "@/components/ui/ReasoningText";
 import { CATEGORY_ICONS, parseDay, tripDays, type Trip, type TripItem } from "@/components/TripPlanner";
 import { TripMap } from "@/components/TripMap";
 import { TripTableView } from "@/components/TripTableView";
-import { DEMO_ITEMS, DEMO_PINS, DEMO_QUESTIONS, DEMO_TASKS, DEMO_TRIP, type DemoItem } from "@/lib/demoTrip";
+import { TripWrapped } from "@/components/TripWrapped";
+import { DEMO_AFTER_FEATURES, DEMO_ITEMS, DEMO_JOURNAL, DEMO_PINS, DEMO_QUESTIONS, DEMO_TASKS, DEMO_TRIP, type DemoItem } from "@/lib/demoTrip";
 import { timeLabel } from "@/lib/tripDates";
 
 // Mêmes durées que le panneau Biirbou du planning (TripCopilot).
@@ -30,8 +31,10 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
   const t = useTranslations("TripDemo");
   const tp = useTranslations("Planner");
   const format = useFormatter();
-  const [view, setView] = useState<"plan" | "table">("plan");
+  const [view, setView] = useState<"plan" | "table" | "after">("plan");
   const [added, setAdded] = useState<DemoItem[]>([]);
+  const copilot = useDemoCopilot((item) => setAdded((current) => (current.some(({ key }) => key === item.key) ? current : [...current, item])));
+  const copilotRef = useRef<HTMLDivElement>(null);
   const days = tripDays(startDate, endDate);
   const demoItems = [...DEMO_ITEMS, ...added].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
   const budgetTotal = Object.values(DEMO_TRIP.budget).reduce((sum, value) => sum + value, 0);
@@ -47,6 +50,7 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
     description: null,
     category: item.category,
     color: null,
+    outdoor: item.outdoor ?? null,
     origin: "ai",
     place_name: null,
     note: null,
@@ -87,6 +91,24 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
     })),
     route: [DEMO_PINS[0], DEMO_PINS[1], DEMO_PINS[0]].map((pin): [number, number] => [pin.longitude, pin.latitude]),
   };
+  // « Mon bilan » du voyage terminé, avec un carnet d'exemple (une activité pas faite, un ajout).
+  const wrapped = {
+    startDate,
+    endDate,
+    countries: [DEMO_TRIP.country],
+    items: items.map(({ id, day, start_time, title, category }) => ({ id, day, start_time, title, category })),
+    journal: {
+      skipped: items.filter((_, index) => (DEMO_JOURNAL.skipped as readonly string[]).includes(demoItems[index].key)).map(({ id }) => id),
+      added: DEMO_JOURNAL.added.map(({ key, day, time, category }) => ({ day: days[day], time, title: t(`items.${key}`), category })),
+    },
+    pins: map.pins.map(({ name, latitude, longitude }) => ({ name, latitude, longitude })),
+    route: map.route,
+  };
+
+  function adaptDay() {
+    copilot.ask("rain");
+    copilotRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -138,9 +160,32 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
               <Icon name="table" className="size-4" />
               {tp("views.table")}
             </FilterChip>
+            <FilterChip active={view === "after"} onClick={() => setView("after")}>
+              <Icon name="sparkles" className="size-4" />
+              {t("after.view")}
+            </FilterChip>
           </FilterBar>
 
-          {view === "table" ? (
+          {view === "after" ? (
+            <div className="flex flex-col gap-4">
+              <p className="text-body-sm text-ink-soft">{t("after.intro")}</p>
+              <TripWrapped title={t("title")} input={wrapped} />
+              <Card className="flex flex-col gap-3 p-5">
+                <h2 className="font-display text-headline-sm text-ink">{t("after.title")}</h2>
+                <ul className="flex flex-col gap-3">
+                  {DEMO_AFTER_FEATURES.map(({ key, icon }) => (
+                    <li key={key} className="flex items-start gap-3">
+                      <Icon name={icon} className="mt-0.5 size-4.5 shrink-0 text-accent" />
+                      <span className="flex flex-col">
+                        <span className="font-display text-label-lg text-ink">{t(`after.features.${key}.title`)}</span>
+                        <span className="text-body-sm text-ink-soft">{t(`after.features.${key}.text`)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </div>
+          ) : view === "table" ? (
             <TripTableView trip={trip} items={items} canEdit={false} onColor={async () => false} />
           ) : (
             days.map((day, index) => (
@@ -153,6 +198,7 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
                   {items
                     .filter((item) => item.day === day)
                     .map((item) => {
+                      const rain = demoItems[item.id - 1].rain === true;
                       const fromBiirbou = added.some(({ day: addedDay, time }) => days[addedDay] === item.day && time === item.start_time);
                       return (
                         <li key={item.id} className="flex items-start gap-3 py-2.5">
@@ -160,15 +206,31 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
                             {timeLabel(item.start_time, item.duration_minutes)}
                           </span>
                           <Icon name={CATEGORY_ICONS[item.category]} className="mt-0.5 size-4.5 shrink-0 text-ink-soft" />
-                          <span className="flex flex-1 flex-wrap items-center gap-2 text-body-md text-ink">
-                            {item.title}
-                            {fromBiirbou && (
-                              <Badge tone="accent">
-                                <Icon name="sparkles" className="size-3.5" />
-                                {t("addedByBiirbou")}
-                              </Badge>
+                          <div className="flex flex-1 flex-col gap-1">
+                            <span className="flex flex-wrap items-center gap-2 text-body-md text-ink">
+                              {item.title}
+                              {fromBiirbou && (
+                                <Badge tone="accent">
+                                  <Icon name="sparkles" className="size-3.5" />
+                                  {t("addedByBiirbou")}
+                                </Badge>
+                              )}
+                            </span>
+                            {/* Même alerte que le planning (activité en extérieur sous la pluie), prévision d'exemple. */}
+                            {rain && (
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink">
+                                <p className="flex items-start gap-1.5">
+                                  <Icon name="warning" className="mt-0.5 size-4 shrink-0 text-accent" />
+                                  {tp("weatherRisk.rain")}
+                                </p>
+                                {!copilot.asked("rain") && (
+                                  <button type="button" onClick={adaptDay} disabled={copilot.thinking} className="font-medium text-accent hover:underline disabled:opacity-50">
+                                    {tp("weatherRisk.adapt")}
+                                  </button>
+                                )}
+                              </div>
                             )}
-                          </span>
+                          </div>
                         </li>
                       );
                     })}
@@ -180,7 +242,9 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
         </div>
 
         <aside className="flex flex-col gap-4">
-          <DemoCopilot onAccept={(item) => setAdded((current) => (current.some(({ key }) => key === item.key) ? current : [...current, item]))} />
+          <div ref={copilotRef} className="scroll-mt-24">
+            <DemoCopilot copilot={copilot} />
+          </div>
 
           <Card className="flex flex-col gap-3 p-5">
             <h2 className="flex items-center gap-2 font-display text-headline-sm text-ink">
@@ -223,9 +287,8 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
 }
 
 // Biirbou de la démo : questions toutes prêtes, réponses pré-enregistrées (rien n'est envoyé, aucun quota).
-function DemoCopilot({ onAccept }: { onAccept: (item: DemoItem) => void }) {
-  const t = useTranslations("TripDemo.copilot");
-  const reduce = useReducedMotion() ?? false;
+// État remonté : « Adapter la journée » d'une activité du programme lui pose aussi sa question.
+function useDemoCopilot(onAccept: (item: DemoItem) => void) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [mood, setMood] = useState<BiirbouMood>("idle");
   const [answers, setAnswers] = useState(0);
@@ -239,6 +302,7 @@ function DemoCopilot({ onAccept }: { onAccept: (item: DemoItem) => void }) {
   }
 
   function ask(key: string) {
+    if (exchanges.some((exchange) => exchange.key === key)) return;
     setExchanges((current) => [...current, { key, phase: "thinking", decision: "pending" }]);
     setMood("thinking");
     later(() => {
@@ -256,6 +320,13 @@ function DemoCopilot({ onAccept }: { onAccept: (item: DemoItem) => void }) {
     later(() => setMood("idle"), accepted ? CHEER_MS : SAD_MS);
   }
 
+  return { exchanges, mood, answers, thinking, ask, decide, asked: (key: string) => exchanges.some((exchange) => exchange.key === key) };
+}
+
+function DemoCopilot({ copilot }: { copilot: ReturnType<typeof useDemoCopilot> }) {
+  const t = useTranslations("TripDemo.copilot");
+  const reduce = useReducedMotion() ?? false;
+  const { exchanges, mood, answers, thinking, ask, decide } = copilot;
   const bubble = {
     initial: reduce ? false : { opacity: 0, y: 6 },
     animate: { opacity: 1, y: 0 },

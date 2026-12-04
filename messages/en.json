@@ -2764,7 +2764,7 @@
     },
     "style": {
       "title": "Your travel style",
-      "hint": "In the middle: no preference. These settings prefill the creation of your trips."
+      "hint": "In the middle: no preference. These settings prefill the creation of your trips, then your feedback after each trip refines them."
     },
     "skip": "Skip",
     "submitWelcome": "Let's go",
@@ -2800,7 +2800,7 @@
     "createMine": "Create mine",
     "banner": {
       "title": "Example trip, read-only",
-      "text": "See what Biirb prepares for you: itinerary, budget, map and Biirbou, your copilot. Nothing can be changed or saved, and Biirbou's answers are pre-recorded."
+      "text": "See what Biirb prepares for you: itinerary, budget, map, weather alerts, Biirbou your copilot, and the wrap-up after the trip. Nothing can be changed or saved, and Biirbou's answers are pre-recorded."
     },
     "budget": {
       "total": "Total",
@@ -2828,13 +2828,37 @@
       "lxFactory": "LX Factory",
       "caisLunch": "Lunch in Cais do Sodré",
       "departure": "Metro, then flight home",
-      "sunset": "Sunset at the Senhora do Monte viewpoint"
+      "sunset": "Sunset at the Senhora do Monte viewpoint",
+      "nata": "Pastel de nata at Manteigaria"
     },
     "tasks": {
       "passport": "Valid ID card or passport",
       "tickets": "Book Pena Palace (morning slot)",
       "sintra": "Navegante card for metro, tram and train",
       "shoes": "Comfortable shoes: Lisbon is all hills"
+    },
+    "after": {
+      "view": "After the trip",
+      "intro": "Once you're home, Biirb sums up your trip from the plan and your journal. Here is the example's:",
+      "title": "And after the trip",
+      "features": {
+        "feedback": {
+          "title": "Feedback for Biirbou",
+          "text": "Three questions on pace and wishes: your next trips take them into account."
+        },
+        "story": {
+          "title": "Tell my trip",
+          "text": "Pick your highlights and Biirbou writes a first draft of a story to publish."
+        },
+        "worldMap": {
+          "title": "My world map",
+          "text": "The countries of your finished trips, on your profile."
+        },
+        "souvenir": {
+          "title": "Souvenir book",
+          "text": "A PDF with your photos day by day (trip pass), with nothing kept on our servers."
+        }
+      }
     },
     "copilot": {
       "name": "Biirbou",

@@ -21,6 +21,15 @@ test.describe("Voyage de démonstration (#92)", () => {
     // L'activité acceptée apparaît dans le programme du jour 1, marquée Biirbou.
     await expect(page.getByRole("listitem").filter({ hasText: "Ajouté avec Biirbou" })).toContainText("Coucher de soleil au miradouro da Senhora do Monte");
 
+    // Alerte météo d'une activité en extérieur : « Adapter la journée » pose la question à Biirbou.
+    await expect(page.getByText("Pluie prévue pendant cette activité en extérieur.")).toBeVisible();
+    await page.getByRole("button", { name: "Adapter la journée" }).click();
+    await expect(page.getByText(/Remplacez la balade au bord du Tage par le MAAT/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Après le voyage" }).click();
+    await expect(page.getByLabel(/Bilan du voyage, diapo 1 sur/)).toBeVisible();
+    await expect(page.getByText("Ma carte du monde")).toBeVisible();
+
     await page.getByRole("button", { name: "Tableau" }).click();
     await expect(page.getByText("Monastère des Hiéronymites").first()).toBeVisible();
 

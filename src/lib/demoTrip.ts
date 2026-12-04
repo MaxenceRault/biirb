@@ -18,27 +18,42 @@ export const DEMO_TRIP = {
 } as const;
 
 export type DemoCategory = "transport" | "lodging" | "activity" | "food";
-export type DemoItem = { key: string; day: number; time: string; duration: number; category: DemoCategory };
+// outdoor : surtout dehors (alerte météo du planning) ; rain : pluie prévue sur son créneau (démo de l'alerte).
+export type DemoItem = { key: string; day: number; time: string; duration: number; category: DemoCategory; outdoor?: boolean; rain?: boolean };
 
 export const DEMO_ITEMS: readonly DemoItem[] = [
   { key: "arrival", day: 0, time: "10:00", duration: 45, category: "transport" },
   { key: "market", day: 0, time: "12:30", duration: 75, category: "food" },
-  { key: "alfama", day: 0, time: "15:00", duration: 120, category: "activity" },
+  { key: "alfama", day: 0, time: "15:00", duration: 120, category: "activity", outdoor: true },
   { key: "fado", day: 0, time: "20:30", duration: 120, category: "food" },
   { key: "jeronimos", day: 1, time: "09:30", duration: 90, category: "activity" },
   { key: "pasteis", day: 1, time: "11:15", duration: 30, category: "food" },
-  { key: "belem", day: 1, time: "12:00", duration: 60, category: "activity" },
+  { key: "belem", day: 1, time: "12:00", duration: 60, category: "activity", outdoor: true, rain: true },
   { key: "tram", day: 1, time: "16:00", duration: 60, category: "activity" },
   { key: "bairro", day: 1, time: "19:30", duration: 90, category: "food" },
   { key: "trainOut", day: 2, time: "08:30", duration: 45, category: "transport" },
-  { key: "pena", day: 2, time: "09:30", duration: 150, category: "activity" },
+  { key: "pena", day: 2, time: "09:30", duration: 150, category: "activity", outdoor: true },
   { key: "sintraLunch", day: 2, time: "12:30", duration: 60, category: "food" },
-  { key: "regaleira", day: 2, time: "14:00", duration: 120, category: "activity" },
+  { key: "regaleira", day: 2, time: "14:00", duration: 120, category: "activity", outdoor: true },
   { key: "trainBack", day: 2, time: "17:30", duration: 45, category: "transport" },
   { key: "lxFactory", day: 3, time: "10:00", duration: 90, category: "activity" },
   { key: "caisLunch", day: 3, time: "12:30", duration: 60, category: "food" },
   { key: "departure", day: 3, time: "15:00", duration: 45, category: "transport" },
 ];
+
+// Carnet du voyageur pour « Mon bilan » de la démo : une activité pas faite, un ajout hors programme.
+export const DEMO_JOURNAL = {
+  skipped: ["tram"],
+  added: [{ key: "nata", day: 1, time: "17:00", category: "food" }],
+} as const satisfies { skipped: readonly string[]; added: readonly { key: string; day: number; time: string; category: DemoCategory }[] };
+
+// Ce que Biirb propose encore après le voyage (onglet Après d'un vrai voyage), présenté sans données.
+export const DEMO_AFTER_FEATURES = [
+  { key: "feedback", icon: "sparkles" },
+  { key: "story", icon: "edit" },
+  { key: "worldMap", icon: "explore" },
+  { key: "souvenir", icon: "book" },
+] as const;
 
 export const DEMO_TASKS = ["passport", "tickets", "sintra", "shoes"] as const;
 
@@ -52,7 +67,7 @@ export const DEMO_PINS = [
 export const DEMO_QUESTIONS: readonly { key: string; proposal?: DemoItem }[] = [
   { key: "rain" },
   { key: "budget" },
-  { key: "sunset", proposal: { key: "sunset", day: 0, time: "18:45", duration: 60, category: "activity" } },
+  { key: "sunset", proposal: { key: "sunset", day: 0, time: "18:45", duration: 60, category: "activity", outdoor: true } },
 ];
 
 // Jour AAAA-MM-JJ à `offset` jours de `from` (UTC, sans heure : pas de glissement de fuseau).

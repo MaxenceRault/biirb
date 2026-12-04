@@ -2764,7 +2764,7 @@
     },
     "style": {
       "title": "Votre style de voyage",
-      "hint": "Au milieu : peu importe. Ces réglages préremplissent la création de vos voyages."
+      "hint": "Au milieu : peu importe. Ces réglages préremplissent la création de vos voyages, puis votre retour après chaque voyage les affine."
     },
     "skip": "Passer",
     "submitWelcome": "C'est parti",
@@ -2800,7 +2800,7 @@
     "createMine": "Créer le mien",
     "banner": {
       "title": "Voyage d'exemple, en lecture seule",
-      "text": "Découvrez ce que Biirb prépare pour vous : programme, budget, carte et Biirbou, votre copilote. Rien n'est modifiable ni enregistré, et les réponses de Biirbou sont pré-enregistrées."
+      "text": "Découvrez ce que Biirb prépare pour vous : programme, budget, carte, alertes météo, Biirbou votre copilote, et le bilan après le voyage. Rien n'est modifiable ni enregistré, et les réponses de Biirbou sont pré-enregistrées."
     },
     "budget": {
       "total": "Total",
@@ -2828,13 +2828,37 @@
       "lxFactory": "LX Factory",
       "caisLunch": "Déjeuner à Cais do Sodré",
       "departure": "Métro puis vol retour",
-      "sunset": "Coucher de soleil au miradouro da Senhora do Monte"
+      "sunset": "Coucher de soleil au miradouro da Senhora do Monte",
+      "nata": "Pastel de nata à la Manteigaria"
     },
     "tasks": {
       "passport": "Carte d'identité ou passeport valide",
       "tickets": "Réserver le palais de Pena (créneau du matin)",
       "sintra": "Carte Navegante pour le métro, le tram et le train",
       "shoes": "Chaussures confortables : Lisbonne monte et descend"
+    },
+    "after": {
+      "view": "Après le voyage",
+      "intro": "Une fois rentré, Biirb fait le bilan de votre voyage à partir du programme et de votre carnet. Voici celui de l'exemple :",
+      "title": "Et aussi, après le voyage",
+      "features": {
+        "feedback": {
+          "title": "Retour pour Biirbou",
+          "text": "Trois questions sur le rythme et vos envies : vos prochains voyages en tiennent compte."
+        },
+        "story": {
+          "title": "Raconter mon voyage",
+          "text": "Choisissez vos moments forts, Biirbou écrit un premier jet de récit à publier."
+        },
+        "worldMap": {
+          "title": "Ma carte du monde",
+          "text": "Les pays de vos voyages terminés, sur votre profil."
+        },
+        "souvenir": {
+          "title": "Carnet souvenir",
+          "text": "Un PDF avec vos photos jour par jour (pass voyage), sans rien garder sur nos serveurs."
+        }
+      }
     },
     "copilot": {
       "name": "Biirbou",
