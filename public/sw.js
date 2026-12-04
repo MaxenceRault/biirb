@@ -51,7 +51,7 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 function plannerPath(value) {
-  return typeof value === "string" && /^\/planner\/[0-9a-f-]{36}$/.test(value) ? value : "/planner";
+  return typeof value === "string" && /^(\/en)?\/planner\/[0-9a-f-]{36}$/.test(value) ? value : "/planner";
 }
 
 self.addEventListener("fetch", (event) => {
@@ -65,11 +65,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(caches.match(request).then((cached) => cached ?? fetchAndStore(request, STATIC_CACHE)));
     return;
   }
-  if (request.mode === "navigate" && url.pathname.startsWith("/planner")) {
+  // Voyages en français (/planner) et en anglais (/en/planner).
+  if (request.mode === "navigate" && /^(\/en)?\/planner/.test(url.pathname)) {
     event.respondWith(networkFirst(request, PAGE_CACHE));
     return;
   }
-  // Clé = URL seule : l'en-tête Authorization (token en mémoire, perdu hors ligne) n'est pas comparé.
+  // Clé = URL et langue : l'en-tête Authorization (token en mémoire, perdu hors ligne) n'est pas comparé.
   if (url.pathname.startsWith("/api/v1/trips")) {
     event.respondWith(networkFirst(request, DATA_CACHE));
   }
@@ -79,7 +80,7 @@ async function fetchAndStore(request, cacheName) {
   const response = await fetch(request);
   if (response.ok && (cacheName === STATIC_CACHE || (await caches.has(REMEMBERED_MARKER)))) {
     const cache = await caches.open(cacheName);
-    await cache.put(request.url, response.clone());
+    await cache.put(cacheKey(request, cacheName), response.clone());
   }
   return response;
 }
@@ -90,10 +91,19 @@ async function networkFirst(request, cacheName) {
   } catch (error) {
     // Données d'une session non mémorisée (cache d'une version précédente, réponse arrivée après la déconnexion) : jamais servies.
     if (await purgeIfNotRemembered()) throw error;
-    const cached = await caches.match(request.url, { cacheName });
+    const cached = await caches.match(cacheKey(request, cacheName), { cacheName });
     if (cached) return cached;
     throw error;
   }
+}
+
+// Données de l'API : une entrée par langue (noms de lieux traduits, en-tête x-biirb-locale de src/client/session.ts),
+// sinon une réponse en français serait servie hors ligne sur /en. Paramètre de la clé seulement, jamais envoyé au serveur.
+function cacheKey(request, cacheName) {
+  if (cacheName !== DATA_CACHE) return request.url;
+  const url = new URL(request.url);
+  url.searchParams.set("__locale", request.headers.get("x-biirb-locale") === "en" ? "en" : "fr");
+  return url.href;
 }
 
 async function purgeIfNotRemembered() {

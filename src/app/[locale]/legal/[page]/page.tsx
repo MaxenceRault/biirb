@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Footer } from "@/components/Footer";
@@ -7,6 +7,7 @@ import { Navbar } from "@/components/Navbar";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { LEGAL_DRAFT, LEGAL_PAGES, type LegalPage } from "@/lib/legal";
+import { DEFAULT_LOCALE } from "@/lib/locales";
 
 type Section = { title: string; paragraphs: string[] };
 
@@ -18,16 +19,18 @@ export function generateStaticParams() {
   return LEGAL_PAGES.map((page) => ({ page }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/legal/[page]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[locale]/legal/[page]">): Promise<Metadata> {
   const page = legalPage((await params).page);
   if (!page) return {};
   const t = await getTranslations("Legal");
   return { title: t(`${page}.title`) };
 }
 
-// CGU, CGV, mentions légales, confidentialité : textes dans messages/fr.json (Legal), rendus en texte simple.
-export default async function LegalDocumentPage({ params }: PageProps<"/legal/[page]">) {
-  const page = legalPage((await params).page);
+// CGU, CGV, mentions légales, confidentialité : textes dans messages/<langue>.json (Legal), rendus en texte simple.
+// Hors français, une traduction pour information : la version française fait foi (mention affichée).
+export default async function LegalDocumentPage({ params }: PageProps<"/[locale]/legal/[page]">) {
+  const { page: value, locale } = await params;
+  const page = legalPage(value);
   if (!page) notFound();
 
   const t = await getTranslations("Legal");
@@ -63,6 +66,12 @@ export default async function LegalDocumentPage({ params }: PageProps<"/legal/[p
               <p role="note" className="flex gap-2 rounded-lg bg-surface-muted p-4 text-body-sm text-ink">
                 <Icon name="help" className="mt-0.5 size-4.5 shrink-0 text-accent" />
                 {t("draft")}
+              </p>
+            )}
+            {locale !== DEFAULT_LOCALE && (
+              <p role="note" className="flex gap-2 rounded-lg bg-surface-muted p-4 text-body-sm text-ink">
+                <Icon name="help" className="mt-0.5 size-4.5 shrink-0 text-accent" />
+                {t("translation")}
               </p>
             )}
 

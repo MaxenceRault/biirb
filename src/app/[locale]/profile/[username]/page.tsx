@@ -1,5 +1,6 @@
+import { inPageLocale } from "@/server/pageLocale";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
@@ -25,21 +26,21 @@ const loadProfile = cache(async (rawUsername: string): Promise<PublicProfile | n
   const username = usernameParamSchema.safeParse(rawUsername);
   if (!username.success) return null;
   try {
-    return await getPublicProfile(username.data);
+    return await inPageLocale(() => getPublicProfile(username.data));
   } catch (error) {
     if (error instanceof ProfileError && error.code === "NOT_FOUND") return null;
     throw error;
   }
 });
 
-export async function generateMetadata({ params }: PageProps<"/profile/[username]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[locale]/profile/[username]">): Promise<Metadata> {
   const profile = await loadProfile((await params).username);
   if (!profile) return {};
   const t = await getTranslations("PublicProfile");
   return { title: t("metaTitle", { name: profile.user.display_name, username: profile.user.username }) };
 }
 
-export default function PublicProfilePage({ params, searchParams }: PageProps<"/profile/[username]">) {
+export default function PublicProfilePage({ params, searchParams }: PageProps<"/[locale]/profile/[username]">) {
   return (
     <>
       <Navbar />
@@ -56,7 +57,7 @@ export default function PublicProfilePage({ params, searchParams }: PageProps<"/
   );
 }
 
-async function PublicProfileContent({ params, searchParams }: Pick<PageProps<"/profile/[username]">, "params" | "searchParams">) {
+async function PublicProfileContent({ params, searchParams }: Pick<PageProps<"/[locale]/profile/[username]">, "params" | "searchParams">) {
   await connection();
   const profile = await loadProfile((await params).username);
   if (!profile) notFound();

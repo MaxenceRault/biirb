@@ -1,3 +1,4 @@
+import { withLocale } from "@/server/locale";
 import { supportBoardController } from "@/server/controllers/admin.controller";
 
-export const GET = supportBoardController;
+export const GET = withLocale(supportBoardController);

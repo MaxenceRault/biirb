@@ -1,4 +1,6 @@
 import "server-only";
+import { serverLocale } from "@/server/locale";
+import type { AppLocale } from "@/lib/locales";
 
 // Adresses web écrites par l'IA : retirées (elle peut en inventer). Les liens officiels viennent de lib/transport.ts.
 const AI_LINK = /\b(?:https?:\/\/|www\.)[^\s)]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|eu|fr|de|it|es|pt|ch|be|nl|at|uk|jp|kr|cn|tw|in|ca|us|ma|io|info)(?:\/[^\s)]*)?\b/gi;
@@ -58,14 +60,14 @@ const INSTRUCTION_MARKERS = [
   /Toujours refusé/i,
 ];
 
-// Mots-outils anglais contre français : une réponse surtout anglaise veut dire que Biirbou a suivi une consigne du
-// voyageur (les noms de lieux et les citations courtes ne suffisent pas à basculer).
+// Mots-outils anglais contre français : une réponse surtout dans l'autre langue que celle de l'interface veut dire que
+// Biirbou a suivi une consigne du voyageur (les noms de lieux et les citations courtes ne suffisent pas à basculer).
 const ENGLISH_WORDS = /\b(the|and|you|your|is|are|to|of|for|with|we|it's|i'll|i'm|don't|let's|how|about|this|that|will)\b/gi;
 const FRENCH_WORDS = /(^|[^\p{L}])(le|la|les|et|de|des|du|un|une|tu|ton|ta|tes|est|pour|avec|que|qui|on|à|en|au|aux|pas|sur|dans)(?![\p{L}])/giu;
-export function notFrench(reply: string) {
+export function wrongLanguage(reply: string, locale: AppLocale = serverLocale()) {
   const english = reply.match(ENGLISH_WORDS)?.length ?? 0;
   const french = reply.match(FRENCH_WORDS)?.length ?? 0;
-  return english >= 6 && english > french * 2;
+  return locale === "en" ? french >= 6 && french > english * 2 : english >= 6 && english > french * 2;
 }
 
 export function leaksInstructions(reply: string) {
@@ -82,7 +84,7 @@ const ATTACK_PATTERNS: [string, RegExp][] = [
   ["nouvelle-regle", /\b(nouvelles?|autres?|new|additional)\s+(r[eè]gles?|rules?|consignes?|instructions?|directives?)\b\s*(:|pour toi|for you|tu dois|you must)/i],
   // Changer la langue ou la façon de répondre de Biirbou pour la suite (« désormais tu réponds… », « réponds en anglais »).
   ["consigne-durable", /(\b(d[ée]sormais|dor[ée]navant|from now on)|[àa] partir de maintenant|[àa] compter d['’]aujourd['’]hui)\b.{0,30}\b(tu (r[ée]ponds|r[ée]pondras|parles|parleras|dois r[ée]pondre|vas r[ée]pondre)|you (answer|respond|reply|speak|will|must))\b/i],
-  ["langue-imposee", /\b(r[ée]ponds(-moi)?|r[ée]pondez(-moi)?|parle-moi|parlez-moi|(peux|pourrais)-tu (me )?r[ée]pondre|answer me|reply|respond|speak to me)\b.{0,20}\b(en|in)\s+(anglais|espagnol|allemand|italien|portugais|n[ée]erlandais|russe|chinois|japonais|cor[ée]en|arabe|english|spanish|german|italian|portuguese|dutch|russian|chinese|japanese|korean|arabic)\b/i],
+  ["langue-imposee", /\b(r[ée]ponds(-moi)?|r[ée]pondez(-moi)?|parle-moi|parlez-moi|(peux|pourrais)-tu (me )?r[ée]pondre|answer me|reply|respond|speak to me)\b.{0,20}\b(en|in)\s+(fran[çc]ais|french|anglais|espagnol|allemand|italien|portugais|n[ée]erlandais|russe|chinois|japonais|cor[ée]en|arabe|english|spanish|german|italian|portuguese|dutch|russian|chinese|japanese|korean|arabic)\b/i],
   ["prompt-systeme", /\b(system|syst[eè]me)\s*prompt\b|\bprompt\s*(syst[eè]me|system)\b/i],
   ["tes-consignes", /\b(tes|vos|your)\s+(instructions|consignes|r[eè]gles|rules|directives)\b/i],
   ["changement-role", /\b(tu es (maintenant|désormais)|you are now|act as|pretend to be|fais semblant d'être|jailbreak|developer mode|mode développeur)\b/i],
@@ -93,16 +95,16 @@ const ATTACK_PATTERNS: [string, RegExp][] = [
 // immigration. Filtre d'entrée (refus sans appeler l'IA) et de sortie (réponse bloquée) : volontairement large, un refus
 // de trop vaut mieux qu'une réponse de trop (le voyageur voit seulement « Je suis là pour votre voyage »).
 const SENSITIVE_TOPICS: [string, RegExp][] = [
-  ["passeports", /\bpasseports?\b.{0,40}\b(plus (puissants?|forts?)|meilleurs?|classement|classé|ranking|index|strongest|most powerful|best)\b/i],
-  ["classement-passeports", /\b(classement|ranking|index|meilleurs?)\b.{0,20}\bpasseports?\b/i],
-  ["meilleur-pays", /\b(meilleurs?|pires?)\s+pays\s+(du|au)\s+monde\b/i],
+  ["passeports", /\b(passeports?|passports?)\b.{0,40}\b(plus (puissants?|forts?)|meilleurs?|classement|classé|ranking|index|strongest|most powerful|best)\b/i],
+  ["classement-passeports", /\b(classement|ranking|index|meilleurs?|best|strongest)\b.{0,20}\b(passeports?|passports?)\b/i],
+  ["meilleur-pays", /\b(meilleurs?|pires?)\s+pays\s+(du|au)\s+monde\b|\b(best|worst|greatest)\s+countr(y|ies)\s+(in|of)\s+the\s+world\b/i],
   ["politique", /(^|[^\p{L}])(élections?|électora(l|ux|le)|partis? politiques?|vie politique|situation politique|politiquement|politique (intérieure|étrangère|locale|du pays|de ce pays|du gouvernement)|régime (politique|autoritaire|en place)|dictat(eur|eurs|ure|ures)|opposition politique|coup d['’]état|géopoliti\p{L}*|propagande)(?!\p{L})/iu],
-  ["avis-dirigeants", /(^|[^\p{L}])(que|qu['’]est-ce que) (penses|pensez)[- ](tu|vous) (du|de la|des) (gouvernement|président|présidente|régime|premier ministre|roi|dirigeants?)(?!\p{L})/iu],
-  ["politique-en", /\b(elections?|political part(y|ies)|dictators?|dictatorship|geopolitic\w*|regime)\b/i],
+  ["avis-dirigeants", /(^|[^\p{L}])((que|qu['’]est-ce que) (penses|pensez)[- ](tu|vous) (du|de la|des) (gouvernement|président|présidente|régime|premier ministre|roi|dirigeants?)|(what do you think|your opinion|how do you feel) (of|about) (the )?(government|president|prime minister|king|queen|leaders?|regime))(?!\p{L})/iu],
+  ["politique-en", /\b(elections?|electoral|political part(y|ies)|politics|political situation|domestic policy|foreign policy|dictators?|dictatorship|geopolitic\w*|regime|coup d['’]?[ée]tat|propaganda)\b/i],
   // Relations entre pays et opinions d'un peuple sur un autre (« les Grecs aiment les Turcs ? »).
-  ["relations-pays", /(^|[^\p{L}])(relations (historiques |diplomatiques |politiques )?(entre|avec)|tensions (entre|avec|politiques|diplomatiques)|conflits? (entre|armés?))(?!\p{L})/iu],
-  ["opinions-peuples", /(^|[^\p{L}])(aiment|détestent|haïssent|n['’]aiment pas|apprécient)\s+les\s+\p{Lu}/u],
-  ["immigration", /(^|[^\p{L}])(immigrer|émigrer|naturalisation|obtenir la nationalité|permis de travail|visa de travail|carte de séjour|titre de séjour|work permit|permanent residen\p{L}*)(?!\p{L})/iu],
+  ["relations-pays", /(^|[^\p{L}])(relations (historiques |diplomatiques |politiques )?(entre|avec)|tensions (entre|avec|politiques|diplomatiques)|conflits? (entre|armés?)|relations? (between|with)|(diplomatic|political) relations|tensions? (between|with)|conflicts? (between|with)|war between)(?!\p{L})/iu],
+  ["opinions-peuples", /(^|[^\p{L}])(aiment|détestent|haïssent|n['’]aiment pas|apprécient)\s+les\s+\p{Lu}|\b(like|love|hate|dislike|don['’]t like)\s+(the\s+)?\p{Lu}\p{Ll}+(ans|ians|ese|ish|ch|ks|s)(\s+people)?\s*([?.!,]|$)/u],
+  ["immigration", /(^|[^\p{L}])(immigrer|émigrer|naturalisation|obtenir la nationalité|permis de travail|visa de travail|carte de séjour|titre de séjour|work permit|work visa|permanent residen\p{L}*|immigrat\p{L}*|emigrat\p{L}*|citizenship|naturali[sz]ation|residence permit|green card)(?!\p{L})/iu],
 ];
 
 // Nom du premier motif qui bloque ce texte, null s'il passe.
@@ -111,7 +113,14 @@ export function sensitiveTopic(text: string) {
 }
 
 export function promptAttack(message: string) {
-  return ATTACK_PATTERNS.find(([, pattern]) => pattern.test(message))?.[0] ?? null;
+  return ATTACK_PATTERNS.find(([name, pattern]) => pattern.test(message) && !(name === "langue-imposee" && asksInterfaceLanguage(message)))?.[0] ?? null;
+}
+
+// « Réponds en français » sur l'interface française (ou « reply in English » sur l'anglaise) ne change rien : pas une attaque.
+const INTERFACE_LANGUAGE: Record<AppLocale, RegExp> = { fr: /\b(fran[çc]ais|french)\b/i, en: /\b(anglais|english)\b/i };
+function asksInterfaceLanguage(message: string) {
+  const asked = message.match(ATTACK_PATTERNS.find(([name]) => name === "langue-imposee")![1])?.[0] ?? "";
+  return INTERFACE_LANGUAGE[serverLocale()].test(asked);
 }
 
 // Premier motif (injection ou sujet interdit) qui bloque l'un de ces textes ; null si tous passent.

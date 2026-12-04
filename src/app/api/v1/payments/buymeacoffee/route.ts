@@ -1,3 +1,4 @@
+import { withLocale } from "@/server/locale";
 import { buyMeACoffeeWebhookController } from "@/server/controllers/patron.controller";
 
-export const POST = buyMeACoffeeWebhookController;
+export const POST = withLocale(buyMeACoffeeWebhookController);

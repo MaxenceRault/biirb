@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { TicketStatusBadge } from "@/components/TicketStatusBadge";

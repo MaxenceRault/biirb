@@ -1,3 +1,4 @@
+import { inPageLocale } from "@/server/pageLocale";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Footer } from "@/components/Footer";
@@ -15,14 +16,14 @@ import { landingAngleSchema } from "@/schemas/landing.schema";
 const LANDING_STORIES = 9;
 
 // Page d'arrivée d'une publicité (?angle=) ; null = accueil normal.
-async function resolveAngle(searchParams: PageProps<"/">["searchParams"]): Promise<LandingAngle | null> {
+async function resolveAngle(searchParams: PageProps<"/[locale]">["searchParams"]): Promise<LandingAngle | null> {
   const angle = landingAngleSchema.safeParse((await searchParams).angle);
   return angle.success ? angle.data : null;
 }
 
 // Accueil : présente Biirb (s'inspirer → préparer gratuitement → Biirbou → pass voyage).
 // Le flux complet des récits, ses filtres et la recherche sont sur la page Explorer (/explore).
-export default function Home({ searchParams }: PageProps<"/">) {
+export default function Home({ searchParams }: PageProps<"/[locale]">) {
   return (
     <>
       <Navbar />
@@ -42,16 +43,16 @@ export default function Home({ searchParams }: PageProps<"/">) {
   );
 }
 
-async function Landing({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+async function Landing({ searchParams }: Pick<PageProps<"/[locale]">, "searchParams">) {
   await connection();
 
   // Sections secondaires : une panne les omet sans bloquer l'accueil.
   const [angle, photos, destinations, archetypes, recent] = await Promise.all([
     resolveAngle(searchParams),
-    getHeroPhotos().catch(() => []),
-    getTrendingDestinations().catch(() => []),
+    inPageLocale(() => getHeroPhotos()).catch(() => []),
+    inPageLocale(() => getTrendingDestinations()).catch(() => []),
     listActiveArchetypes().catch(() => []),
-    getFeedPage({ limit: LANDING_STORIES })
+    inPageLocale(() => getFeedPage({ limit: LANDING_STORIES }))
       .then((page) => page.posts)
       .catch(() => []),
   ]);

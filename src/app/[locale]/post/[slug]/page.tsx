@@ -1,7 +1,8 @@
+import { inPageLocale } from "@/server/pageLocale";
+import { Link, permanentRedirect } from "@/i18n/navigation";
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense, type ReactNode } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -38,11 +39,11 @@ const resolvePost = cache(async (segment: string): Promise<ResolvedPost> => {
 
   const slug = postSlugSchema.safeParse(segment);
   if (!slug.success) return null;
-  const post = await getPostDetail(slug.data);
+  const post = await inPageLocale(() => getPostDetail(slug.data));
   return post ? { post } : null;
 });
 
-export async function generateMetadata({ params }: PageProps<"/post/[slug]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[locale]/post/[slug]">): Promise<Metadata> {
   const resolved = await resolvePost((await params).slug);
   if (!resolved || "redirectTo" in resolved) return {};
   const { post } = resolved;
@@ -69,7 +70,7 @@ export async function generateMetadata({ params }: PageProps<"/post/[slug]">): P
   };
 }
 
-export default function PostPage({ params }: PageProps<"/post/[slug]">) {
+export default function PostPage({ params }: PageProps<"/[locale]/post/[slug]">) {
   return (
     <>
       <Navbar />
@@ -81,14 +82,14 @@ export default function PostPage({ params }: PageProps<"/post/[slug]">) {
   );
 }
 
-async function PostContent({ params }: Pick<PageProps<"/post/[slug]">, "params">) {
-  const { slug } = await params;
+async function PostContent({ params }: Pick<PageProps<"/[locale]/post/[slug]">, "params">) {
+  const { slug, locale } = await params;
   // Dates relatives : calculées à chaque requête.
   await connection();
   const resolved = await resolvePost(slug);
   if (!resolved) notFound();
   // Les liens déjà partagés restent valides.
-  if ("redirectTo" in resolved) permanentRedirect(resolved.redirectTo);
+  if ("redirectTo" in resolved) return permanentRedirect({ href: resolved.redirectTo, locale });
   const { post } = resolved;
   const [likeCount, comments] = await Promise.all([getLikeCount(post.id), listComments(post.id).catch(() => [])]);
 

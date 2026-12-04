@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -25,6 +25,7 @@ export type TripSummary = {
 
 export function TripCard({ trip }: { trip: TripSummary }) {
   const t = useTranslations("Planner");
+  const locale = useLocale();
   const format = useFormatter();
 
   return (
@@ -36,7 +37,7 @@ export function TripCard({ trip }: { trip: TripSummary }) {
         <span className="flex items-center justify-between gap-2">
           <span className="font-display text-label-sm text-ink-soft uppercase">
             {flagEmoji(trip.destination_country_code)}{" "}
-            {trip.destination_name ?? countryName(trip.destination_country_code, "fr")}
+            {trip.destination_name ?? countryName(trip.destination_country_code, locale)}
             {trip.destination_count > 1 && ` ${t("trip.moreStops", { count: trip.destination_count - 1 })}`}
           </span>
           {trip.role && trip.role !== "owner" && (

@@ -1,8 +1,9 @@
+import { inPageLocale } from "@/server/pageLocale";
+import { Link, permanentRedirect } from "@/i18n/navigation";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { StoryCard, StoryGrid } from "@/components/StoryCard";
@@ -12,7 +13,7 @@ import { flagEmoji } from "@/lib/country";
 import { countryPlaceId, getPostsByPlace, legacyPlaceId, type PlacePosts } from "@/server/services/post.service";
 import { legacyPlaceQuerySchema, placePageQuerySchema } from "@/schemas/post.schema";
 
-type SearchParams = PageProps<"/tags">["searchParams"];
+type SearchParams = PageProps<"/[locale]/tags">["searchParams"];
 
 // /tags?place=<numéro GeoNames> ou /tags?country=FR. Ancien lien (&state=…&city=…) → 308 vers le lieu. Inconnu → 404.
 const getPlacePosts = cache(async (params: Awaited<SearchParams>): Promise<PlacePosts | null> => {
@@ -20,14 +21,14 @@ const getPlacePosts = cache(async (params: Awaited<SearchParams>): Promise<Place
   if (!query.success) {
     const legacy = legacyPlaceQuerySchema.safeParse(params);
     const placeId = legacy.success ? legacyPlaceId(legacy.data.country, legacy.data.city ?? null) : null;
-    if (placeId) permanentRedirect(`/tags?place=${placeId}`);
+    if (placeId) permanentRedirect({ href: `/tags?place=${placeId}`, locale: await getLocale() });
     return null;
   }
   const placeId = "place" in query.data ? query.data.place : countryPlaceId(query.data.country);
-  return placeId ? getPostsByPlace(placeId) : null;
+  return placeId ? inPageLocale(() => getPostsByPlace(placeId)) : null;
 });
 
-export async function generateMetadata({ searchParams }: PageProps<"/tags">): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: PageProps<"/[locale]/tags">): Promise<Metadata> {
   const result = await getPlacePosts(await searchParams);
   if (!result) return {};
 
@@ -35,7 +36,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/tags">): Pr
   return { title: t("metaTitle", { place: result.place.name }) };
 }
 
-export default function TagsPage({ searchParams }: PageProps<"/tags">) {
+export default function TagsPage({ searchParams }: PageProps<"/[locale]/tags">) {
   return (
     <>
       <Navbar />

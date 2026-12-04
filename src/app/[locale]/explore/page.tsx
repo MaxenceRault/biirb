@@ -1,5 +1,6 @@
+import { inPageLocale } from "@/server/pageLocale";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { getTranslations } from "next-intl/server";
@@ -18,7 +19,7 @@ import { listActiveArchetypes } from "@/server/services/archetype.service";
 import { getFeedPage, getTrendingDestinations, searchPosts } from "@/server/services/post.service";
 import { searchQuerySchema } from "@/schemas/post.schema";
 
-type SearchParams = PageProps<"/explore">["searchParams"];
+type SearchParams = PageProps<"/[locale]/explore">["searchParams"];
 
 // Lus par le feed et par la colonne de gauche : une seule requête par affichage.
 const getArchetypes = cache(listActiveArchetypes);
@@ -37,7 +38,7 @@ async function resolveArchetype(searchParams: SearchParams, archetypes: Archetyp
 }
 
 // Explorer : tous les récits de la communauté (filtres, recherche ?q=, infinite scroll). L'accueil (/) présente Biirb.
-export default function Explore({ searchParams }: PageProps<"/explore">) {
+export default function Explore({ searchParams }: PageProps<"/[locale]/explore">) {
   return (
     <>
       <Navbar />
@@ -89,7 +90,7 @@ async function LeftSidebar({ searchParams }: { searchParams: SearchParams }) {
 // Section secondaire : une panne n'empêche pas l'accueil de s'afficher, la section est simplement omise.
 async function RightSidebar() {
   await connection();
-  const destinations = await getTrendingDestinations().catch(() => []);
+  const destinations = await inPageLocale(() => getTrendingDestinations()).catch(() => []);
 
   return (
     <>
@@ -103,7 +104,7 @@ function SidebarSkeleton() {
   return <div className="h-64 animate-pulse rounded-lg bg-surface-muted" />;
 }
 
-async function Feed({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+async function Feed({ searchParams }: Pick<PageProps<"/[locale]">, "searchParams">) {
   // Dates relatives : rendu à chaque requête.
   await connection();
   const params = await searchParams;
@@ -119,7 +120,7 @@ async function Feed({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
     // Server Component = couche controller : appel direct au service.
     archetypes = await getArchetypes();
     archetype = (await resolveArchetype(searchParams, archetypes)) ?? undefined;
-    page = await getFeedPage({ archetype });
+    page = await inPageLocale(() => getFeedPage({ archetype }));
   } catch {
     page = null;
   }
@@ -152,7 +153,7 @@ async function SearchResults({ query }: { query: string }) {
 
   let posts: FeedPage["posts"] | null;
   try {
-    posts = await searchPosts(query);
+    posts = await inPageLocale(() => searchPosts(query));
   } catch {
     posts = null;
   }

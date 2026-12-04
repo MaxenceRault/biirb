@@ -1,4 +1,5 @@
 import "server-only";
+import { serverLocale } from "@/server/locale";
 import { trackServerEvent } from "@/server/services/analytics.service";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
@@ -12,7 +13,7 @@ import { transportLinks } from "@/lib/transport";
 import { deleteTrip as deleteTripRow, findTripItems, findTripLodgings, insertPinnedTripItems, insertTrip, replaceTripDayItems, replaceTripPlan, saveDayAnecdotes, type TripDayRow, type TripDestinationRow, type TripItemRow, type TripPlan, type TripRow, type TripStopRow, upsertTripDays, upsertTripLodging } from "@/server/repositories/trip.repository";
 import { type CreateTripInput, TRIP_ITEM_CATEGORIES, TRIP_ITEM_MAX_DURATION, TRIP_ITEM_MIN_DURATION, TRIP_MAX_DAYS, TRIP_PREFERENCE_KEYS, type TripPreferenceKey, type TripPreferences } from "@/schemas/trip.schema";
 import { chargeAiCall, countFilterBlock, findTripFor, getTrip, logAiError, planLock, TripError } from "@/server/services/trip.service";
-import { DAY_SCHEMA, DAY_SYSTEM_PROMPT, EXCLUDED_DESTINATION_COUNTRIES, PLAN_SCHEMA, SYSTEM_PROMPT } from "@/server/tripPrompts";
+import { DAY_SCHEMA, DAY_SYSTEM_PROMPT, EXCLUDED_DESTINATION_COUNTRIES, inInterfaceLanguage, PLAN_SCHEMA, SYSTEM_PROMPT } from "@/server/tripPrompts";
 import { allTripDays, isDuringTrip, timeRange, tripLength } from "@/server/tripDays";
 import { destinationLabel, placeLabel, routeOrder, stepPlace, tripDestinations } from "@/server/services/trip-map.service";
 import { blockedBy, cleanLine, comparableTitle, cutAtSentence, isPromptAttack, isSensitiveTopic, leaksInstructions, withoutLinks, withoutTags } from "@/server/aiGuard";
@@ -346,7 +347,7 @@ async function generatePlan(request: PlanRequest): Promise<{ title: string; plan
   try {
     const long = tripLength(request.startDate, request.endDate) > DETAILED_TRIP_MAX_DAYS;
     raw = await generateJson({
-      system: SYSTEM_PROMPT,
+      system: inInterfaceLanguage(SYSTEM_PROMPT),
       prompt: buildPrompt(request),
       schema: PLAN_SCHEMA,
       // Planning complet : réflexion élevée (saison, lumière du jour, distances, rythme) avant d'écrire.
@@ -375,7 +376,7 @@ async function generatePlan(request: PlanRequest): Promise<{ title: string; plan
   // Titre d'un récit recopié (ex. à la demande des envies) : remplacé par un titre neutre.
   const copied = request.posts.some((post) => comparableTitle(post.title) === comparableTitle(parsed.data.title));
   const title = copied
-    ? (await getTranslations({ locale: "fr", namespace: "Planner" }))("trip.defaultTitle", {
+    ? (await getTranslations({ locale: serverLocale(), namespace: "Planner" }))("trip.defaultTitle", {
         destination: request.destinations[0].split(",")[0],
         count: tripLength(request.startDate, request.endDate),
       })
@@ -573,7 +574,7 @@ async function generateDay(request: DayRequest): Promise<{ items: TripPlan["item
   let raw: unknown;
   try {
     // Une journée complète : même réflexion élevée que le planning entier.
-    raw = await generateJson({ system: DAY_SYSTEM_PROMPT, prompt, schema: DAY_SCHEMA, thinking: "high", timeoutMs: PLAN_TIMEOUT_MS });
+    raw = await generateJson({ system: inInterfaceLanguage(DAY_SYSTEM_PROMPT), prompt, schema: DAY_SCHEMA, thinking: "high", timeoutMs: PLAN_TIMEOUT_MS });
   } catch (error) {
     logAiError(error);
     throw new TripError("AI_UNAVAILABLE");

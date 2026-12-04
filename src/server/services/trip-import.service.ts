@@ -1,4 +1,5 @@
 import "server-only";
+import { inInterfaceLanguage } from "@/server/tripPrompts";
 import { Type, type Schema } from "@google/genai";
 import { z } from "zod";
 import { generateJson } from "@/server/infra/ai";
@@ -197,7 +198,7 @@ export async function importTripDocument(userId: string, file: File): Promise<Im
   let raw: unknown;
   try {
     raw = await generateJson({
-      system: IMPORT_SYSTEM_PROMPT,
+      system: inInterfaceLanguage(IMPORT_SYSTEM_PROMPT),
       prompt: [
         `<aujourdhui>${today}</aujourdhui>`,
         text === null ? "<document>(PDF joint)</document>" : `<document>\n${text}\n</document>`,

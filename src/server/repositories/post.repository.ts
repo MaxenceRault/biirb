@@ -2,6 +2,7 @@ import "server-only";
 import type { UserRole } from "@/lib/roles";
 import type { PostBody } from "@/schemas/post.schema";
 import { getDb } from "@/server/infra/db";
+import { archetypeLabelSql } from "@/server/repositories/archetype.repository";
 import { getBucket, publicUrl } from "@/server/infra/storage";
 
 // Photos des posts et avatars (public en lecture).
@@ -199,7 +200,7 @@ export async function findPostDetail(key: { slug: string } | { id: number }): Pr
   const { rows } = await db.query<PostDetailRow>(
     `select p.id, p.title, p.slug, p.photo_url, p.photo_alt, p.short_description, p.long_description, p.body,
        p.destination_country_code, p.destination_place_id, p.start_date, p.end_date, p.created_at,
-       json_build_object('slug', a.slug, 'label', a.label) as archetype,
+       json_build_object('slug', a.slug, 'label', ${archetypeLabelSql()}) as archetype,
        ${AUTHOR_JSON} as author,
        coalesce(
          (select json_agg(json_build_object('tag', json_build_object(
@@ -347,10 +348,11 @@ export type FeedPostRow = {
 };
 
 // Pagination par curseur : les ids croissent dans le temps.
-const FEED_SELECT = `select p.id, p.title, p.slug, p.short_description, p.photo_url, p.photo_alt,
+// Fonction : libellé du type de récit dans la langue de chaque requête.
+const feedSelect = () => `select p.id, p.title, p.slug, p.short_description, p.photo_url, p.photo_alt,
        p.destination_country_code, p.destination_place_id, p.created_at,
        (select count(*)::int from post_like l where l.post_id = p.id) as like_count,
-       json_build_object('slug', a.slug, 'label', a.label) as archetype,
+       json_build_object('slug', a.slug, 'label', ${archetypeLabelSql()}) as archetype,
        ${AUTHOR_JSON} as author
      from post p
      join archetype a on a.id = p.archetype_id
@@ -367,7 +369,7 @@ export async function findFeedPosts({
 }): Promise<FeedPostRow[]> {
   const db = await getDb();
   const { rows } = await db.query<FeedPostRow>(
-    `${FEED_SELECT}
+    `${feedSelect()}
      where not p.is_hidden
        and ($1::text is null or a.slug = $1)
        and ($2::int is null or p.id < $2)
@@ -465,7 +467,7 @@ export async function searchFeedPosts({
        from post p
        where not p.is_hidden
      )
-     ${FEED_SELECT}
+     ${feedSelect()}
      join ranked r on r.id = p.id
      where r.rank is not null
      order by r.rank, p.id desc
@@ -505,7 +507,7 @@ export async function findPostsForAdmin({
   const [posts, count] = await Promise.all([
     db.query<AdminPostRow>(
       `select p.id, p.title, p.slug, p.photo_url, p.is_hidden, p.created_at,
-         json_build_object('slug', a.slug, 'label', a.label) as archetype,
+         json_build_object('slug', a.slug, 'label', ${archetypeLabelSql()}) as archetype,
          json_build_object('id', u.id, 'username', u.username, 'display_name', u.display_name) as author,
          (select count(*)::int from post_report r where r.post_id = p.id and r.status = 'open') as open_report_count
        from post p

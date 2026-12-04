@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
-import { useFormatter, useNow, useTranslations } from "next-intl";
+import { useFormatter, useNow, useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
 import { ReasoningText } from "@/components/ui/ReasoningText";
 import { Button, buttonClassName } from "@/components/ui/Button";
@@ -14,6 +13,7 @@ import { FormError } from "@/components/ui/FormError";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { OnlineOnly } from "@/components/ui/OnlineOnly";
+import { ItemNote, TripNotepad } from "@/components/TripNotes";
 import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -81,6 +81,8 @@ export type Trip = {
   traveler_count: number;
   // Ce que Biirbou a retenu de la discussion (contraintes durables) : null si rien.
   memory: string | null;
+  // Bloc-notes des voyageurs (jamais lu par Biirbou) : null si vide.
+  notes: string | null;
   // Version du titre et du budget, renvoyée dans If-Match (conflit entre membres → 412).
   version: number;
 };
@@ -100,6 +102,8 @@ export type TripItem = {
   origin: "ai" | "manual";
   // Nom du lieu donné par Biirbou (temps de trajet) ; null : pas de lieu précis.
   place_name: string | null;
+  // Note des voyageurs (lien, rendez-vous…), cachée par défaut ; null : aucune.
+  note: string | null;
   source_post: { id: number; title: string; slug: string } | null;
   // « Garder cette activité » : Biirbou ne la modifie ni ne la supprime jamais.
   pinned: boolean;
@@ -445,6 +449,8 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   const { frozen } = state.data.lock;
   // Lecteur, ou voyage terminé (programme figé) : consultation seule (l'API refuse de toute façon les modifications).
   const canEdit = role !== "viewer" && !frozen;
+  // Notes : pas le programme, modifiables par les éditeurs même après le voyage.
+  const canNote = role !== "viewer";
 
   return (
     <div className="flex flex-col gap-6">
@@ -560,6 +566,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
               mutate={mutate}
             />
           </OnlineOnly>
+          <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
           {state.data.journal?.finalized_at && <AfterTripSoon />}
         </div>
       ) : (
@@ -570,6 +577,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
               items={items}
               mutate={mutate}
               canEdit={canEdit}
+              canNote={canNote}
               passActive={pass.active}
               mapsUrls={mapsUrls}
               impacts={state.data.impacts}
@@ -586,6 +594,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
             <OnlineOnly>
               <CopilotCard detail={state.data} onOpen={openCopilot} />
             </OnlineOnly>
+            <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
             {/* Avant le départ : préparer (pass, checklist, budget) ; pendant : seulement ce qui sert sur place. */}
             {view === "plan" && !pass.active && <TripPassCard pass={pass} onOpen={() => setPassFeature("info")} />}
             {view === "plan" && (
@@ -673,6 +682,7 @@ function TripHeader({
   onDelete: () => void;
 }) {
   const t = useTranslations("Planner");
+  const locale = useLocale();
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   // Version du titre au début de l'édition (If-Match) : la synchronisation ne doit pas masquer un conflit. null : pas d'édition.
@@ -737,7 +747,7 @@ function TripHeader({
             </Link>
             <span aria-hidden="true"> / </span>
             {flagEmoji(trip.destination_country_code)}{" "}
-            {trip.destination_name ?? countryName(trip.destination_country_code, "fr")}
+            {trip.destination_name ?? countryName(trip.destination_country_code, locale)}
           </nav>
 
           {editing ? (
@@ -927,6 +937,7 @@ function DayPlanner({
   lodgings,
   mutate,
   canEdit,
+  canNote,
   passActive,
   mapsUrls,
   impacts,
@@ -940,6 +951,7 @@ function DayPlanner({
   lodgings: TripLodging[];
   mutate: Mutate;
   canEdit: boolean;
+  canNote: boolean;
   passActive: boolean;
   mapsUrls: Record<string, string> | null;
   impacts: TripDetail["impacts"];
@@ -1102,6 +1114,7 @@ function DayPlanner({
                   days={days}
                   mutate={mutate}
                   canEdit={canEdit}
+                  canNote={canNote}
                   onAsk={() =>
                     onAsk({
                       kind: "chat",
@@ -1157,6 +1170,7 @@ function ItemRow({
   days,
   mutate,
   canEdit,
+  canNote,
   onAsk,
 }: {
   item: TripItem;
@@ -1166,6 +1180,7 @@ function ItemRow({
   days: string[];
   mutate: Mutate;
   canEdit: boolean;
+  canNote: boolean;
   onAsk: () => void;
 }) {
   const t = useTranslations("Planner");
@@ -1222,7 +1237,7 @@ function ItemRow({
   // (récit source) garde son comportement.
   function openFromCard(event: MouseEvent<HTMLLIElement>) {
     if (!canEdit || !online || window.matchMedia(SM_UP).matches) return;
-    if ((event.target as Element).closest("a, button")) return;
+    if ((event.target as Element).closest("a, button, details, form")) return;
     setMenuOpen((open) => !open);
   }
 
@@ -1260,6 +1275,7 @@ function ItemRow({
         )}
         <ItemWarnings warnings={warnings} days={days} />
         <ItemOrigin item={item} />
+        <ItemNote itemId={item.id} title={item.title} note={item.note} canEdit={canNote} mutate={mutate} />
       </div>
       {canEdit && (
         <>

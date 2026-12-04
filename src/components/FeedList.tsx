@@ -6,7 +6,7 @@ import { TravelCard } from "@/components/TravelCard";
 import { Button } from "@/components/ui/Button";
 import type { FeedPost } from "@/lib/posts";
 import { setReactionFromServer, type ReactionState } from "@/client/reactions-store";
-import { apiFetch, getSessionSnapshot } from "@/client/session";
+import { apiFetch, getSessionSnapshot, localeHeaders } from "@/client/session";
 
 type FeedListProps = {
   initialPosts: FeedPost[];
@@ -52,7 +52,7 @@ export function FeedList({ initialPosts, initialCursor, archetype, now }: FeedLi
 
     const params = new URLSearchParams({ cursor: String(cursor) });
     if (archetype) params.set("archetype", archetype);
-    const response = await fetch(`/api/v1/posts?${params}`).catch(() => null);
+    const response = await fetch(`/api/v1/posts?${params}`, { headers: localeHeaders() }).catch(() => null);
     const data = response?.ok ? await response.json().catch(() => null) : null;
 
     if (!data) return setStatus("error");

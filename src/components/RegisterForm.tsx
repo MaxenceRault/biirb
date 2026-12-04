@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
@@ -14,6 +13,7 @@ import { authErrorCode, nextPathAfterLogin, postAuth, saveSession } from "@/clie
 
 export function RegisterForm() {
   const t = useTranslations("Auth");
+  const locale = useLocale();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -33,6 +33,7 @@ export function RegisterForm() {
       email: form.get("email"),
       password: form.get("password"),
       acceptTerms: form.get("acceptTerms") === "on",
+      locale,
     });
     setPending(false);
 

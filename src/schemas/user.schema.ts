@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOCALES } from "@/lib/locales";
 import { USER_ROLES } from "@/lib/roles";
 
 // Mêmes règles que la table users.
@@ -37,6 +38,9 @@ export const updateProfileSchema = z.strictObject({
 
 // PUT /api/v1/users/me/badge : null rend le badge du rôle. Débloqué ou non : vérifié par le service.
 export const displayedBadgeSchema = z.strictObject({ badge: z.enum(USER_ROLES).nullable() });
+
+// Langue de l'interface (sélecteur de la Navbar) : emails, notifications, exports et Biirbou.
+export const userLocaleSchema = z.strictObject({ locale: z.enum(LOCALES) });
 
 // Pseudo dans l'URL (/api/v1/users/{pseudo}, /profile/{pseudo}) : mêmes règles que la table users.
 export const usernameParamSchema = z.string().regex(new RegExp(USERNAME_PATTERN));

@@ -39,10 +39,15 @@ import {
   updateDevTicket,
   getSales,
   listUserTransactions,
+  createCampaign,
+  listCampaigns,
+  stopCampaign,
 } from "@/server/services/admin.service";
 import {
   adminCloseReportsSchema,
   adminCreateBannedWordSchema,
+  adminCreateCampaignSchema,
+  campaignIdParamSchema,
   adminGiftWalletPassesSchema,
   adminGrantTripPassSchema,
   adminPostsQuerySchema,
@@ -246,6 +251,31 @@ export function giftWalletPassesController(request: Request) {
   });
 }
 
+// GET /api/v1/admin/campaigns
+export function listCampaignsController(request: Request) {
+  return withAdmin(request, async () => json(await listCampaigns()));
+}
+
+// POST /api/v1/admin/campaigns { name, startsOn, endsOn, passCount, passExpiresOn? }
+export function createCampaignController(request: Request) {
+  return withAdmin(request, async (adminId) => {
+    const body = await parseBody(request, adminCreateCampaignSchema);
+    if (!body) return errorResponse(400, "INVALID_INPUT");
+    await createCampaign(adminId, body);
+    return new Response(null, { status: 204 });
+  });
+}
+
+// DELETE /api/v1/admin/campaigns/[id] : en cours → terminée maintenant ; à venir → supprimée.
+export function stopCampaignController(request: Request, { params }: Context) {
+  return withAdmin(request, async (adminId) => {
+    const id = campaignIdParamSchema.safeParse((await params).id);
+    if (!id.success) return errorResponse(400, "INVALID_INPUT");
+    await stopCampaign(adminId, id.data);
+    return new Response(null, { status: 204 });
+  });
+}
+
 // DELETE /api/v1/admin/trip-passes/[id]
 export function revokeTripPassController(request: Request, { params }: Context) {
   return withAdmin(request, async (adminId) => {
@@ -371,6 +401,7 @@ const ADMIN_ERROR_STATUS: Record<AdminError["code"], number> = {
   PASS_ALREADY_ACTIVE: 409,
   EMAIL_MISMATCH: 409,
   USER_NOT_FOUND: 404,
+  CAMPAIGN_OVERLAP: 409,
 };
 
 function handleError(error: unknown) {

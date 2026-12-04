@@ -1,4 +1,5 @@
 import "server-only";
+import { serverLocale } from "@/server/locale";
 import { type CityMatch, countryPlace, findCitiesInText, getPlace, type Place, placeCoordinates, timeZoneAt } from "@/server/services/location.service";
 import { forecastDays, type ForecastResult } from "@/server/services/weather.service";
 import { countryName } from "@/lib/country";
@@ -238,12 +239,12 @@ export function stepPlace(step: TripDestinationRow): Place | null {
 }
 
 export function destinationLabel(step: TripDestinationRow) {
-  return stepPlace(step)?.label ?? countryName(step.country_code, "fr");
+  return stepPlace(step)?.label ?? countryName(step.country_code, serverLocale());
 }
 
 // Libellé d'un lieu enregistré (récit, tag) : « Nauplie, Péloponnèse, Grèce ».
 export function placeLabel(placeId: number | null, country: string) {
-  return (placeId !== null ? getPlace(placeId)?.label : null) ?? countryName(country, "fr");
+  return (placeId !== null ? getPlace(placeId)?.label : null) ?? countryName(country, serverLocale());
 }
 
 
@@ -278,5 +279,5 @@ export function dayMapsUrls(trip: TripRow, items: TripItemRow[]): Record<string,
 function mapsArea(destinations: TripDestinationRow[]) {
   if (destinations.length === 1) return destinationLabel(destinations[0]);
   const countries = new Set(destinations.map((place) => place.country_code));
-  return countries.size === 1 ? countryName(destinations[0].country_code, "fr") : null;
+  return countries.size === 1 ? countryName(destinations[0].country_code, serverLocale()) : null;
 }

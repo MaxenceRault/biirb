@@ -1,4 +1,5 @@
+import { withLocale } from "@/server/locale";
 import { createArchetypeController, listArchetypesController } from "@/server/controllers/admin.controller";
 
-export const GET = listArchetypesController;
-export const POST = createArchetypeController;
+export const GET = withLocale(listArchetypesController);
+export const POST = withLocale(createArchetypeController);

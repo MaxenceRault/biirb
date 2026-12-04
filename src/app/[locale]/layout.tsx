@@ -5,8 +5,11 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
-import "./globals.css";
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { locale as rootLocale } from "next/root-params";
+import { isLocale, LOCALES } from "@/lib/locales";
+import "../globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -28,8 +31,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const locale = await getLocale();
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/[locale]">) {
+  const locale = await rootLocale();
+  if (!isLocale(locale)) notFound();
   const analytics = getAnalyticsConfig();
 
   return (

@@ -1,9 +1,11 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Suspense } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getPathname } from "@/i18n/navigation";
 import { buttonClassName } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { NavbarAccount } from "@/components/NavbarAccount";
 import { NavbarLinks } from "@/components/NavbarLinks";
 import { NavbarMobileMenu } from "@/components/NavbarMobileMenu";
@@ -31,6 +33,9 @@ export async function Navbar() {
             </Suspense>
           </nav>
 
+          <Suspense fallback={<span aria-hidden="true" className="block h-9 w-12" />}>
+            <LanguageSwitcher />
+          </Suspense>
           <Suspense fallback={<span aria-hidden="true" className="block h-9 w-28" />}>
             <NavbarAccount />
           </Suspense>
@@ -45,9 +50,10 @@ export async function Navbar() {
 
 async function SearchForm() {
   const t = await getTranslations("Navbar");
+  const action = getPathname({ href: "/explore", locale: await getLocale() });
 
   return (
-    <form role="search" action="/explore" method="get">
+    <form role="search" action={action} method="get">
       <div className="flex items-center rounded-lg border border-transparent bg-surface-muted p-1.5 transition focus-within:border-accent focus-within:bg-surface">
         <Icon name="search" className="ml-2 size-4.5 shrink-0 text-ink-soft" />
         <input

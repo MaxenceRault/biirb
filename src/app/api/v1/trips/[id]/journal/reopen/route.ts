@@ -1,3 +1,4 @@
+import { withLocale } from "@/server/locale";
 import { reopenTripJournalController } from "@/server/controllers/trip.controller";
 
-export const POST = reopenTripJournalController;
+export const POST = withLocale(reopenTripJournalController);

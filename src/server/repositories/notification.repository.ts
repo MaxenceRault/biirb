@@ -1,4 +1,5 @@
 import "server-only";
+import type { AppLocale } from "@/lib/locales";
 import { getDb } from "@/server/infra/db";
 import type { NotificationKind } from "@/schemas/notification.schema";
 
@@ -103,13 +104,15 @@ export type NotificationChannels = {
   // null : email non choisi pour ce voyage, ou compte banni.
   email: string | null;
   subscriptions: { endpoint: string; p256dh: string; auth: string }[];
+  // Langue du destinataire : texte de la notification et du lien.
+  locale: AppLocale;
 };
 
 // Destinataires qui ont choisi le push ou l'email pour ce voyage (emails et abonnements : jamais renvoyés au client).
 export async function findNotificationChannels(tripId: number, userIds: string[]): Promise<NotificationChannels[]> {
   const db = await getDb();
   const { rows } = await db.query<NotificationChannels>(
-    `select u.id as user_id,
+    `select u.id as user_id, u.locale,
        case when s.email and u.banned_at is null then u.email end as email,
        case when s.push and u.banned_at is null then coalesce(
          (select json_agg(json_build_object('endpoint', p.endpoint, 'p256dh', p.p256dh, 'auth', p.auth))

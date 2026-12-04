@@ -12,6 +12,7 @@ import {
   ProfileError,
   setMyAvatar,
   setMyBadge,
+  setMyLocale,
   updateMyProfile,
 } from "@/server/services/user.service";
 import {
@@ -20,6 +21,7 @@ import {
   PROFILE_IMAGE_MAX_BYTES,
   profileImageSchema,
   updateProfileSchema,
+  userLocaleSchema,
   usernameParamSchema,
 } from "@/schemas/user.schema";
 import { logError } from "@/server/logger";
@@ -63,6 +65,25 @@ export async function setMyBadgeController(request: Request) {
 
   try {
     return Response.json(await setMyBadge(userId, body.data.badge));
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// PUT /api/v1/users/me/locale { locale } : langue de l'interface, gardée pour ce que le serveur envoie sans page ouverte.
+export async function setMyLocaleController(request: Request) {
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+
+  const { max, windowMs } = getConfig().rateLimits.profileUpdate;
+  if (isRateLimited(`users:update:${userId}`, max, windowMs)) return errorResponse(429, "TOO_MANY_REQUESTS");
+
+  const body = userLocaleSchema.safeParse(await readJson(request));
+  if (!body.success) return errorResponse(400, "INVALID_INPUT");
+
+  try {
+    await setMyLocale(userId, body.data.locale);
+    return new Response(null, { status: 204 });
   } catch (error) {
     return handleError(error);
   }

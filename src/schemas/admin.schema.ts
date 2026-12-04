@@ -2,7 +2,7 @@ import { z } from "zod";
 import { BANNED_KINDS, BANNED_REASONS } from "@/server/moderationFilter";
 import { USER_ROLES } from "@/lib/roles";
 import { USERNAME_PATTERN } from "@/schemas/user.schema";
-import { TRIP_PASS_GIFT_MAX } from "@/schemas/trip.schema";
+import { CAMPAIGN_NAME_MAX, TRIP_PASS_GIFT_MAX } from "@/schemas/trip.schema";
 
 // 50 lignes par page.
 const search = z.string().trim().min(1).max(60).optional();
@@ -68,6 +68,22 @@ export const adminGiftWalletPassesSchema = z.strictObject({
     .optional(),
 });
 
+// POST /api/v1/admin/campaigns : jours de Paris, inclus (du premier au dernier jour). passExpiresOn : date limite
+// d'activation des pass offerts, jamais avant le dernier jour (un compte créé ce jour-là aurait des pass déjà périmés).
+export const adminCreateCampaignSchema = z
+  .strictObject({
+    name: z.string().trim().min(3).max(CAMPAIGN_NAME_MAX),
+    startsOn: z.iso.date().refine((day) => day >= new Date().toISOString().slice(0, 10)),
+    endsOn: z.iso.date(),
+    passCount: z.number().int().min(1).max(TRIP_PASS_GIFT_MAX),
+    passExpiresOn: z.iso.date().optional(),
+  })
+  .refine((campaign) => campaign.endsOn >= campaign.startsOn, { path: ["endsOn"] })
+  .refine((campaign) => !campaign.passExpiresOn || campaign.passExpiresOn >= campaign.endsOn, { path: ["passExpiresOn"] });
+
+export const campaignIdParamSchema = z.coerce.number().int().positive().max(2_147_483_647);
+
+export type AdminCreateCampaignInput = z.infer<typeof adminCreateCampaignSchema>;
 export type AdminGrantTripPassInput = z.infer<typeof adminGrantTripPassSchema>;
 export type AdminGiftWalletPassesInput = z.infer<typeof adminGiftWalletPassesSchema>;
 export type AdminCreateBannedWordInput = z.infer<typeof adminCreateBannedWordSchema>;

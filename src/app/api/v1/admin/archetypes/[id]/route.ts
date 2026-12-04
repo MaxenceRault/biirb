@@ -1,3 +1,4 @@
+import { withLocale } from "@/server/locale";
 import { updateArchetypeController } from "@/server/controllers/admin.controller";
 
-export const PATCH = updateArchetypeController;
+export const PATCH = withLocale(updateArchetypeController);

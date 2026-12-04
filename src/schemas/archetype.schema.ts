@@ -11,10 +11,19 @@ const description = z
   .max(200)
   .transform((value) => value || null);
 
+// Traduction anglaise : vide → null (le français est affiché sur /en).
+const labelEn = z
+  .string()
+  .trim()
+  .max(40)
+  .transform((value) => value || null);
+
 // Slug calculé à partir du libellé s'il n'est pas fourni.
 export const createArchetypeSchema = z.strictObject({
   label,
   description: description.optional(),
+  labelEn: labelEn.optional(),
+  descriptionEn: description.optional(),
   slug: archetypeSlugSchema.optional(),
 });
 
@@ -23,6 +32,8 @@ export const updateArchetypeSchema = z
   .strictObject({
     label,
     description,
+    labelEn,
+    descriptionEn: description,
     isActive: z.boolean(),
   })
   .partial()

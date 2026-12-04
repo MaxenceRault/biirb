@@ -1,3 +1,4 @@
+import { withLocale } from "@/server/locale";
 import { exportTripCalendarController } from "@/server/controllers/trip.controller";
 
-export const GET = exportTripCalendarController;
+export const GET = withLocale(exportTripCalendarController);

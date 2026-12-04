@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
 import { Biirbou, type BiirbouMood } from "@/components/ui/Biirbou";
 import { useOnline } from "@/client/hooks/useOnline";
@@ -719,12 +718,13 @@ export function TripCopilot({
 // « Biirbou sait que… » : ce que le copilote reçoit avec chaque message (mêmes données que le prompt, côté serveur).
 function CopilotContext({ detail, mutate }: { detail: TripDetail; mutate: Mutate }) {
   const t = useTranslations("Planner");
+  const locale = useLocale();
   const format = useFormatter();
   const { trip, items, spending, role } = detail;
   const today = localDay(new Date());
   const moment = tripMoment(trip, today);
   const todayCount = items.filter((item) => item.day === today).length;
-  const places = trip.destinations.length > 0 ? trip.destinations.map((place) => place.name) : [trip.destination_name ?? countryName(trip.destination_country_code, "fr")];
+  const places = trip.destinations.length > 0 ? trip.destinations.map((place) => place.name) : [trip.destination_name ?? countryName(trip.destination_country_code, locale)];
   const money = (minor: number) =>
     format.number(minor / 10 ** currencyDecimals(spending.currency), {
       style: "currency",

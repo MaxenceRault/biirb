@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -30,6 +30,7 @@ const MAX_ITEMS = 4;
 // sinon le prochain voyage. Rien sans voyage en cours ni à venir.
 export function CurrentTripCard({ className = "" }: { className?: string }) {
   const t = useTranslations("CurrentTrip");
+  const locale = useLocale();
   const format = useFormatter();
   const session = useSyncExternalStore(subscribeSession, getSessionSnapshot, () => null);
   const [current, setCurrent] = useState<CurrentTrip | null>(null);
@@ -65,7 +66,7 @@ export function CurrentTripCard({ className = "" }: { className?: string }) {
           </Link>
         </h2>
         <p className="text-body-sm text-ink-soft">
-          {trip.destination_name ?? countryName(trip.destination_country_code, "fr")} ·{" "}
+          {trip.destination_name ?? countryName(trip.destination_country_code, locale)} ·{" "}
           {format.dateTimeRange(parseDay(trip.start_date), parseDay(trip.end_date), { day: "numeric", month: "short" })}
         </p>
 

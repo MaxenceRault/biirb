@@ -68,7 +68,7 @@ export async function registerController(request: Request) {
   if (!body.success) return errorResponse(400, "INVALID_INPUT");
 
   try {
-    return sessionResponse(await register(body.data.name, body.data.email, body.data.password), 201);
+    return sessionResponse(await register(body.data.name, body.data.email, body.data.password, body.data.locale), 201);
   } catch (error) {
     return handleError(error);
   }

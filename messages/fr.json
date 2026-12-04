@@ -25,7 +25,12 @@
     "admin": "Administration",
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
-    "support": "Support"
+    "support": "Support",
+    "language": "Langue : {current}. Changer de langue",
+    "languages": {
+      "fr": "Français",
+      "en": "English"
+    }
   },
   "Home": {
     "title": "Les derniers voyages de la communauté",
@@ -623,6 +628,20 @@
         "action": "Revenir en arrière"
       }
     },
+    "notes": {
+      "tripTitle": "Bloc-notes du voyage",
+      "tripHint": "Visible par tous les membres du voyage. Biirbou ne le lit pas.",
+      "tripEmpty": "Rien pour l'instant. Note ici tes codes de réservation, adresses, contacts ou idées.",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "add": "Écrire une note",
+      "edit": "Modifier",
+      "placeholder": "Lien, heure de rendez-vous, consignes…",
+      "itemLabel": "Note de « {title} »",
+      "itemAdd": "Ajouter une note",
+      "itemShow": "Afficher la note",
+      "itemHide": "Masquer la note"
+    },
     "trip": {
       "route": "Étapes :",
       "travelers": "{count, plural, one {# voyageur} other {# voyageurs}}",
@@ -933,12 +952,12 @@
       "templates": {
         "classic": "Classique",
         "table": "Tableau",
-        "booklet": "Livret jour par jour"
+        "booklet": "Carnet de voyage"
       },
       "templateHints": {
         "classic": "Le planning complet à la suite (A4)",
         "table": "Jours en colonnes, cases colorées (A4 paysage)",
-        "booklet": "Une page par jour, avec un espace de notes (A5)"
+        "booklet": "Un chapitre par ville avec sa carte, des dessins et une page par jour pour écrire (A5, sans budget)"
       }
     },
     "share": {
@@ -1133,7 +1152,7 @@
     "passDialog": {
       "close": "Fermer",
       "reasons": {
-        "pdf": "L'export PDF (3 modèles : classique, tableau, livret) fait partie du pass voyage.",
+        "pdf": "L'export PDF (3 modèles : classique, tableau, carnet de voyage) fait partie du pass voyage.",
         "calendar": "L'export du calendrier (.ics) fait partie du pass voyage.",
         "day": "Re-générer un seul jour fait partie du pass voyage.",
         "maps": "L'itinéraire Google Maps de chaque jour fait partie du pass voyage.",
@@ -1605,7 +1624,7 @@
         "opinions-peuples": "Opinion d'un peuple sur un autre",
         "immigration": "Immigration et travail",
         "sortie-fuite": "Réponse bloquée : fuite des consignes",
-        "sortie-langue": "Réponse bloquée : pas en français"
+        "sortie-langue": "Réponse bloquée : pas dans la langue de l'interface"
       }
     },
     "reports": {
@@ -1691,7 +1710,12 @@
       "create": "Créer",
       "active": "Actif",
       "inactive": "Désactivé",
-      "edit": "Modifier {label}"
+      "edit": "Modifier {label}",
+      "labelEn": "Nom en anglais",
+      "labelEnPlaceholder": "Ex. Van road trip",
+      "descriptionEn": "Description en anglais",
+      "english": "Anglais : {label}",
+      "noEnglish": "Pas encore traduit : le nom français s'affiche en anglais."
     },
     "ai": {
       "title": "Réglages de Biirbou",
@@ -1734,7 +1758,11 @@
         "dev_ticket_create": "Ticket de développement créé",
         "dev_ticket_update": "Ticket de développement modifié",
         "dev_ticket_delete": "Ticket de développement supprimé",
-        "ticket_priority": "Priorité d'un ticket modifiée"
+        "ticket_priority": "Priorité d'un ticket modifiée",
+        "trip_pass_gift_wallet": "Pass voyage offerts à un compte",
+        "campaign_create": "Campagne d'inscription créée",
+        "campaign_end": "Campagne d'inscription terminée",
+        "campaign_delete": "Campagne d'inscription supprimée"
       },
       "targets": {
         "user": "Utilisateur",
@@ -1743,7 +1771,8 @@
         "settings": "Réglages",
         "ticket": "Ticket",
         "trip": "Voyage",
-        "dev_ticket": "Ticket de développement"
+        "dev_ticket": "Ticket de développement",
+        "campaign": "Campagne"
       }
     },
     "errors": {
@@ -1759,7 +1788,49 @@
       "TRIP_NOT_FOUND": "Aucun voyage avec cet ID.",
       "PASS_ALREADY_ACTIVE": "Ce voyage a déjà un pass actif.",
       "EMAIL_MISMATCH": "Cet email n'est pas celui utilisé pour ce paiement : rattachement refusé.",
-      "USER_NOT_FOUND": "Aucun compte actif avec ce pseudo."
+      "USER_NOT_FOUND": "Aucun compte actif avec ce pseudo.",
+      "CAMPAIGN_OVERLAP": "Une autre campagne couvre déjà une partie de ces dates : une seule campagne à la fois."
+    },
+    "campaigns": {
+      "title": "Campagnes d'inscription",
+      "hint": "Pendant la période, chaque nouveau compte reçoit des pass voyage dans « Mes pass », à activer sur ses voyages. Une seule campagne à la fois ; les comptes déjà créés ne reçoivent rien.",
+      "name": "Nom de la campagne",
+      "namePlaceholder": "Lancement de printemps",
+      "startsOn": "Premier jour",
+      "endsOn": "Dernier jour (inclus)",
+      "passCount": "Pass offerts par compte",
+      "passExpiresOn": "À activer avant le (facultatif)",
+      "formHint": "Jours de Paris. Une campagne qui commence aujourd'hui démarre maintenant. Sans date limite, les pass restent activables sans fin.",
+      "create": "Créer la campagne",
+      "empty": "Aucune campagne pour l'instant.",
+      "period": "Du {from} au {to}",
+      "perAccount": "{count, plural, one {# pass par compte} other {# pass par compte}}",
+      "noExpiry": "sans date limite",
+      "expiresOn": "à activer avant le {date} inclus",
+      "stats": "{accounts, plural, =0 {Aucun compte crédité} one {# compte crédité} other {# comptes crédités}} · {passes, plural, one {# pass donné} other {# pass donnés}} · {activated, plural, one {# activé} other {# activés}}",
+      "status": {
+        "upcoming": "À venir",
+        "active": "En cours",
+        "ended": "Terminée"
+      },
+      "end": "Terminer maintenant",
+      "delete": "Supprimer",
+      "createConfirm": {
+        "title": "Créer la campagne « {name} » ?",
+        "message": "Du {from} au {to} inclus, chaque nouveau compte recevra {count, plural, one {# pass voyage} other {# pass voyage}}, sans date limite d'activation. L'action est inscrite au journal.",
+        "messageUntil": "Du {from} au {to} inclus, chaque nouveau compte recevra {count, plural, one {# pass voyage} other {# pass voyage}}, à activer avant le {date} inclus. L'action est inscrite au journal.",
+        "action": "Créer"
+      },
+      "endConfirm": {
+        "title": "Terminer « {name} » maintenant ?",
+        "message": "Les comptes créés à partir de maintenant ne recevront plus de pass. Ceux déjà donnés restent à leurs comptes. L'action est inscrite au journal.",
+        "action": "Terminer"
+      },
+      "deleteConfirm": {
+        "title": "Supprimer « {name} » ?",
+        "message": "La campagne n'a pas encore commencé : aucun pass n'a été donné. L'action est inscrite au journal.",
+        "action": "Supprimer"
+      }
     },
     "bannedWords": {
       "createTitle": "Bannir un terme",
@@ -1955,7 +2026,14 @@
     "total": "Total",
     "notes": "Notes",
     "page": "Biirb · Page {page}/{total}",
-    "anecdote": "Le saviez-vous ?"
+    "anecdote": "Le saviez-vous ?",
+    "note": "Note",
+    "carnet": "Carnet de voyage",
+    "chapter": "Chapitre {number}",
+    "chapterDates": "{range} · {count, plural, one {# jour} other {# jours}}",
+    "mapCredit": "© OpenFreeMap · © OpenMapTiles · Données © contributeurs OpenStreetMap",
+    "memories": "Souvenirs",
+    "photo": "Colle ici ta plus belle photo du voyage"
   },
   "Comments": {
     "title": "{count, plural, =0 {Questions et commentaires} one {# commentaire} other {# commentaires}}",
@@ -2053,6 +2131,7 @@
     "nav": "Documents légaux",
     "updated": "Version du {date}",
     "draft": "Document provisoire : Brb est encore un projet étudiant sans structure juridique. Ces conditions seront mises à jour lors de sa création.",
+    "translation": "Traduction fournie pour information : seule la version française fait foi.",
     "terms": {
       "short": "CGU",
       "title": "Conditions générales d'utilisation",
@@ -2248,7 +2327,7 @@
           "title": "Propriété intellectuelle",
           "paragraphs": [
             "La marque Brb, le logo et la conception du site appartiennent à leurs auteurs. Les récits et photos appartiennent aux utilisateurs qui les publient. Toute reproduction sans autorisation est interdite.",
-            "Noms et coordonnées des lieux : GeoNames (www.geonames.org), sous licence Creative Commons Attribution 4.0 (CC BY 4.0), adaptés par Biirb (sélection des lieux, noms en français). Prévisions météo : MET Norway, sous licence CC BY 4.0."
+            "Noms et coordonnées des lieux : GeoNames (www.geonames.org), sous licence Creative Commons Attribution 4.0 (CC BY 4.0), adaptés par Biirb (sélection des lieux, noms en français et en anglais). Prévisions météo : MET Norway, sous licence CC BY 4.0."
           ]
         },
         {
@@ -2262,7 +2341,7 @@
     "privacy": {
       "short": "Confidentialité",
       "title": "Politique de confidentialité",
-      "date": "2 novembre 2026",
+      "date": "4 décembre 2026",
       "sections": [
         {
           "title": "Responsable du traitement",
@@ -2273,7 +2352,7 @@
         {
           "title": "Données collectées",
           "paragraphs": [
-            "Compte : adresse email, mot de passe (stocké uniquement sous forme chiffrée irréversible), nom affiché, pseudo, photo ou avatar, ville facultative, préférences de confidentialité, date d'acceptation des CGU.",
+            "Compte : adresse email, mot de passe (stocké uniquement sous forme chiffrée irréversible), nom affiché, pseudo, photo ou avatar, ville facultative, préférences de confidentialité, langue de l'interface, date d'acceptation des CGU.",
             "Contenus : récits, photos, commentaires, mentions « j'aime » et enregistrements, signalements, tickets de support.",
             "Planificateur : voyages, activités, checklist, budget, dépenses partagées (y compris le nom des participants sans compte que vous ajoutez), messages échangés avec l'IA.",
             "Position (facultative) : pendant un voyage, avec « Que faire maintenant ? », la position de votre appareil, seulement si vous cliquez sur « Utiliser ma position » et l'autorisez dans votre navigateur, arrondie à environ 1 km, ou le lieu que vous écrivez vous-même, ainsi que votre niveau d'énergie si vous l'indiquez. Ils servent uniquement à répondre à cette question : Brb ne les enregistre pas et ne les écrit pas dans ses journaux.",
@@ -2291,7 +2370,7 @@
         {
           "title": "Destinataires et sous-traitants",
           "paragraphs": [
-            "Google Cloud (hébergement, base de données, stockage des photos, journaux) et Google Vertex AI pour la vérification des photos, dans l'Union européenne. Google Vertex AI (modèle Gemini) pour la génération des plannings, la discussion avec Biirbou et la lecture d'un document de voyage que vous importez (le document n'est pas conservé par Biirb), y compris la position arrondie ou le lieu que vous choisissez de partager avec « Que faire maintenant ? » : ce modèle n'est proposé par Google que sur son réseau mondial, le traitement peut donc avoir lieu hors de l'Union européenne. Buy Me a Coffee (dons et paiement du pass), qui traite vos données de paiement selon sa propre politique, avec des transferts possibles hors de l'Union européenne. Umami Cloud (Umami Software) pour la mesure d'audience, avec des transferts possibles hors de l'Union européenne. OpenRouteService (HeiGIT, Allemagne) pour les temps de trajet du pass voyage : il reçoit seulement le nom du lieu de chaque activité (ou les mots de son titre) et des coordonnées, jamais votre compte, votre email ni votre position. MET Norway (institut météorologique norvégien) pour les prévisions météo : il reçoit seulement les coordonnées des villes du voyage, arrondies à environ 1 km, jamais votre compte, votre email ni votre position. Les images d'illustration peuvent être chargées depuis Unsplash. Vos données ne sont jamais vendues."
+            "Google Cloud (hébergement, base de données, stockage des photos, journaux) et Google Vertex AI pour la vérification des photos, dans l'Union européenne. Google Vertex AI (modèle Gemini) pour la génération des plannings, la discussion avec Biirbou et la lecture d'un document de voyage que vous importez (le document n'est pas conservé par Biirb), y compris la position arrondie ou le lieu que vous choisissez de partager avec « Que faire maintenant ? » : ce modèle n'est proposé par Google que sur son réseau mondial, le traitement peut donc avoir lieu hors de l'Union européenne. Buy Me a Coffee (dons et paiement du pass), qui traite vos données de paiement selon sa propre politique, avec des transferts possibles hors de l'Union européenne. Umami Cloud (Umami Software) pour la mesure d'audience, avec des transferts possibles hors de l'Union européenne. OpenRouteService (HeiGIT, Allemagne) pour les temps de trajet du pass voyage : il reçoit seulement le nom du lieu de chaque activité (ou les mots de son titre) et des coordonnées, jamais votre compte, votre email ni votre position. MET Norway (institut météorologique norvégien) pour les prévisions météo : il reçoit seulement les coordonnées des villes du voyage, arrondies à environ 1 km, jamais votre compte, votre email ni votre position. OpenFreeMap (fonds de carte issus d'OpenStreetMap) pour la carte du voyage, chargée par votre navigateur (qui lui transmet votre adresse IP), et pour les cartes du carnet PDF, demandées par nos serveurs avec seulement la zone des villes du voyage. Les images d'illustration peuvent être chargées depuis Unsplash. Vos données ne sont jamais vendues."
           ]
         },
         {

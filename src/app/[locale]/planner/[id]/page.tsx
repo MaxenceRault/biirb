@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-export default function TripPage({ params }: PageProps<"/planner/[id]">) {
+export default function TripPage({ params }: PageProps<"/[locale]/planner/[id]">) {
   return (
     <>
       <Navbar />
@@ -30,7 +30,7 @@ export default function TripPage({ params }: PageProps<"/planner/[id]">) {
 }
 
 // Voyage chargé côté client (token dans le navigateur) : ici, seul l'id est validé.
-async function TripContent({ params }: Pick<PageProps<"/planner/[id]">, "params">) {
+async function TripContent({ params }: Pick<PageProps<"/[locale]/planner/[id]">, "params">) {
   const id = tripIdParamSchema.safeParse((await params).id);
   if (!id.success) notFound();
 

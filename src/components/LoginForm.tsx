@@ -1,19 +1,19 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { FormError } from "@/components/ui/FormError";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { authErrorCode, nextPathAfterLogin, postAuth, saveSession } from "@/client/session";
+import { apiFetch, authErrorCode, nextPathAfterLogin, postAuth, saveSession } from "@/client/session";
 
 export function LoginForm() {
   const t = useTranslations("Auth");
+  const locale = useLocale();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -34,6 +34,8 @@ export function LoginForm() {
 
     if ("error" in result) return setError(t(`errors.${authErrorCode(result.error)}`));
     saveSession(result.token, result.user, remember);
+    // Langue de la page gardée sur le compte (emails, exports, Biirbou), sans attendre.
+    void apiFetch("/api/v1/users/me/locale", { method: "PUT", body: { locale } });
     router.push(nextPathAfterLogin());
   }
 

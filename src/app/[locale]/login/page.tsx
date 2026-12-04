@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Suspense, type ComponentType } from "react";
 import { getTranslations } from "next-intl/server";
 import { ForgotPasswordForm } from "@/components/ForgotPasswordForm";
@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+export default async function LoginPage({ searchParams }: PageProps<"/[locale]/login">) {
   const t = await getTranslations("Metadata");
 
   return (
@@ -66,7 +66,7 @@ function switchHref(view: AuthView, next: string | string[] | undefined) {
   return `${path}?${params}`;
 }
 
-async function AuthPanel({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+async function AuthPanel({ searchParams }: Pick<PageProps<"/[locale]/login">, "searchParams">) {
   const params = await searchParams;
   const view = parseView(params.view);
   const t = await getTranslations("Auth");

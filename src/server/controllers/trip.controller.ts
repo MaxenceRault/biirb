@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { getUserIdFromRequest } from "@/server/jwt";
 import { getConfig } from "@/server/config";
 import { isRateLimited } from "@/server/rateLimit";
-import { addTripItem, addTripTask, deleteTrip, deleteTripItem, deleteTripTask, getCurrentTrip, getTrip, getTripWeather, listTrips, removeTripLodging, setTripLodging, TripError, undoPlanChange, updateTrip, updateTripItem, updateTripTask } from "@/server/services/trip.service";
+import { addTripItem, addTripTask, deleteTrip, deleteTripItem, deleteTripTask, getCurrentTrip, getTrip, getTripWeather, listTrips, removeTripLodging, setTripItemNote, setTripLodging, TripError, undoPlanChange, updateTrip, updateTripItem, updateTripTask } from "@/server/services/trip.service";
 import { acceptMessageSuggestions, answerTripSuggestion, getTripMessages, sendTripMessage } from "@/server/services/trip-chat.service";
 import { createTrip, regenerateTrip, regenerateTripDay } from "@/server/services/trip-plan.service";
 import { exportTripCalendar, exportTripPdf } from "@/server/services/trip-export.service";
@@ -29,6 +29,7 @@ import {
   tripPassCheckoutSchema,
   tripPdfQuerySchema,
   updateTripItemSchema,
+  tripItemNoteSchema,
   updateTripSchema,
   updateTripTaskSchema,
 } from "@/schemas/trip.schema";
@@ -278,6 +279,16 @@ export function updateTripItemController(request: Request, { params }: { params:
     const version = parseIfMatch(request);
     if (!itemId.success || !body || version === false) return errorResponse(400, "INVALID_INPUT");
     return json(await updateTripItem(userId, tripId, itemId.data, body, version));
+  });
+}
+
+// PUT /api/v1/trips/[id]/items/[itemId]/note
+export function setTripItemNoteController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId, routeParams) => {
+    const itemId = idParamSchema.safeParse(routeParams.itemId);
+    const body = await parseBody(request, tripItemNoteSchema);
+    if (!itemId.success || !body) return errorResponse(400, "INVALID_INPUT");
+    return json(await setTripItemNote(userId, tripId, itemId.data, body.note));
   });
 }
 
