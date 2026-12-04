@@ -20,6 +20,8 @@ import { TRIP_INSTRUCTIONS_MAX, TRIP_MAX_DAYS, TRIP_MAX_DESTINATIONS, type TripP
 import { TripPreferenceSliders } from "@/components/TripPreferenceSliders";
 import { TripImport, type BookedItem, type ImportDraft, type ImportedLodging } from "@/components/TripImport";
 import { TripFromPost, type PostTripChoice } from "@/components/TripFromPost";
+import type { Place } from "@/client/hooks/usePlaceSearch";
+import { Link } from "@/i18n/navigation";
 import { TRIP_MAX_TRAVELERS } from "@/schemas/trip-share.schema";
 import { apiFetch, getSessionSnapshot } from "@/client/session";
 import { plannerError, type PlannerError } from "@/components/TripPlanner";
@@ -36,7 +38,25 @@ type ListState =
 // Curseurs proposés d'après le dernier « Retour pour Biirbou » (null : aucun retour).
 type SuggestedPreferences = { preferences: TripPreferences; fromTrip: string } | null;
 
-export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { archetypes: readonly Archetype[]; fromPostId: number | null }) {
+// « Créer le mien » depuis le voyage de démonstration (#92) : formulaire prérempli avec le même voyage.
+export type DemoPrefill = {
+  destination: Place;
+  startDate: string;
+  endDate: string;
+  travelers: number;
+  archetype: string | null;
+  preferences: TripPreferences;
+};
+
+export function PlannerHome({
+  archetypes,
+  fromPostId: initialFromPostId,
+  demo: initialDemo,
+}: {
+  archetypes: readonly Archetype[];
+  fromPostId: number | null;
+  demo: DemoPrefill | null;
+}) {
   const t = useTranslations("Planner");
   const online = useOnline();
   const router = useRouter();
@@ -45,11 +65,17 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
   const [error, setError] = useState<PlannerError | null>(null);
   // Création en deux temps dans le même encadré : le voyage (étapes, dates…), puis « Affinez vos envies » (curseurs).
   const [step, setStep] = useState<"details" | "preferences">("details");
-  const [preferences, setPreferences] = useState<TripPreferences>({});
+  const [preferences, setPreferences] = useState<TripPreferences>(initialDemo?.preferences ?? {});
+  const [demo, setDemo] = useState(initialDemo);
   // Titre du voyage dont le retour a prérempli les curseurs, tant que le voyageur ne les a pas touchés.
   const [suggestedFrom, setSuggestedFrom] = useState<string | null>(null);
   // Voyage importé d'un document : préremplit le formulaire (remonté par sa clé) ; réservations gardées à la création.
-  const [imported, setImported] = useState<{ draft: ImportDraft; version: number } | null>(null);
+  const [imported, setImported] = useState<{ draft: ImportDraft; version: number } | null>(
+    initialDemo && {
+      draft: { ...EMPTY_DRAFT, destinations: [initialDemo.destination], startDate: initialDemo.startDate, endDate: initialDemo.endDate, travelers: initialDemo.travelers },
+      version: 0,
+    },
+  );
   const [booked, setBooked] = useState<BookedItem[]>([]);
   const [lodgings, setLodgings] = useState<ImportedLodging[]>([]);
   // « Reprendre ce voyage » (/planner?from=<id du récit>) : récit à relire, puis récit et lieux choisis.
@@ -59,14 +85,21 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
   // Confort uniquement : la vraie protection est la vérification du JWT par l'API.
   useEffect(() => {
     // Retour ici après la connexion ou l'inscription (récit à reprendre compris).
-    const next = initialFromPostId === null ? "/planner" : `/planner?from=${initialFromPostId}`;
+    const next = initialFromPostId !== null ? `/planner?from=${initialFromPostId}` : initialDemo ? "/planner?demo=1" : "/planner";
     const login = `/login?${new URLSearchParams({ next })}`;
     if (!getSessionSnapshot()) return router.replace(login);
 
+    // Curseurs de départ : la démo reprise, sinon le dernier « Retour pour Biirbou », sinon le style du profil (#91).
+    if (!initialDemo) {
+      apiFetch<{ profile: { style: TripPreferences } | null }>("/api/v1/users/me/travel-profile").then((result) => {
+        const style = "data" in result ? result.data.profile?.style : undefined;
+        if (style) setPreferences((current) => (Object.keys(current).length > 0 ? current : style));
+      });
+    }
     apiFetch<{ trips: TripSummary[]; aiQuota: AiQuota; suggestedPreferences: SuggestedPreferences }>("/api/v1/trips").then((result) => {
       if ("data" in result) {
         const { suggestedPreferences, ...data } = result.data;
-        if (suggestedPreferences && Object.keys(suggestedPreferences.preferences).length > 0) {
+        if (!initialDemo && suggestedPreferences && Object.keys(suggestedPreferences.preferences).length > 0) {
           setPreferences(suggestedPreferences.preferences);
           setSuggestedFrom(suggestedPreferences.fromTrip);
         }
@@ -75,7 +108,7 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
       if (result.error === "UNAUTHORIZED") return router.replace(login);
       setList({ status: "error" });
     });
-  }, [router, initialFromPostId]);
+  }, [router, initialFromPostId, initialDemo]);
 
   // Next garde la page en mémoire (cacheComponents) : sans ce nettoyage, le bouton resterait « en cours » au retour.
   useEffect(
@@ -125,6 +158,10 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-display-lg-mobile text-ink md:text-display-lg">{t("heading")}</h1>
         <p className="max-w-2xl text-body-md text-ink-soft">{t("subheading")}</p>
+        <Link href="/planner/demo" className="flex w-fit items-center gap-1.5 text-label-md font-medium text-accent hover:underline">
+          <Icon name="visibility" className="size-4" />
+          {t("demo.link")}
+        </Link>
       </header>
 
       <section aria-labelledby="planner-create-title" className="flex flex-col gap-3">
@@ -161,7 +198,7 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
             />
             <TripContextBar
               key={imported?.version ?? 0}
-              initial={imported ? { ...imported.draft, archetype: fromPost?.post.archetype } : undefined}
+              initial={imported ? { ...imported.draft, archetype: fromPost?.post.archetype ?? demo?.archetype } : undefined}
               idPrefix="trip"
               archetypes={archetypes}
               maxDays={TRIP_MAX_DAYS}
@@ -169,6 +206,25 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
               maxTravelers={TRIP_MAX_TRAVELERS}
               disablePast
             />
+            {demo && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
+                <Icon name="sparkles" className="size-4 text-accent" />
+                {t("demo.summary", { place: demo.destination.name })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDemo(null);
+                    // Formulaire remonté à vide (nouvelle clé).
+                    setImported((current) => ({ draft: EMPTY_DRAFT, version: (current?.version ?? 0) + 1 }));
+                    setPreferences({});
+                    router.replace("/planner");
+                  }}
+                  className="font-medium text-accent hover:underline"
+                >
+                  {t("demo.drop")}
+                </button>
+              </p>
+            )}
             {fromPost && (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
                 <Icon name="sparkles" className="size-4 text-accent" />

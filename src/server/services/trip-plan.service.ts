@@ -12,6 +12,7 @@ import { requireTripPass } from "@/server/services/trip-pass.service";
 import { transportLinks } from "@/lib/transport";
 import { deleteTrip as deleteTripRow, findTripItems, findTripLodgings, insertPinnedTripItems, insertTrip, replaceTripDayItems, replaceTripPlan, saveDayAnecdotes, type TripDayRow, type TripDestinationRow, type TripItemRow, type TripPlan, type TripRow, type TripStopRow, upsertTripDays, upsertTripLodging } from "@/server/repositories/trip.repository";
 import { type CreateTripInput, TRIP_ITEM_CATEGORIES, TRIP_ITEM_MAX_DURATION, TRIP_ITEM_MIN_DURATION, TRIP_MAX_DAYS, TRIP_PREFERENCE_KEYS, type TripPreferenceKey, type TripPreferences } from "@/schemas/trip.schema";
+import { travelInterestLabels } from "@/server/services/travel-profile.service";
 import { chargeAiCall, countFilterBlock, findTripFor, getTrip, logAiError, planLock, TripError } from "@/server/services/trip.service";
 import { DAY_SCHEMA, DAY_SYSTEM_PROMPT, EXCLUDED_DESTINATION_COUNTRIES, inInterfaceLanguage, PLAN_SCHEMA, SYSTEM_PROMPT } from "@/server/tripPrompts";
 import { allTripDays, isDuringTrip, timeRange, tripLength } from "@/server/tripDays";
@@ -95,6 +96,7 @@ export async function createTrip(userId: string, input: CreateTripInput): Promis
     keptItems: booked as TripItemRow[],
     nights: nightsFor(lodgings, dayPlaces),
     sourcePost: source ? { id: source.id, items: wanted } : undefined,
+    interests: await travelInterestLabels(userId),
   });
 
   const { id: tripId, publicId } = await insertTrip({
@@ -251,6 +253,8 @@ export type PlanRequest = {
   nights?: { day: string; city: string }[];
   // « Reprendre ce voyage » (#85) : récit d'origine (dans posts) et lieux choisis par le voyageur (non fiables).
   sourcePost?: { id: number; items: { title: string; category: string }[] };
+  // Profil de voyage du créateur (#91) : libellés des types de récit qu'il aime (écrits par l'admin).
+  interests?: string[];
 };
 
 // Réponse de l'IA = donnée non fiable, revalidée.
@@ -494,7 +498,7 @@ function tripStops(stops: z.infer<typeof aiStopSchema>[], startDate: string, end
 
 function buildPrompt({ posts, keptItems = [], nights = [], sourcePost, ...trip }: PlanRequest) {
   return [
-    `Voyage : ${JSON.stringify(tripPromptContext(trip))}`,
+    `Voyage : ${JSON.stringify({ ...tripPromptContext(trip), ...(trip.interests?.length ? { centresInteret: trip.interests } : {}) })}`,
     `format : ${JSON.stringify(planFormat(trip.startDate, trip.endDate))}`,
     ...wishesBlock(trip.instructions, trip.memory),
     ...keptBlock(keptItems),

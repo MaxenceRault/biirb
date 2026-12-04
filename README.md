@@ -19,6 +19,8 @@ Project rules (architecture, security, design system): see [CLAUDE.md](CLAUDE.md
 ### Trip planner with Biirbou
 - **Generate a trip**: pick a destination, dates (up to one month, typed or picked on a calendar) and a type of trip; Biirbou builds a full plan from the community's stories: activities for each day, preparation checklist, budget estimate and a **season note** (weather, typhoons/monsoon, crowds, prices for that month).
 - **Take over a story** ("Reprendre ce voyage"): Biirbou lists the places and activities of a community story (category, duplicates and uncertain ones flagged, extracted once per story); keep, fix or drop each, and the generated trip links back to the story.
+- **Onboarding**: right after sign-up, three optional questions (interests, dream destinations, travel style) pick the "For you" stories in Explore, prefill the trip sliders and guide Biirbou; skipped or done once, replayable from the profile.
+- **Demo trip** (`/planner/demo`): a read-only example trip (itinerary, budget, map, Biirbou with pre-recorded answers), open to visitors; "Create mine" prefills the planner with it.
 - **Edit everything**: add, move or delete activities, tick the checklist, adjust the budget and target.
 - **Chat with Biirbou** about the trip: it suggests where and when to fit a wish, and can **add, modify or remove activities** — nothing changes until you accept each suggestion.
 - **Table view**: days × hours grid with colour-coded activities.

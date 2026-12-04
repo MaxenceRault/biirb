@@ -135,8 +135,9 @@ function DestinationField({ id, initial }: { id: string; initial?: Place }) {
   );
 }
 
-// Étapes choisies une à une dans la liste (Biirbou en fait le parcours le plus logique) ; requis tant qu'aucune n'est choisie.
-function DestinationsField({ id, max, initial = [] }: { id: string; max: number; initial?: Place[] }) {
+// Étapes choisies une à une dans la liste (Biirbou en fait le parcours le plus logique) ; requis tant qu'aucune n'est choisie,
+// sauf optional (destinations préférées du profil de voyage). Champs cachés « destination » lus par le formulaire parent.
+export function DestinationsField({ id, max, initial = [], optional = false }: { id: string; max: number; initial?: Place[]; optional?: boolean }) {
   const t = useTranslations("TripContextBar");
   const input = useRef<HTMLInputElement>(null);
   const { query, places, error, noResult, changeQuery, reset } = usePlaceSearch();
@@ -185,12 +186,12 @@ function DestinationsField({ id, max, initial = [] }: { id: string; max: number;
           suggestions={places.filter((place) => !selected.some((option) => option.id === place.id)).map(({ id: key, label }) => ({ key: String(key), label }))}
           onSelect={handleSelect}
           placeholder={t(selected.length > 0 ? "destinationAddPlaceholder" : "destinationPlaceholder")}
-          required={selected.length === 0}
+          required={!optional && selected.length === 0}
           className={`truncate ${CONTEXT_INPUT_CLASS_NAME}`}
         />
       )}
       {full && <span className="text-label-sm text-ink-soft">{t("destinationsFull", { max })}</span>}
-      {noResult && <span className="text-label-sm text-ink-soft">{t("placeNotFoundTrip")}</span>}
+      {noResult && <span className="text-label-sm text-ink-soft">{t(optional ? "placeNotFound" : "placeNotFoundTrip")}</span>}
       {error && <FormError>{t("placesError")}</FormError>}
     </>
   );

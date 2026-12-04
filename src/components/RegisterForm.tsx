@@ -39,7 +39,8 @@ export function RegisterForm() {
 
     if ("error" in result) return setError(t(`errors.${authErrorCode(result.error)}`));
     saveSession(result.token, result.user, false);
-    router.push(nextPathAfterLogin());
+    // Parcours d'accueil (#91) avant la page où l'inscription menait.
+    router.push(`/welcome?${new URLSearchParams({ next: nextPathAfterLogin("/explore") })}`);
   }
 
   return (

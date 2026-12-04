@@ -1456,6 +1456,11 @@
         ]
       }
     },
+    "demo": {
+      "link": "See an example trip",
+      "summary": "Example reused: {place}, same dates, travellers and wishes. Change anything you like before generating.",
+      "drop": "Start from scratch"
+    },
     "fromPost": {
       "reading": ["Biirbou is reading the story…", "It's spotting the places and activities…", "It's sorting everything by category…"],
       "title": "Take over the trip from “<post></post>”",
@@ -2740,5 +2745,151 @@
     "subject": "Biirb: trip pass request to handle (ticket #{id})",
     "body": "Hello,\n\n@{username} opened ticket #{id} about the trip pass (payment or activation).\n\nTo do as soon as possible:\n1. Read the ticket: Administration → Tickets.\n2. Link the purchase or activate the pass: Administration → Trip passes.\n\n{adminUrl}\n\nThis email is sent to all Biirb administrators.",
     "adminPath": "Administration (/admin)"
+  },
+  "TravelProfile": {
+    "metaTitle": "Your travel wishes",
+    "welcomeTitle": "How do you like to travel?",
+    "welcomeIntro": "Three questions, all optional: Biirb will show you stories that suit you and Biirbou will use them for your itineraries. You can change everything from your profile.",
+    "profileTitle": "My travel wishes",
+    "profileIntro": "They pick the “For you” stories in Explore and prefill your new trips.",
+    "replay": "Replay the tutorial",
+    "interests": {
+      "title": "What appeals to you",
+      "hint": "Pick as many types of trip as you like."
+    },
+    "places": {
+      "title": "Destinations you dream of",
+      "hint": "Countries, regions or cities, up to {max}."
+    },
+    "style": {
+      "title": "Your travel style",
+      "hint": "In the middle: no preference. These settings prefill the creation of your trips, then your feedback after each trip refines them."
+    },
+    "skip": "Skip",
+    "submitWelcome": "Let's go",
+    "submit": "Save",
+    "saved": "Your wishes are saved.",
+    "saveError": "Your wishes couldn't be saved. Try again.",
+    "loadError": "Couldn't load your travel wishes.",
+    "next": {
+      "title": "Got it!",
+      "intro": "Here's where to start:",
+      "placeStories": "Stories about {place}",
+      "planner": "Create my trip with Biirbou",
+      "demo": "See an example trip",
+      "continue": "Continue"
+    },
+    "forYou": {
+      "title": "For you",
+      "edit": "Edit my wishes",
+      "inviteTitle": "Stories picked for you",
+      "inviteText": "Tell Biirb what you like: your destinations and travel style, in three optional questions.",
+      "inviteAction": "Personalise"
+    }
+  },
+  "TripDemo": {
+    "metaTitle": "Example trip: 4 days in Lisbon",
+    "title": "4 days in Lisbon and Sintra",
+    "archetype": "City break",
+    "travelers": "{count, plural, one {# traveller} other {# travellers}}",
+    "season": "In a month, Lisbon is mild (around 20 °C) and sunny, with cool evenings: bring a light jacket. Sintra is damper and often misty in the morning.",
+    "day": "Day {number}",
+    "addedByBiirbou": "Added with Biirbou",
+    "checklist": "Checklist",
+    "createMine": "Create mine",
+    "banner": {
+      "title": "Example trip, read-only",
+      "text": "See what Biirb prepares for you: itinerary, budget, map, weather alerts, Biirbou your copilot, and the wrap-up after the trip. Nothing can be changed or saved, and Biirbou's answers are pre-recorded."
+    },
+    "budget": {
+      "total": "Total",
+      "note": "Estimate for {count, plural, one {# traveller} other {# travellers}}, flights not included."
+    },
+    "pins": {
+      "lisbon": "Lisbon",
+      "sintra": "Sintra"
+    },
+    "items": {
+      "arrival": "Arrive at the airport, metro to Baixa",
+      "market": "Lunch at Time Out Market",
+      "alfama": "Walk through Alfama to the Santa Luzia viewpoint",
+      "fado": "Fado dinner in Alfama",
+      "jeronimos": "Jerónimos Monastery",
+      "pasteis": "Pastéis de Belém",
+      "belem": "Belém Tower and the Tagus riverside",
+      "tram": "Tram 28 to Graça",
+      "bairro": "Dinner in Bairro Alto",
+      "trainOut": "Train from Rossio to Sintra",
+      "pena": "Pena Palace and its park",
+      "sintraLunch": "Lunch in Sintra's old town",
+      "regaleira": "Quinta da Regaleira and its initiation well",
+      "trainBack": "Train back to Lisbon",
+      "lxFactory": "LX Factory",
+      "caisLunch": "Lunch in Cais do Sodré",
+      "departure": "Metro, then flight home",
+      "sunset": "Sunset at the Senhora do Monte viewpoint",
+      "nata": "Pastel de nata at Manteigaria"
+    },
+    "tasks": {
+      "passport": "Valid ID card or passport",
+      "tickets": "Book Pena Palace (morning slot)",
+      "sintra": "Navegante card for metro, tram and train",
+      "shoes": "Comfortable shoes: Lisbon is all hills"
+    },
+    "after": {
+      "view": "After the trip",
+      "intro": "Once you're home, Biirb sums up your trip from the plan and your journal. Here is the example's:",
+      "title": "And after the trip",
+      "features": {
+        "feedback": {
+          "title": "Feedback for Biirbou",
+          "text": "Three questions on pace and wishes: your next trips take them into account."
+        },
+        "story": {
+          "title": "Tell my trip",
+          "text": "Pick your highlights and Biirbou writes a first draft of a story to publish."
+        },
+        "worldMap": {
+          "title": "My world map",
+          "text": "The countries of your finished trips, on your profile."
+        },
+        "souvenir": {
+          "title": "Souvenir book",
+          "text": "A PDF with your photos day by day (trip pass), with nothing kept on our servers."
+        }
+      }
+    },
+    "copilot": {
+      "name": "Biirbou",
+      "recorded": "Demo: pre-recorded answers",
+      "hello": "Hi! I'm Biirbou, your copilot. Ask me a question about this trip.",
+      "try": "Try:",
+      "done": "With your own trip, Biirbou answers your questions and adapts the plan when things change.",
+      "accept": "Accept",
+      "refuse": "Decline",
+      "accepted": "Added to the plan",
+      "refused": "Suggestion declined",
+      "reasoning": [
+        "Rereading the plan…",
+        "Checking the seasonal weather…",
+        "Checking opening hours…",
+        "Looking for the right slot…"
+      ],
+      "questions": {
+        "rain": {
+          "question": "What if it rains on day 2?",
+          "answer": "No problem: Jerónimos Monastery is indoors, so keep it. Swap the riverside walk for MAAT, the museum right next door, and tram 28 is still a good idea on a grey day."
+        },
+        "budget": {
+          "question": "How much is left for activities?",
+          "answer": "You planned €180 of activities for two. The tickets in the plan (Jerónimos, Pena, Regaleira) come to about €105: you have nearly €75 left for an extra."
+        },
+        "sunset": {
+          "question": "Can you add a sunset on day 1?",
+          "answer": "Great idea! The Senhora do Monte viewpoint is a 15-minute walk from Alfama and has the best sunset view, just before your fado dinner.",
+          "proposal": "Day 1 · 18:45: sunset at the Senhora do Monte viewpoint"
+        }
+      }
+    }
   }
 }

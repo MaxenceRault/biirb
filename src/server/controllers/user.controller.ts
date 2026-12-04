@@ -24,6 +24,8 @@ import {
   userLocaleSchema,
   usernameParamSchema,
 } from "@/schemas/user.schema";
+import { travelProfileSchema } from "@/schemas/travel-profile.schema";
+import { getForYouPosts, getTravelProfile, isOnboardingDone, saveTravelProfile, skipOnboarding, TravelProfileError } from "@/server/services/travel-profile.service";
 import { logError } from "@/server/logger";
 
 // GET /api/v1/users/me
@@ -192,6 +194,72 @@ export function avatarController(upload: boolean) {
   };
 }
 
+// GET /api/v1/users/me/travel-profile : envies de voyage (null : jamais enregistrées) et types de récit proposés.
+export async function getTravelProfileController(request: Request) {
+  await connection();
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+  try {
+    return Response.json(await getTravelProfile(userId));
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// PUT /api/v1/users/me/travel-profile { interests, placeIds, style } : tout facultatif ; termine le parcours d'accueil.
+export async function saveTravelProfileController(request: Request) {
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+
+  const { max, windowMs } = getConfig().rateLimits.profileUpdate;
+  if (isRateLimited(`users:update:${userId}`, max, windowMs)) return errorResponse(429, "TOO_MANY_REQUESTS");
+
+  const body = travelProfileSchema.safeParse(await readJson(request));
+  if (!body.success) return errorResponse(400, "INVALID_INPUT");
+
+  try {
+    return Response.json({ profile: await saveTravelProfile(userId, body.data) });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// GET /api/v1/users/me/onboarding → { done } : parcours d'accueil fait ou passé (proposé après la connexion sinon).
+export async function getOnboardingController(request: Request) {
+  await connection();
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+  try {
+    return Response.json({ done: await isOnboardingDone(userId) });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// POST /api/v1/users/me/onboarding → 204 : « Passer » le parcours d'accueil.
+export async function skipOnboardingController(request: Request) {
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+  try {
+    await skipOnboarding(userId);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// GET /api/v1/users/me/for-you : récits choisis d'après le profil de voyage.
+export async function getForYouController(request: Request) {
+  await connection();
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+  try {
+    return Response.json(await getForYouPosts(userId));
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
 function readJson(request: Request) {
   return request.json().catch(() => null);
 }
@@ -201,6 +269,7 @@ function errorResponse(status: number, code: string) {
 }
 
 function handleError(error: unknown) {
+  if (error instanceof TravelProfileError) return errorResponse(400, error.code);
   if (error instanceof ProfileError) {
     if (error.code === "USERNAME_TAKEN") return errorResponse(409, "USERNAME_TAKEN");
     if (error.code === "INVALID_INPUT") return errorResponse(400, "INVALID_INPUT");

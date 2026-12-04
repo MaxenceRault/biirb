@@ -118,6 +118,10 @@ Applique-les à tout le planning (nombre d'activités par jour, gamme de prix, p
 absente : choisis selon le type de récit. <envies> les précise ou les contredit : <envies> l'emporte, la faisabilité
 avant tout.
 
+Centres d'intérêt (« centresInteret », facultatif) : types de voyage que le voyageur aime en général (choisis dans son
+profil, pas pour ce voyage). Sers-t'en seulement pour départager des activités équivalentes ; le type de récit, les
+préférences et <envies> de CE voyage passent avant.
+
 Logistique (règles impératives, pour chaque jour) :
 - logisticsAnalysis (rédigé EN PREMIER, avant tout le reste) : ton raisonnement logistique, en texte brut, ${ANALYSIS_MAX_CHARS} caractères
   au maximum : heure moyenne du coucher du soleil à chaque étape pour ce mois, regroupement des visites par quartier

@@ -36,7 +36,10 @@ export function LoginForm() {
     saveSession(result.token, result.user, remember);
     // Langue de la page gardée sur le compte (emails, exports, Biirbou), sans attendre.
     void apiFetch("/api/v1/users/me/locale", { method: "PUT", body: { locale } });
-    router.push(nextPathAfterLogin());
+    // Parcours d'accueil ni fait ni passé (#91) : proposé avant la page demandée, qui suit.
+    const onboarding = await apiFetch<{ done: boolean }>("/api/v1/users/me/onboarding");
+    const next = nextPathAfterLogin();
+    router.push("data" in onboarding && !onboarding.data.done ? `/welcome?${new URLSearchParams({ next })}` : next);
   }
 
   return (
