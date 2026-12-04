@@ -225,16 +225,17 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<Api
   return readResponse<T>(response);
 }
 
-// Fichier généré par l'API (PDF, calendrier) : même authentification qu'apiFetch, corps lu en binaire.
-export async function apiDownload(path: string): Promise<{ data: Blob } | { error: string }> {
+// Fichier généré par l'API (PDF, calendrier, carnet souvenir envoyé en multipart) : même authentification qu'apiFetch,
+// corps lu en binaire.
+export async function apiDownload(path: string, init: ApiInit = {}): Promise<{ data: Blob } | { error: string }> {
   const token = await getFreshToken();
   if (!token) return { error: "UNAUTHORIZED" };
 
-  let response = await sendWithToken(path, {}, token);
+  let response = await sendWithToken(path, init, token);
   if (response?.status === 401) {
     const renewed = await refreshAccessToken();
     if (!renewed) return { error: "UNAUTHORIZED" };
-    response = await sendWithToken(path, {}, renewed);
+    response = await sendWithToken(path, init, renewed);
     if (response?.status === 401) clearSession();
   }
   if (!response?.ok) {

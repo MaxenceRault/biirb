@@ -4,6 +4,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import type { JSONContent } from "@tiptap/react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Autocomplete, type Suggestion } from "@/components/ui/Autocomplete";
@@ -20,9 +21,42 @@ import { apiFetch, getSessionSnapshot } from "@/client/session";
 import { shrinkPhoto } from "@/client/photo";
 import { PHOTO_MAX_BYTES } from "@/schemas/post.schema";
 import { usePlaceSearch, type Place } from "@/client/hooks/usePlaceSearch";
+import { storyDraft, type StoryDraftInput, type StoryDraftLabels, type StoryWriting } from "@/lib/tripStory";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import type { TripStoryData } from "@/components/TripStory";
 
 type PostEditorFormProps = {
   archetypes: readonly Archetype[];
+  // « Raconter mon voyage » (/post/new?trip=<uuid>) : formulaire prérempli à partir de ce voyage.
+  fromTrip: string | null;
+};
+
+// Champs du voyage utiles au récit (GET /api/v1/trips/{id}).
+type TripForStory = {
+  trip: {
+    title: string;
+    start_date: string;
+    end_date: string;
+    traveler_count: number;
+    archetype: { slug: string };
+    destinations: { country_code: string; place_id: number | null; name: string; label: string }[];
+  };
+  items: StoryDraftInput["items"];
+  journal: StoryDraftInput["journal"];
+  story: TripStoryData | null;
+};
+
+type Prefill = {
+  tripId: string;
+  tripTitle: string;
+  // Données du premier jet, réutilisées quand Biirbou écrit ses textes (même mise en page).
+  draft: StoryDraftInput;
+  labels: StoryDraftLabels;
+  title: string;
+  shortDescription: string;
+  body: JSONContent[];
+  places: Place[];
+  context: { startDate: string; endDate: string; travelers: number; archetype: string };
 };
 
 // Alignées sur les colonnes de la table post.
@@ -32,8 +66,61 @@ const SHORT_DESCRIPTION_MAX = 252;
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 const API_ERRORS = ["EMPTY_BODY", "INVALID_INPUT", "TOO_MANY_REQUESTS", "PAYLOAD_TOO_LARGE", "CONTENT_REJECTED", "INTERNAL_ERROR"] as const;
 type ApiError = (typeof API_ERRORS)[number];
+const DRAFT_ERRORS = ["DAILY_LIMIT_REACHED", "TOO_MANY_REQUESTS", "AI_DISABLED", "AI_UNAVAILABLE", "INVALID_INPUT"] as const;
+type DraftError = (typeof DRAFT_ERRORS)[number];
 
-export function PostEditorForm({ archetypes }: PostEditorFormProps) {
+export function PostEditorForm({ archetypes, fromTrip }: PostEditorFormProps) {
+  const prefill = useTripPrefill(fromTrip);
+  if (prefill === "loading") return <Card className="h-96 animate-pulse bg-surface-muted" />;
+  return <PostEditorFields key={prefill ? "trip" : "blank"} archetypes={archetypes} prefill={prefill} />;
+}
+
+// Voyage lu avec le token du navigateur ; introuvable ou sans accès : formulaire vide, comme sans ?trip=.
+function useTripPrefill(fromTrip: string | null): Prefill | null | "loading" {
+  const tt = useTranslations("PostEditor.editor.templates");
+  const [prefill, setPrefill] = useState<Prefill | null | "loading">(fromTrip ? "loading" : null);
+
+  useEffect(() => {
+    if (!fromTrip) return;
+    let cancelled = false;
+    apiFetch<TripForStory>(`/api/v1/trips/${fromTrip}`).then((result) => {
+      if (cancelled) return;
+      if ("error" in result) return setPrefill(null);
+      const { trip, items, journal } = result.data;
+      const story = result.data.story ?? { highlights: [], message: null, layout: "dayByDay" as const };
+      const places = trip.destinations
+        .filter((step) => step.place_id !== null)
+        .map((step) => ({ id: step.place_id!, kind: "city" as const, country: step.country_code, name: step.name, label: step.label }));
+      const draft = { startDate: trip.start_date, endDate: trip.end_date, items, journal, story };
+      const labels: StoryDraftLabels = {
+        day: (number) => tt("day", { number }),
+        dayText: tt("dayText"),
+        highlightsTitle: tt("highlightsTitle"),
+        highlight: tt("highlight"),
+        practicalTitle: tt("practicalTitle"),
+        practical: [tt("budget"), tt("transport"), tt("lodging"), tt("tip")],
+      };
+      setPrefill({
+        tripId: fromTrip,
+        tripTitle: trip.title,
+        draft,
+        labels,
+        title: trip.title.slice(0, TITLE_MAX),
+        shortDescription: (story.message ?? "").slice(0, SHORT_DESCRIPTION_MAX),
+        body: storyDraft(draft, labels),
+        places,
+        context: { startDate: trip.start_date, endDate: trip.end_date, travelers: trip.traveler_count, archetype: trip.archetype.slug },
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fromTrip, tt]);
+
+  return prefill;
+}
+
+function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archetype[]; prefill: Prefill | null }) {
   const t = useTranslations("PostEditor");
   const router = useRouter();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -42,6 +129,27 @@ export function PostEditorForm({ archetypes }: PostEditorFormProps) {
   const [error, setError] = useState<ApiError | null>(null);
   const [pending, setPending] = useState(false);
   const [pendingReview, setPendingReview] = useState(false);
+  const confirm = useConfirm();
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<DraftError | null>(null);
+
+  // Premier jet par Biirbou (un appel du quota) : remplace le texte du récit, après confirmation.
+  async function writeWithBiirbou() {
+    if (!prefill) return;
+    const confirmed = await confirm({
+      title: t("biirbouDraftConfirm.title"),
+      message: t("biirbouDraftConfirm.message"),
+      confirmLabel: t("biirbouDraftConfirm.action"),
+      icon: "sparkles",
+    });
+    if (!confirmed) return;
+    setDrafting(true);
+    setDraftError(null);
+    const result = await apiFetch<StoryWriting>(`/api/v1/trips/${prefill.tripId}/story/draft`, { method: "POST" });
+    setDrafting(false);
+    if ("error" in result) return setDraftError(DRAFT_ERRORS.find((code) => code === result.error) ?? "AI_UNAVAILABLE");
+    bodyEditor.current?.replaceContent(storyDraft(prefill.draft, prefill.labels, result.data) as JSONContent[]);
+  }
 
   // Confort uniquement : la vraie protection est la vérification du JWT par l'API.
   useEffect(() => {
@@ -95,6 +203,17 @@ export function PostEditorForm({ archetypes }: PostEditorFormProps) {
 
   return (
     <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-10">
+      {prefill && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/30 bg-surface px-4 py-3 text-body-sm text-ink">
+          <Icon name="sparkles" className="size-4 shrink-0 text-accent" />
+          <span className="flex-1">{t("fromTrip", { title: prefill.tripTitle })}</span>
+          <Button type="button" variant="secondary" size="sm" disabled={drafting} onClick={() => void writeWithBiirbou()} className="shrink-0 gap-1.5">
+            <Icon name="sparkles" className="size-4" />
+            {drafting ? t("biirbouDrafting") : t("biirbouDraft")}
+          </Button>
+        </div>
+      )}
+      {draftError && <FormError>{t(`biirbouDraftErrors.${draftError}`)}</FormError>}
       <div>
         <Label htmlFor="post-title" className="sr-only">
           {t("fields.title")}
@@ -104,13 +223,18 @@ export function PostEditorForm({ archetypes }: PostEditorFormProps) {
           name="title"
           rows={1}
           maxLength={TITLE_MAX}
+          defaultValue={prefill?.title}
           placeholder={t("fields.titlePlaceholder")}
           required
           className="field-sizing-content w-full resize-none bg-transparent font-display text-display-lg-mobile text-ink placeholder:text-ink-soft/40 focus:outline-none md:text-display-lg"
         />
       </div>
 
-      <TripContextBar idPrefix="post" archetypes={archetypes} />
+      <TripContextBar
+        idPrefix="post"
+        archetypes={archetypes}
+        initial={prefill ? { ...prefill.context, destinations: prefill.places.slice(0, 1) } : undefined}
+      />
 
       <section aria-labelledby="post-photo-title" className="flex flex-col gap-2">
         <SectionTitle id="post-photo-title" icon="image">
@@ -172,6 +296,7 @@ export function PostEditorForm({ archetypes }: PostEditorFormProps) {
             id="post-short-description"
             name="shortDescription"
             maxLength={SHORT_DESCRIPTION_MAX}
+            defaultValue={prefill?.shortDescription}
             placeholder={t("fields.shortDescriptionPlaceholder")}
             required
             className="min-h-24"
@@ -179,7 +304,12 @@ export function PostEditorForm({ archetypes }: PostEditorFormProps) {
         </Field>
 
         <Field id="post-long-description" label={t("fields.longDescription")}>
-          <RichTextEditor id="post-long-description" ref={bodyEditor} placeholder={t("fields.longDescriptionPlaceholder")} />
+          <RichTextEditor
+            id="post-long-description"
+            ref={bodyEditor}
+            placeholder={t("fields.longDescriptionPlaceholder")}
+            initialContent={prefill?.body}
+          />
         </Field>
       </Card>
 
@@ -188,7 +318,7 @@ export function PostEditorForm({ archetypes }: PostEditorFormProps) {
           {t("tags.title")}
         </SectionTitle>
         <Card className="p-4">
-          <TagsField />
+          <TagsField initial={prefill?.places} />
         </Card>
       </section>
 
@@ -211,10 +341,10 @@ export function PostEditorForm({ archetypes }: PostEditorFormProps) {
   );
 }
 
-function TagsField() {
+function TagsField({ initial = [] }: { initial?: Place[] }) {
   const t = useTranslations("PostEditor");
   const { query, places, error, changeQuery, reset } = usePlaceSearch();
-  const [selected, setSelected] = useState<Place[]>([]);
+  const [selected, setSelected] = useState<Place[]>(initial);
 
   const suggestions = places
     .filter((place) => !selected.some((tag) => tag.id === place.id))

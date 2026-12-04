@@ -292,6 +292,25 @@ export async function findTripsByUser(userId: string): Promise<TripSummary[]> {
   return rows;
 }
 
+// Lieux des voyages terminés de l'utilisateur (créés ou rejoints) : villes du jour, sinon étapes choisies (« Ma carte
+// du monde »). country_code : celui de l'étape (null pour une ville du jour, déduit du lieu).
+export async function findVisitedPlaces(userId: string, beforeDay: string): Promise<{ place_id: number | null; country_code: string | null }[]> {
+  const db = await getDb();
+  const { rows } = await db.query<{ place_id: number | null; country_code: string | null }>(
+    `with finished as (
+       select t.id from trip t
+       left join trip_member m on m.trip_id = t.id and m.user_id = $1
+       where (t.user_id = $1 or m.user_id is not null) and t.end_date < $2
+     )
+     select distinct d.place_id, null::text as country_code from trip_day d join finished f on f.id = d.trip_id
+     union
+     select distinct td.place_id, td.country_code::text from trip_destination td join finished f on f.id = td.trip_id
+     where not exists (select 1 from trip_day d where d.trip_id = td.trip_id)`,
+    [userId, beforeDay],
+  );
+  return rows;
+}
+
 export async function findTripById(id: number): Promise<TripRow | null> {
   const db = await getDb();
   const { rows } = await db.query<TripRow>(

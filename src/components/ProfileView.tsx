@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { apiFetch, updateSessionUser } from "@/client/session";
 import { ProfileBadgePicker } from "@/components/ProfileBadgePicker";
+import { ProfileWorldMap } from "@/components/ProfileWorldMap";
 
 type Story = {
   id: number;
@@ -30,7 +31,8 @@ type Story = {
   pending_review: boolean;
 };
 
-type ProfileData = { user: EditableProfile; stories: Story[]; storyCount: number; saved: StoryCardData[] };
+type WorldMap = { countries: string[]; cities: { name: string; latitude: number; longitude: number }[] };
+type ProfileData = { user: EditableProfile; stories: Story[]; storyCount: number; saved: StoryCardData[]; world: WorldMap };
 
 type LoadState = { status: "loading" } | { status: "error" } | { status: "ready"; profile: ProfileData };
 
@@ -169,11 +171,16 @@ function Profile({
           <ProfileStat label={t("stats.stories")} icon="book">
             {t("stats.storiesValue", { count: profile.storyCount })}
           </ProfileStat>
+          <ProfileStat label={t("stats.countries")} icon="explore">
+            {t("stats.countriesValue", { count: profile.world.countries.length })}
+          </ProfileStat>
           <ProfileStat label={t("stats.memberSince")} icon="calendar">
             {format.dateTime(new Date(user.created_at), { month: "long", year: "numeric" })}
           </ProfileStat>
         </ProfileStats>
       </ProfileHeader>
+
+      <ProfileWorldMap countries={profile.world.countries} cities={profile.world.cities} />
 
       <ProfileBadgePicker onChange={(badge) => applyUser({ ...user, badge })} />
 

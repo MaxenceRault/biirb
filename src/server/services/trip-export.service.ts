@@ -7,7 +7,9 @@ import { z } from "zod";
 import { generateJson } from "@/server/infra/ai";
 import { requireTripPass } from "@/server/services/trip-pass.service";
 import { buildTripCalendar } from "@/server/tripCalendar";
-import { CARNET_MAP_SIZE, renderTripPdf, type TripPdfCarnet } from "@/server/tripPdf";
+import { CARNET_MAP_SIZE, renderTripPdf, type TripPdfCarnet, type TripPdfPhoto } from "@/server/tripPdf";
+import { findTripJournal } from "@/server/repositories/trip-journal.repository";
+import { detectImage } from "@/server/images";
 import { getCityMap } from "@/server/infra/mapTiles";
 import { regionOf } from "@/server/pdfDrawings";
 import { countryName } from "@/lib/country";
@@ -15,7 +17,7 @@ import { exportFileName } from "@/lib/fileName";
 import { findDayAnecdotes, findTripItems, findTripTasks, saveDayAnecdotes, type TripItemRow, type TripRow, type TripTaskRow } from "@/server/repositories/trip.repository";
 import { type TripItemCategory, type TripItemColor, type TripPdfTemplate } from "@/schemas/trip.schema";
 import { endTime } from "@/lib/tripDates";
-import { chargeAiCall, findTripFor, logAiError, TripError } from "@/server/services/trip.service";
+import { chargeAiCall, findTripFor, logAiError, planLock, TripError } from "@/server/services/trip.service";
 import { destinationLabel, stepPlace, tripDayAreas, tripDestinations, type DayArea } from "@/server/services/trip-map.service";
 import { ANECDOTE_SCHEMA, ANECDOTE_SYSTEM_PROMPT, inInterfaceLanguage } from "@/server/tripPrompts";
 import { aiAnecdotesSchema, checkedAnecdotes, type TripAnecdote } from "@/server/services/trip-plan.service";
@@ -30,6 +32,55 @@ export async function exportTripPdf(userId: string, tripId: number, template: Tr
   const anecdotes = template === "table" ? new Map<string, string>() : await pdfAnecdotes(userId, tripId, trip, items);
   const content = await tripPdfContent(trip, items, tasks, anecdotes, template);
   return { fileName: `${exportFileName(trip.title)}.pdf`, bytes: await renderTripPdf(content, template) };
+}
+
+// Carnet souvenir (pass voyage, après le voyage) : modèle « livret » de ce que le voyageur a vraiment fait (son carnet :
+// activités pas faites retirées, ajouts hors programme) avec ses photos. Photos lues en mémoire le temps du rendu :
+// jamais stockées ni loggées.
+export async function exportTripSouvenir(userId: string, tripId: number, uploads: { file: File; day: string }[]) {
+  const { trip } = await findTripFor(userId, tripId, "viewer");
+  await requireTripPass(tripId);
+  const [items, journal] = await Promise.all([findTripItems(tripId), findTripJournal(tripId, userId)]);
+  if (!planLock(trip, items).frozen) throw new TripError("TRIP_NOT_OVER");
+
+  const photos: { photo: TripPdfPhoto; day: string }[] = [];
+  for (const { file, day } of uploads) {
+    // Type lu dans les octets ; WebP refusé (pdf-lib n'intègre que JPEG et PNG, le navigateur envoie du JPEG).
+    const type = (await detectImage(file))?.extension;
+    if (type !== "jpg" && type !== "png") throw new TripError("UNSUPPORTED_FILE");
+    photos.push({ photo: { bytes: new Uint8Array(await file.arrayBuffer()), type }, day });
+  }
+
+  const skipped = new Set(journal?.skipped ?? []);
+  const lived = items.filter((item) => !skipped.has(item.id));
+  // Anecdotes du programme complet : les retirer du calcul les ferait réécrire (un appel à Biirbou) sans raison.
+  const anecdotes = await pdfAnecdotes(userId, tripId, trip, items);
+  const content = await tripPdfContent(trip, lived, [], anecdotes, "booklet");
+  const tPlanner = await getTranslations({ locale: serverLocale(), namespace: "Planner" });
+  const days = allTripDays(trip.start_date, trip.end_date);
+  for (const entry of journal?.added ?? []) {
+    const day = content.days.list[days.indexOf(entry.day)];
+    if (!day) continue;
+    day.items.push({
+      time: entry.time,
+      end: null,
+      title: entry.title,
+      category: tPlanner(`categories.${entry.category}`),
+      color: CATEGORY_COLORS[entry.category],
+      description: null,
+      source: null,
+      note: null,
+    });
+    day.items.sort((a, b) => a.time.localeCompare(b.time));
+    day.empty = null;
+  }
+  if (content.carnet) {
+    content.carnet.photos = {
+      days: days.map((day) => photos.filter((entry) => entry.day === day).map((entry) => entry.photo)),
+      memories: photos.filter((entry) => !days.includes(entry.day)).map((entry) => entry.photo),
+    };
+  }
+  return { fileName: `${exportFileName(trip.title)}-souvenir.pdf`, bytes: await renderTripPdf(content, "booklet") };
 }
 
 // Pass voyage : calendrier .ics des activités.
@@ -162,6 +213,7 @@ async function tripCarnet(trip: TripRow, items: TripItemRow[], days: string[], s
     mapCredit: t("mapCredit"),
     dayPlaces: days.map((day) => areaOf(day)?.name ?? null),
     memories: { title: t("memories"), photo: t("photo") },
+    photos: null,
   };
 }
 

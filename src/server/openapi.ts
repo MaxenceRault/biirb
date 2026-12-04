@@ -23,6 +23,8 @@ import {
   updateTripSchema,
   tripItemNoteSchema,
   tripJournalSchema,
+  tripFeedbackSchema,
+  tripStorySchema,
   tripLodgingSchema,
   tripFromPostSchema,
   updateTripTaskSchema,
@@ -242,8 +244,8 @@ const tripDetail = {
     },
     lock: {
       type: "object",
-      description: "today : jour du voyage sur place (serveur) ; frozen : terminé depuis la veille, programme figé (409 TRIP_FROZEN sur toute modification)",
-      properties: { today: { type: "string", format: "date" }, frozen: { type: "boolean" } },
+      description: "today : jour du voyage sur place (serveur) ; frozen : terminé depuis la veille, programme figé (409 TRIP_FROZEN sur toute modification) ; afterOpen : après-voyage (carnet) modifiable jusqu'à afterUntil inclus (fin + 30 jours), ensuite 409 AFTER_TRIP_CLOSED",
+      properties: { today: { type: "string", format: "date" }, frozen: { type: "boolean" }, afterUntil: { type: "string", format: "date" }, afterOpen: { type: "boolean" } },
     },
     journal: { type: "object", nullable: true, description: "Carnet du lecteur : skipped, added, finalized_at, reopen_until" },
     undo: {
@@ -591,6 +593,12 @@ export function buildOpenApiDocument() {
                   description: "Appels IA (génération, re-génération, discussion) du jour ; limit null = illimité (admin)",
                   properties: { used: { type: "integer" }, limit: { type: "integer", nullable: true } },
                 },
+                suggestedPreferences: {
+                  type: "object",
+                  nullable: true,
+                  description: "Curseurs proposés d'après le dernier retour pour Biirbou (null : aucun retour) ; fromTrip : titre du voyage commenté",
+                  properties: { preferences: { type: "object" }, fromTrip: { type: "string" } },
+                },
               },
             }),
             401: unauthorized,
@@ -787,13 +795,63 @@ export function buildOpenApiDocument() {
             "finalize : fige le carnet (rouvrable 3 jours). Renvoie le voyage, avec journal.",
           ok: {
             200: json("Voyage à jour", tripDetail),
-            409: error("Voyage pas terminé, ou carnet finalisé", ["TRIP_NOT_OVER", "JOURNAL_LOCKED"]),
+            409: error("Voyage pas terminé, carnet finalisé, ou plus d'un mois après la fin", ["TRIP_NOT_OVER", "JOURNAL_LOCKED", "AFTER_TRIP_CLOSED"]),
+          },
+        }),
+      },
+      "/trips/{id}/feedback": {
+        put: tripRoute("Retour pour Biirbou sur ce voyage (après le voyage)", {
+          body: tripFeedbackSchema,
+          description:
+            "Réponses fixes du membre connecté (lecteur compris), jamais de texte : rythme, ce qu'il a aimé, ce qu'il changerait. " +
+            "Modifiable jusqu'à la fin de l'après-voyage (fin + 30 jours). Le dernier retour préremplit les curseurs du voyage suivant " +
+            "(suggestedPreferences de GET /trips). Renvoie le voyage, avec feedback.",
+          ok: {
+            200: json("Voyage à jour", tripDetail),
+            409: error("Voyage pas terminé, ou plus d'un mois après la fin", ["TRIP_NOT_OVER", "AFTER_TRIP_CLOSED"]),
+          },
+        }),
+      },
+      "/trips/{id}/story": {
+        put: tripRoute("« Raconter mon voyage » : moments forts et mise en page (après le voyage)", {
+          body: tripStorySchema,
+          description:
+            "Moments forts du membre connecté (5 au plus, activités de ce voyage, note de 1 à 5, avis d'une ligne), ce qu'il veut " +
+            "mettre en avant et la mise en page du récit prérempli (/post/new?trip=). Textes filtrés (injection : 400 INSTRUCTIONS_REJECTED). " +
+            "Modifiable jusqu'à la fin de l'après-voyage. Renvoie le voyage, avec story.",
+          ok: {
+            200: json("Voyage à jour", tripDetail),
+            400: error("Texte refusé", ["INVALID_INPUT", "INSTRUCTIONS_REJECTED"]),
+            409: error("Voyage pas terminé, ou plus d'un mois après la fin", ["TRIP_NOT_OVER", "AFTER_TRIP_CLOSED"]),
+          },
+        }),
+      },
+      "/trips/{id}/story/draft": {
+        post: tripRoute("Premier jet du récit par Biirbou (après le voyage)", {
+          description:
+            "Un appel du quota Biirbou. Biirbou écrit, à partir du programme vécu (carnet), des moments forts et de ce que le voyageur " +
+            "veut mettre en avant, une introduction, un paragraphe par jour, un par moment fort et une conclusion ; jamais les notes du voyage. " +
+            "Rien n'est enregistré : le navigateur place les textes dans la mise en page choisie, le voyageur relit avant de publier.",
+          ok: {
+            200: json("Textes du premier jet", {
+              type: "object",
+              properties: {
+                intro: { type: "string", nullable: true },
+                days: { type: "object", description: "Jour (AAAA-MM-JJ) → paragraphe" },
+                highlights: { type: "object", description: "Id de l'activité → paragraphe" },
+                conclusion: { type: "string", nullable: true },
+              },
+            }),
+            400: error("Aucune activité faite", ["INVALID_INPUT"]),
+            409: error("Voyage pas terminé", ["TRIP_NOT_OVER"]),
+            429: error("Trop d'appels ou quota du jour atteint", ["TOO_MANY_REQUESTS", "DAILY_LIMIT_REACHED"]),
+            503: error("Biirbou indisponible", ["AI_UNAVAILABLE", "AI_DISABLED"]),
           },
         }),
       },
       "/trips/{id}/journal/reopen": {
         post: tripRoute("Rouvrir mon carnet finalisé (3 jours au plus après)", {
-          ok: { 200: json("Voyage à jour", tripDetail), 409: error("Pas de carnet finalisé, ou délai passé", ["JOURNAL_LOCKED"]) },
+          ok: { 200: json("Voyage à jour", tripDetail), 409: error("Pas de carnet finalisé, ou délai passé", ["JOURNAL_LOCKED", "AFTER_TRIP_CLOSED"]) },
         }),
       },
       "/trips/{id}/pass/activate": {
@@ -987,6 +1045,39 @@ export function buildOpenApiDocument() {
             429: exportRateLimited,
           },
         }), [{ name: "template", in: "query", schema: { type: "string", enum: [...TRIP_PDF_TEMPLATES], default: "classic" } }]),
+      },
+      "/trips/{id}/export/souvenir": {
+        post: {
+          ...tripRoute("Carnet souvenir PDF avec mes photos (pass voyage, après le voyage)", {
+            description:
+              "multipart : « photos » (20 au plus, JPEG ou PNG lus dans les octets, 750 Ko chacune, réduites par le navigateur) et " +
+              "« photoDays » dans le même ordre (jour du voyage, ou vide pour la page Souvenirs). Modèle livret de ce que le " +
+              "membre a vraiment fait (son carnet). Photos gardées en mémoire le temps du rendu : jamais stockées ni loggées.",
+            ok: {
+              200: { description: "Fichier PDF", content: { "application/pdf": { schema: { type: "string", format: "binary" } } } },
+              402: passRequired,
+              409: error("Voyage pas terminé", ["TRIP_NOT_OVER"]),
+              411: error("Content-Length absent", ["LENGTH_REQUIRED"]),
+              413: error("Trop lourd", ["FILE_TOO_LARGE"]),
+              415: error("Pas une image JPEG ou PNG", ["UNSUPPORTED_FILE"]),
+              429: exportRateLimited,
+            },
+          }),
+          requestBody: {
+            required: true,
+            content: {
+              "multipart/form-data": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    photos: { type: "array", items: { type: "string", format: "binary" } },
+                    photoDays: { type: "array", items: { type: "string" } },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
       "/trips/{id}/export/calendar": {
         get: tripRoute("Télécharger le calendrier .ics (pass voyage)", {
@@ -1527,6 +1618,7 @@ export function buildOpenApiDocument() {
                 stories: { type: "array", items: postSummary, description: "Absent si profil privé" },
                 storyCount: { type: "integer", description: "Absent si profil privé" },
                 saved: { type: "array", nullable: true, items: postSummary, description: "null si non partagés" },
+                countries: { type: "array", items: { type: "string" }, description: "Pays des voyages terminés (codes ISO) ; absent si profil privé. Jamais les villes ni les dates" },
               },
             }),
             400: invalidInput,
@@ -1549,6 +1641,17 @@ export function buildOpenApiDocument() {
                 stories: { type: "array", items: postSummary, description: "12 plus récents" },
                 storyCount: { type: "integer" },
                 saved: { type: "array", items: postSummary, description: "Voyages enregistrés (48 plus récents), avec leur auteur" },
+                world: {
+                  type: "object",
+                  description: "Ma carte du monde : pays et villes des voyages terminés (créés ou rejoints), sans dates",
+                  properties: {
+                    countries: { type: "array", items: { type: "string" } },
+                    cities: {
+                      type: "array",
+                      items: { type: "object", properties: { name: { type: "string" }, latitude: { type: "number" }, longitude: { type: "number" } } },
+                    },
+                  },
+                },
               },
             }),
             401: unauthorized,
