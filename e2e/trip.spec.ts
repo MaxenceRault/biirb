@@ -56,6 +56,8 @@ test.describe("Création et planning d'un voyage", () => {
 
     const weather = await (await request.get(`/api/v1/trips/${tripId}/weather`, { headers: auth(user) })).json();
     expect(weather.risks).toEqual([{ itemId: id("Balade au jardin"), kind: "rain" }]);
+    // Heure de calcul des prévisions : affichée sous la météo (hors ligne, elles peuvent dater).
+    expect(Date.parse(weather.updatedAt)).toBeLessThanOrEqual(Date.now());
 
     // Titre changé sans dire s'il est en extérieur : l'indication ne vaut plus, l'alerte disparaît.
     const garden = items.find((item: { id: number }) => item.id === id("Balade au jardin"));

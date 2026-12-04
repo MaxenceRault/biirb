@@ -12,7 +12,8 @@ export type ForecastItem = { id: number; start_time: string; duration_minutes: n
 export type ItemWeatherRisk = { itemId: number; kind: TripWeatherRisk };
 // unavailable : au moins un lieu sans prévision (panne, délai) ; les jours trouvés restent renvoyés.
 // risks : activités en extérieur dont le créneau tombe sous la pluie, la neige ou l'orage.
-export type ForecastResult = { days: DayWeather[]; unavailable: boolean; risks: ItemWeatherRisk[] };
+// updatedAt : calcul le plus ancien des prévisions utilisées (ISO), null sans prévision.
+export type ForecastResult = { days: DayWeather[]; unavailable: boolean; risks: ItemWeatherRisk[]; updatedAt: string | null };
 
 const DAYTIME = { from: 8, to: 20 };
 // Seuils prudents : une vraie pluie (1 mm par heure ou plus), jamais un ciel couvert ni une averse légère.
@@ -99,10 +100,13 @@ export async function forecastDays(requests: { day: string; place: WeatherPoint;
   for (const { place } of requests) points.set(`${place.latitude.toFixed(2)},${place.longitude.toFixed(2)}`, place);
   const forecasts = new Map<string, ForecastStep[]>();
   let unavailable = false;
+  let updatedAt: string | null = null;
   await Promise.all(
     [...points].map(async ([key, place]) => {
       try {
-        forecasts.set(key, await getForecast(place));
+        const forecast = await getForecast(place);
+        forecasts.set(key, forecast.steps);
+        if (updatedAt === null || forecast.updatedAt < updatedAt) updatedAt = forecast.updatedAt;
       } catch (error) {
         unavailable = true;
         if (!(error instanceof WeatherUnavailableError)) throw error;
@@ -126,5 +130,5 @@ export async function forecastDays(requests: { day: string; place: WeatherPoint;
       return kind ? [{ itemId: item.id, kind }] : [];
     });
   });
-  return { days, unavailable, risks };
+  return { days, unavailable, risks, updatedAt };
 }
