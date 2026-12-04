@@ -33,6 +33,9 @@ type ListState =
   | { status: "error" }
   | { status: "ready"; trips: TripSummary[]; aiQuota: AiQuota };
 
+// Curseurs proposés d'après le dernier « Retour pour Biirbou » (null : aucun retour).
+type SuggestedPreferences = { preferences: TripPreferences; fromTrip: string } | null;
+
 export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { archetypes: readonly Archetype[]; fromPostId: number | null }) {
   const t = useTranslations("Planner");
   const online = useOnline();
@@ -43,6 +46,8 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
   // Création en deux temps dans le même encadré : le voyage (étapes, dates…), puis « Affinez vos envies » (curseurs).
   const [step, setStep] = useState<"details" | "preferences">("details");
   const [preferences, setPreferences] = useState<TripPreferences>({});
+  // Titre du voyage dont le retour a prérempli les curseurs, tant que le voyageur ne les a pas touchés.
+  const [suggestedFrom, setSuggestedFrom] = useState<string | null>(null);
   // Voyage importé d'un document : préremplit le formulaire (remonté par sa clé) ; réservations gardées à la création.
   const [imported, setImported] = useState<{ draft: ImportDraft; version: number } | null>(null);
   const [booked, setBooked] = useState<BookedItem[]>([]);
@@ -58,8 +63,15 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
     const login = `/login?${new URLSearchParams({ next })}`;
     if (!getSessionSnapshot()) return router.replace(login);
 
-    apiFetch<{ trips: TripSummary[]; aiQuota: AiQuota }>("/api/v1/trips").then((result) => {
-      if ("data" in result) return setList({ status: "ready", ...result.data });
+    apiFetch<{ trips: TripSummary[]; aiQuota: AiQuota; suggestedPreferences: SuggestedPreferences }>("/api/v1/trips").then((result) => {
+      if ("data" in result) {
+        const { suggestedPreferences, ...data } = result.data;
+        if (suggestedPreferences && Object.keys(suggestedPreferences.preferences).length > 0) {
+          setPreferences(suggestedPreferences.preferences);
+          setSuggestedFrom(suggestedPreferences.fromTrip);
+        }
+        return setList({ status: "ready", ...data });
+      }
       if (result.error === "UNAUTHORIZED") return router.replace(login);
       setList({ status: "error" });
     });
@@ -198,8 +210,20 @@ export function PlannerHome({ archetypes, fromPostId: initialFromPostId }: { arc
               <div className="flex flex-col gap-1">
                 <h3 className="font-display text-headline-sm text-ink">{t("preferences.title")}</h3>
                 <p className="text-body-sm text-ink-soft">{t("preferences.intro")}</p>
+                {suggestedFrom && (
+                  <p className="flex items-center gap-1.5 text-body-sm text-ink">
+                    <Icon name="sparkles" className="size-4 shrink-0 text-accent" />
+                    {t("preferences.fromFeedback", { title: suggestedFrom })}
+                  </p>
+                )}
               </div>
-              <TripPreferenceSliders value={preferences} onChange={setPreferences} />
+              <TripPreferenceSliders
+                value={preferences}
+                onChange={(value) => {
+                  setSuggestedFrom(null);
+                  setPreferences(value);
+                }}
+              />
             </Card>
           )}
           <div className="flex flex-col items-end gap-2">

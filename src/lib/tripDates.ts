@@ -45,3 +45,19 @@ export function tripDays(start: string, end: string) {
   }
   return days;
 }
+
+// Jour AAAA-MM-JJ décalé de `count` jours (calcul en UTC : indépendant du fuseau).
+export function addDays(day: string, count: number) {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
+
+// Après le voyage : carnet, avis et retour pour Biirbou modifiables pendant ce délai, puis figés (bilan, carte et PDF
+// restent consultables). Pas de relance : le voyageur a un mois.
+export const TRIP_AFTER_DAYS = 30;
+
+// Dernier jour (inclus) de l'après-voyage.
+export function afterTripUntil(endDate: string) {
+  return addDays(endDate, TRIP_AFTER_DAYS);
+}

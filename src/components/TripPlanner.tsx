@@ -52,6 +52,11 @@ import {
 import { useDismiss } from "@/client/hooks/useDismiss";
 import { endTime, localDay, parseDay, tripDays } from "@/lib/tripDates";
 import { TripJournal, type TripJournalData } from "@/components/TripJournal";
+import { TripWrapped } from "@/components/TripWrapped";
+import { TripFeedback } from "@/components/TripFeedback";
+import { TripStory, type TripStoryData } from "@/components/TripStory";
+import { TripSouvenir } from "@/components/TripSouvenir";
+import type { TripFeedback as TripFeedbackData } from "@/schemas/trip.schema";
 
 const ITEM_CATEGORIES = ["transport", "lodging", "activity", "food"] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
@@ -149,9 +154,11 @@ export type TripDetail = {
   // Total dépensé (unités mineures de la devise du voyage), pour le copilote.
   spending: { currency: string; total_minor: number; budget_minor: number | null };
   // Jour du voyage sur place ; frozen : voyage terminé depuis la veille, programme figé pour tous.
-  lock: { today: string; frozen: boolean };
+  lock: { today: string; frozen: boolean; afterUntil: string; afterOpen: boolean };
   // Carnet de voyage du lecteur (ses écarts au programme), null s'il n'a encore rien noté.
   journal: TripJournalData | null;
+  feedback: TripFeedbackData | null;
+  story: TripStoryData | null;
 };
 
 
@@ -169,6 +176,7 @@ const PLANNER_ERRORS = [
   "PAST_LOCKED",
   "TRIP_NOT_OVER",
   "JOURNAL_LOCKED",
+  "AFTER_TRIP_CLOSED",
   "DAILY_LIMIT_REACHED",
   "AI_DISABLED",
   "FORBIDDEN",
@@ -210,28 +218,16 @@ type Mutate = (path: string, method: string, body?: unknown, version?: number) =
 
 type LoadState = { status: "loading" } | { status: "error"; error: PlannerError } | { status: "ready"; data: TripDetail };
 
-type TripView = "plan" | "table" | "today" | "expenses" | "recap";
+type TripView = "plan" | "table" | "today" | "expenses" | "recap" | "wrapped";
 
 // Onglets de chaque vue : avant, on prépare ; pendant, la journée et les dépenses ; après, le bilan.
 const PHASE_VIEWS: Record<TripPhase, TripView[]> = {
   before: ["plan", "table"],
   during: ["today", "expenses"],
-  after: ["recap", "expenses"],
+  after: ["recap", "wrapped", "expenses"],
 };
 
-const VIEW_ICONS: Record<TripView, IconName> = { plan: "calendar", table: "table", today: "today", expenses: "wallet", recap: "sparkles" };
-
-// Après le voyage : rien encore (récapitulatif, récit à écrire à partir du voyage…), annoncé honnêtement.
-function AfterTripSoon() {
-  const t = useTranslations("Planner.phases");
-  return (
-    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <Icon name="clock" className="size-8 text-accent" />
-      <h2 className="font-display text-headline-sm text-ink">{t("soonTitle")}</h2>
-      <p className="max-w-md text-body-sm text-ink-soft">{t("soonText")}</p>
-    </Card>
-  );
-}
+const VIEW_ICONS: Record<TripView, IconName> = { plan: "calendar", table: "table", today: "today", expenses: "wallet", recap: "sparkles", wrapped: "dashboard" };
 
 export function TripPlanner({ tripId }: { tripId: string }) {
   const t = useTranslations("Planner");
@@ -555,6 +551,27 @@ export function TripPlanner({ tripId }: { tripId: string }) {
           canEdit={canEdit && online}
           onColor={(item, color) => mutate(`/items/${item.id}`, "PATCH", { color }, item.version)}
         />
+      ) : view === "wrapped" ? (
+        frozen ? (
+          <TripWrapped
+            title={trip.title}
+            input={{
+              startDate: trip.start_date,
+              endDate: trip.end_date,
+              countries: [trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)],
+              items,
+              journal: state.data.journal,
+              pins: map.pins,
+              route: map.route,
+            }}
+          />
+        ) : (
+          <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+            <Icon name="clock" className="size-8 text-accent" />
+            <h2 className="font-display text-headline-sm text-ink">{t("wrapped.notYetTitle")}</h2>
+            <p className="max-w-md text-body-sm text-ink-soft">{t("wrapped.notYet")}</p>
+          </Card>
+        )
       ) : view === "recap" ? (
         <div className="flex flex-col gap-6">
           {/* key : repart du carnet enregistré après chaque écriture (finalisation, réouverture). */}
@@ -565,11 +582,39 @@ export function TripPlanner({ tripId }: { tripId: string }) {
               items={items}
               journal={state.data.journal}
               frozen={frozen}
+              after={state.data.lock}
               mutate={mutate}
             />
           </OnlineOnly>
+          {frozen && (
+            <OnlineOnly>
+              <TripStory
+                key={JSON.stringify(state.data.story)}
+                tripId={tripId}
+                items={items}
+                skipped={state.data.journal?.skipped ?? []}
+                story={state.data.story}
+                open={state.data.lock.afterOpen}
+                mutate={mutate}
+              />
+            </OnlineOnly>
+          )}
+          {frozen && (
+            <OnlineOnly>
+              <TripSouvenir tripId={tripId} trip={trip} passActive={pass.active} onLocked={() => setPassFeature("pdf")} />
+            </OnlineOnly>
+          )}
+          {frozen && (
+            <OnlineOnly>
+              <TripFeedback
+                key={JSON.stringify(state.data.feedback)}
+                feedback={state.data.feedback}
+                open={state.data.lock.afterOpen}
+                mutate={mutate}
+              />
+            </OnlineOnly>
+          )}
           <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
-          {state.data.journal?.finalized_at && <AfterTripSoon />}
         </div>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">

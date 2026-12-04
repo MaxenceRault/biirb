@@ -24,12 +24,15 @@ export function TripJournal({
   items,
   journal,
   frozen,
+  after,
   mutate,
 }: {
   trip: { start_date: string; end_date: string };
   items: JournalItem[];
   journal: TripJournalData | null;
   frozen: boolean;
+  // Après-voyage : modifiable jusqu'à afterUntil inclus (serveur), ensuite figé.
+  after: { afterUntil: string; afterOpen: boolean };
   mutate: Mutate;
 }) {
   const t = useTranslations("Planner.journal");
@@ -84,20 +87,27 @@ export function TripJournal({
     );
   }
 
-  if (journal?.finalized_at) {
-    const canReopen = journal.reopen_until !== null && new Date(journal.reopen_until) > new Date();
+  // Un mois après la fin : figé, finalisé ou non (le brouillon fait foi).
+  if (journal?.finalized_at || !after.afterOpen) {
+    const canReopen = after.afterOpen && journal?.reopen_until != null && new Date(journal.reopen_until) > new Date();
+    const skippedIds = journal?.skipped ?? [];
     return (
       <Card className="flex flex-col gap-3 p-6">
         <h2 className="flex items-center gap-2 font-display text-headline-sm text-ink">
           <Icon name="check" className="size-5 text-accent" />
-          {t("finalizedTitle")}
+          {journal?.finalized_at ? t("finalizedTitle") : t("closedTitle")}
         </h2>
         <p className="text-body-sm text-ink-soft">
-          {t("finalizedSummary", {
-            date: longDate(journal.finalized_at),
-            done: items.filter((item) => !journal.skipped.includes(item.id)).length,
-            added: journal.added.length,
-          })}
+          {journal?.finalized_at
+            ? t("finalizedSummary", {
+                date: longDate(journal.finalized_at),
+                done: items.filter((item) => !skippedIds.includes(item.id)).length,
+                added: journal.added.length,
+              })
+            : t("closedSummary", {
+                done: items.filter((item) => !skippedIds.includes(item.id)).length,
+                added: journal?.added.length ?? 0,
+              })}
         </p>
         {canReopen && (
           <div className="flex flex-wrap items-center gap-3">
@@ -105,7 +115,9 @@ export function TripJournal({
               <Icon name="edit" className="size-4" />
               {t("reopen")}
             </Button>
-            <span className="text-label-sm text-ink-soft">{t("reopenUntil", { date: longDate(journal.reopen_until!) })}</span>
+            <span className="text-label-sm text-ink-soft">
+              {t("reopenUntil", { date: longDate(minDate(journal!.reopen_until!, `${after.afterUntil}T23:59:59`)) })}
+            </span>
           </div>
         )}
       </Card>
@@ -120,6 +132,7 @@ export function TripJournal({
           {t("title")}
         </h2>
         <p className="text-body-sm text-ink-soft">{t("intro")}</p>
+        <p className="text-label-sm text-ink-soft">{t("openUntil", { date: longDate(`${after.afterUntil}T12:00:00`) })}</p>
       </Card>
 
       {tripDays(trip.start_date, trip.end_date).map((day, index) => {
@@ -254,4 +267,9 @@ function AddEntryForm({ day, onAdd }: { day: string; onAdd: (entry: Added) => vo
       </div>
     </form>
   );
+}
+
+// Réouverture possible jusqu'à la plus proche des deux dates (3 jours après la finalisation, fin de l'après-voyage).
+function minDate(a: string, b: string) {
+  return new Date(a) < new Date(b) ? a : b;
 }

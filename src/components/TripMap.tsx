@@ -23,7 +23,8 @@ const ROUTE_SOURCE = "trip-route";
 // Midi local : la date ne glisse pas selon le fuseau horaire.
 const parseDay = (day: string) => new Date(`${day}T12:00:00`);
 
-export function TripMap({ map: data }: { map: TripMapData }) {
+// title / label : autre usage que le voyage (« Ma carte du monde » du profil).
+export function TripMap({ map: data, title, label }: { map: TripMapData; title?: string; label?: string }) {
   const t = useTranslations("Planner");
   const format = useFormatter();
   const container = useRef<HTMLDivElement>(null);
@@ -154,14 +155,14 @@ export function TripMap({ map: data }: { map: TripMapData }) {
     <Card className="flex flex-col gap-3 p-6">
       <h2 className="flex items-center gap-2 font-display text-headline-sm text-ink">
         <Icon name="pin" className="size-5 text-accent" />
-        {t("map.title")}
+        {title ?? t("map.title")}
       </h2>
       {!online ? (
         <p className="text-body-sm text-ink-soft">{t("map.offline")}</p>
       ) : failed ? (
         <p className="text-body-sm text-ink-soft">{t("map.error")}</p>
       ) : (
-        <div ref={container} role="region" aria-label={t("map.label")} className="h-80 overflow-hidden rounded-lg bg-surface-muted md:h-96" />
+        <div ref={container} role="region" aria-label={label ?? t("map.label")} className="h-80 overflow-hidden rounded-lg bg-surface-muted md:h-96" />
       )}
     </Card>
   );

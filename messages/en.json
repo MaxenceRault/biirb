@@ -262,6 +262,8 @@
       "location": "Current base",
       "stories": "Published stories",
       "storiesValue": "{count, plural, =0 {No stories} one {# story} other {# stories}}",
+      "countries": "Countries visited",
+      "countriesValue": "{count, plural, =0 {None yet} one {# country} other {# countries}}",
       "memberSince": "Member since"
     },
     "tabsLabel": "Profile content",
@@ -269,6 +271,12 @@
       "stories": "Published stories",
       "itineraries": "Biirbou itineraries",
       "saved": "Saved"
+    },
+    "world": {
+      "title": "My world map",
+      "summary": "{countries, plural, one {# country} other {# countries}}{cities, plural, =0 {} one { · # city} other { · # cities}}, based on finished trips.",
+      "mapTitle": "Cities visited",
+      "mapLabel": "Map of cities visited"
     },
     "empty": {
       "stories": "You haven't published any stories yet.",
@@ -499,6 +507,21 @@
   "PostEditor": {
     "metaTitle": "New story",
     "heading": "New travel story",
+    "fromTrip": "Prefilled from your trip “{title}”: read it over, complete it, add a cover photo, then publish.",
+    "biirbouDraft": "First draft by Biirbou",
+    "biirbouDrafting": "Biirbou is writing…",
+    "biirbouDraftConfirm": {
+      "title": "Let Biirbou write a first draft?",
+      "message": "The story text is replaced by a first draft written from your highlights (title, photo and tags stay). It counts as one call to Biirbou; you read everything before publishing.",
+      "action": "Write"
+    },
+    "biirbouDraftErrors": {
+      "DAILY_LIMIT_REACHED": "You've used all your Biirbou calls for today.",
+      "TOO_MANY_REQUESTS": "Too many requests: try again in a few minutes.",
+      "AI_DISABLED": "Biirbou is paused for now.",
+      "AI_UNAVAILABLE": "Biirbou couldn't write the first draft. Try again later.",
+      "INVALID_INPUT": "No activities done on this trip according to your journal."
+    },
     "fields": {
       "title": "Title",
       "titlePlaceholder": "Where did you go? E.g. Silent dawn in the Arashiyama bamboo grove",
@@ -925,7 +948,8 @@
       "TRIP_FROZEN": "The trip is over: its schedule is frozen. Note what you actually did in your journal (After tab).",
       "PAST_LOCKED": "Biirbou no longer changes days of the trip that have already passed.",
       "TRIP_NOT_OVER": "The travel journal opens the day after the last day.",
-      "JOURNAL_LOCKED": "This journal is finalised and can no longer be edited."
+      "JOURNAL_LOCKED": "This journal is finalised and can no longer be edited.",
+      "AFTER_TRIP_CLOSED": "The month after the trip is over: the journal is final."
     },
     "pass": {
       "title": "Trip pass",
@@ -1056,7 +1080,8 @@
       "expenses": "Expenses",
       "table": "Table",
       "today": "Today",
-      "recap": "My journal"
+      "recap": "My journal",
+      "wrapped": "My recap"
     },
     "expenses": {
       "add": "New expense",
@@ -1357,6 +1382,7 @@
     "preferences": {
       "title": "Fine-tune your wishes",
       "intro": "Only move the sliders that matter to you: in the middle, Biirbou chooses based on the type of trip.",
+      "fromFeedback": "Prefilled from your feedback on “{title}”: adjust if needed.",
       "budget": {
         "label": "Budget",
         "left": "Budget",
@@ -1527,9 +1553,7 @@
       "beforeDone": "Preparation",
       "countdown": "{days, plural, =0 {Leaving today} one {Leaving tomorrow} other {Leaving in # days}}",
       "dayOf": "Day {day} of {total}",
-      "afterSubtitle": "Memories and accounts",
-      "soonTitle": "Coming soon: after the trip",
-      "soonText": "Trip summary, a story to write from your schedule and photos, expense review: these tools are on their way. Meanwhile, the Expenses tab helps you settle up."
+      "afterSubtitle": "Memories and accounts"
     },
     "journal": {
       "title": "Finalise my travel journal",
@@ -1561,7 +1585,155 @@
       "reopen": "Reopen my journal",
       "reopenUntil": "Possible until {date}.",
       "frozenBanner": "Trip over: the schedule is frozen. Note what you actually did in your travel journal.",
-      "open": "Open my journal"
+      "open": "Open my journal",
+      "closedTitle": "Travel journal closed",
+      "closedSummary": "The month after the trip is over: {done, plural, =0 {no scheduled activities done} one {# scheduled activity done} other {# scheduled activities done}}, {added, plural, =0 {nothing off-schedule} one {# off-schedule} other {# off-schedule}}.",
+      "openUntil": "You can edit it until {date} inclusive; after that it's final."
+    },
+    "wrapped": {
+      "notYetTitle": "Your recap arrives after the trip",
+      "notYet": "The day after the last day, see your trip in numbers: cities, kilometres, pace, timings and your travel style.",
+      "carousel": "slideshow",
+      "slideLabel": "Trip recap, slide {number} of {total}",
+      "previous": "Previous",
+      "next": "Next",
+      "share": "Share the image",
+      "sharing": "Preparing…",
+      "shareError": "The image couldn't be created on this device.",
+      "footer": "My trip with Biirb",
+      "intro": {
+        "kicker": "Your trip in numbers",
+        "text": "What you really experienced, based on the schedule and your journal. Tap on the right to move on."
+      },
+      "journey": {
+        "title": "The trip",
+        "days": "{count, plural, one {day} other {days}}",
+        "cities": "{count, plural, one {city} other {cities}}",
+        "countries": "{count, plural, one {country} other {countries}}",
+        "kilometers": "{count, plural, one {kilometre travelled} other {kilometres travelled}} (as the crow flies)"
+      },
+      "program": {
+        "title": "The schedule",
+        "done": "{done, plural, one {activity done} other {activities done}} out of {planned} planned",
+        "details": "{skipped, plural, =0 {Nothing missed} one {# not done} other {# not done}} · {added, plural, =0 {nothing off-schedule} one {# added off-schedule} other {# added off-schedule}}"
+      },
+      "pace": {
+        "title": "The pace",
+        "perDay": "moments per day on average (activities and meals)",
+        "busiest": "Busiest day: {day}, with {count} moments."
+      },
+      "hours": {
+        "title": "The timings",
+        "earliest": "The earliest start",
+        "latest": "The latest moment",
+        "none": "No times to show."
+      },
+      "table": {
+        "title": "At the table",
+        "meals": "{count, plural, one {meal noted} other {meals noted}}",
+        "share": "{share}% of your moments spent at the table."
+      },
+      "summary": {
+        "done": "{count, plural, one {activity done} other {activities done}}"
+      },
+      "profileKicker": "Your travel style",
+      "profiles": {
+        "marathoner": {
+          "title": "Marathon pace",
+          "text": "At least four moments a day: you saw everything, missed nothing."
+        },
+        "gourmet": {
+          "title": "Foodie soul",
+          "text": "More than a third of the trip was spent at the table. The best memory surely has a taste."
+        },
+        "nomad": {
+          "title": "Nomad spirit",
+          "text": "A new city every two or three days: the road before the sofa."
+        },
+        "slow": {
+          "title": "Slow travel",
+          "text": "Few activities a day: you took your time, the whole art of travelling."
+        },
+        "explorer": {
+          "title": "Balanced exploring",
+          "text": "Not too much, not too little: a pace that leaves room for surprises."
+        }
+      },
+      "traits": {
+        "earlyBird": "Early bird: a start before 7:30 am.",
+        "nightOwl": "Night owl: still out after 10 pm."
+      }
+    },
+    "feedback": {
+      "title": "Feedback for Biirbou",
+      "intro": "Three questions so Biirbou plans your next trip better: your answers prefill its “Fine-tune your wishes” sliders.",
+      "closed": "The month after the trip is over: your feedback is final.",
+      "several": "several choices possible",
+      "pace": {
+        "question": "The pace of the trip?",
+        "tooSlow": "Too relaxed",
+        "right": "Perfect",
+        "tooBusy": "Too packed"
+      },
+      "liked": {
+        "question": "What did you enjoy most?",
+        "culture": "Museums, history",
+        "experiences": "Activities, thrills",
+        "nature": "Scenery, nature",
+        "city": "City vibe",
+        "offbeat": "Less touristy spots",
+        "classics": "Must-sees"
+      },
+      "change": {
+        "question": "Next time?",
+        "lessWalking": "Less walking",
+        "moreActive": "More active",
+        "cheaper": "More budget-friendly",
+        "comfier": "More comfort"
+      },
+      "save": "Save my feedback",
+      "saved": "Feedback saved: it will help with your next trip."
+    },
+    "story": {
+      "title": "Tell the story of my trip",
+      "intro": "Pick your highlights, rate them and say what you want to put forward: your story opens prefilled, nothing is published without you.",
+      "closed": "The month after the trip is over: your highlights are final, but you can still write your story.",
+      "highlightsQuestion": "Your highlights",
+      "highlightsCount": "{count} of {max}",
+      "noCandidates": "No activities done according to your journal.",
+      "rating": "Rating for “{title}”",
+      "ratingValue": "{rating, plural, one {# star} other {# stars}} out of 5",
+      "opinion": "Your opinion on “{title}”",
+      "opinionPlaceholder": "Your opinion in one line",
+      "messageQuestion": "What you want to put forward",
+      "messagePlaceholder": "The atmosphere, a meeting, what you'd recommend…",
+      "layoutQuestion": "Story layout",
+      "save": "Save",
+      "saved": "Saved.",
+      "write": "Write my story"
+    },
+    "souvenir": {
+      "title": "Keepsake journal with my photos",
+      "passOnly": "Trip pass",
+      "intro": "Your travel journal as a PDF, with what you really did and up to {max} photos placed on their day or on the Memories page.",
+      "notStored": "Your photos are only used to create the PDF: Biirb doesn't keep them.",
+      "add": "Add photos",
+      "adding": "Preparing photos…",
+      "generate": "Create my journal",
+      "generating": "Creating the journal…",
+      "photoAlt": "Photo {number}",
+      "remove": "Remove photo {number}",
+      "dayLabel": "Page for photo {number}",
+      "memoriesPage": "Memories page",
+      "dayOption": "Day {number} · {date}",
+      "errors": {
+        "FILE_TOO_LARGE": "A photo is too heavy, even reduced. Remove it or choose another one.",
+        "UNSUPPORTED_FILE": "Only JPEG and PNG photos can go in the journal.",
+        "TOO_MANY_REQUESTS": "Too many exports: try again in a few minutes.",
+        "PASS_REQUIRED": "The keepsake journal is part of the trip pass.",
+        "PHOTO_UNREADABLE": "A photo couldn't be read: it wasn't added.",
+        "INTERNAL_ERROR": "The journal couldn't be created. Try again later."
+      }
     }
   },
   "Notifications": {

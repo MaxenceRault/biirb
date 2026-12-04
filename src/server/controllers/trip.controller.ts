@@ -6,13 +6,14 @@ import { isRateLimited } from "@/server/rateLimit";
 import { addTripItem, addTripTask, deleteTrip, deleteTripItem, deleteTripTask, getCurrentTrip, getTrip, getTripWeather, listTrips, removeTripLodging, setTripItemNote, setTripLodging, TripError, undoPlanChange, updateTrip, updateTripItem, updateTripTask } from "@/server/services/trip.service";
 import { acceptMessageSuggestions, answerTripSuggestion, getTripMessages, sendTripMessage } from "@/server/services/trip-chat.service";
 import { createTrip, regenerateTrip, regenerateTripDay } from "@/server/services/trip-plan.service";
-import { exportTripCalendar, exportTripPdf } from "@/server/services/trip-export.service";
+import { exportTripCalendar, exportTripPdf, exportTripSouvenir } from "@/server/services/trip-export.service";
 import { getDayTravel } from "@/server/services/trip-travel.service";
 import { importTripDocument } from "@/server/services/trip-import.service";
 import { extractPostPlaces } from "@/server/services/trip-from-post.service";
+import { draftTripStory } from "@/server/services/trip-story.service";
 import { IMPORT_MAX_BYTES } from "@/server/tripImport";
 import { resolveTripId, TripAccessError } from "@/server/services/trip-access.service";
-import { reopenTripJournal, saveTripJournal } from "@/server/services/trip-journal.service";
+import { reopenTripJournal, saveTripFeedback, saveTripJournal, saveTripStory, suggestedPreferences } from "@/server/services/trip-journal.service";
 import { activateTripPassFromWallet, startTripPassCheckout, TripPassError } from "@/server/services/trip-pass.service";
 import {
   answerTripSuggestionSchema,
@@ -24,6 +25,11 @@ import {
   tripFromPostSchema,
   dayParamSchema,
   tripJournalSchema,
+  tripFeedbackSchema,
+  tripStorySchema,
+  souvenirPhotoDaysSchema,
+  SOUVENIR_MAX_PHOTOS,
+  SOUVENIR_PHOTO_MAX_BYTES,
   tripLodgingSchema,
   idParamSchema,
   ifMatchSchema,
@@ -42,7 +48,10 @@ type Params = Promise<Record<string, string | string[] | undefined>>;
 
 // GET /api/v1/trips
 export function listTripsController(request: Request) {
-  return withUser(request, async (userId) => Response.json(await listTrips(userId)));
+  return withUser(request, async (userId) => {
+    const [list, suggested] = await Promise.all([listTrips(userId), suggestedPreferences(userId)]);
+    return Response.json({ ...list, suggestedPreferences: suggested });
+  });
 }
 
 // GET /api/v1/trips/current?day=AAAA-MM-JJ
@@ -56,6 +65,32 @@ export function getCurrentTripController(request: Request) {
 
 // Marge pour l'enveloppe multipart autour du fichier.
 const IMPORT_MAX_BODY_BYTES = IMPORT_MAX_BYTES + 64 * 1024;
+
+// Toutes les photos et l'enveloppe multipart.
+const SOUVENIR_MAX_BODY_BYTES = SOUVENIR_MAX_PHOTOS * SOUVENIR_PHOTO_MAX_BYTES + 256 * 1024;
+
+// POST /api/v1/trips/[id]/export/souvenir (multipart : « photos » et « photoDays » dans le même ordre) : carnet souvenir
+// PDF avec les photos du voyageur, rendu en mémoire, rien n'est enregistré.
+export function exportTripSouvenirController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId) => {
+    // Refusé avant lecture (le corps serait chargé entièrement en mémoire).
+    const length = Number(request.headers.get("content-length"));
+    if (!length) return errorResponse(411, "LENGTH_REQUIRED");
+    if (length > SOUVENIR_MAX_BODY_BYTES) return errorResponse(413, "FILE_TOO_LARGE");
+    if (isExportRateLimited(userId)) return errorResponse(429, "TOO_MANY_REQUESTS");
+
+    const form = await request.formData().catch(() => null);
+    const files = form?.getAll("photos") ?? [];
+    const days = souvenirPhotoDaysSchema.safeParse(form?.getAll("photoDays") ?? []);
+    if (!files.every((file) => file instanceof File) || !days.success || days.data.length !== files.length || files.length > SOUVENIR_MAX_PHOTOS) {
+      return errorResponse(400, "INVALID_INPUT");
+    }
+    if (files.some((file) => file.size === 0 || file.size > SOUVENIR_PHOTO_MAX_BYTES)) return errorResponse(413, "FILE_TOO_LARGE");
+    const uploads = files.map((file, index) => ({ file, day: days.data[index] }));
+    const { fileName, bytes } = await exportTripSouvenir(userId, tripId, uploads);
+    return fileResponse(new Uint8Array(bytes), "application/pdf", fileName);
+  });
+}
 
 // POST /api/v1/trips/import (multipart, champ « file ») : brouillon tiré d'un document, rien n'est enregistré
 export function importTripController(request: Request) {
@@ -225,6 +260,34 @@ export function saveTripJournalController(request: Request, { params }: { params
     if (!body) return errorResponse(400, "INVALID_INPUT");
     await saveTripJournal(userId, tripId, body);
     return json(await getTrip(userId, tripId));
+  });
+}
+
+// PUT /api/v1/trips/[id]/feedback : retour pour Biirbou du membre connecté (après le voyage).
+export function saveTripFeedbackController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId) => {
+    const body = await parseBody(request, tripFeedbackSchema);
+    if (!body) return errorResponse(400, "INVALID_INPUT");
+    await saveTripFeedback(userId, tripId, body);
+    return json(await getTrip(userId, tripId));
+  });
+}
+
+// PUT /api/v1/trips/[id]/story : « Raconter mon voyage » du membre connecté (moments forts, mise en page).
+export function saveTripStoryController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId) => {
+    const body = await parseBody(request, tripStorySchema);
+    if (!body) return errorResponse(400, "INVALID_INPUT");
+    await saveTripStory(userId, tripId, body);
+    return json(await getTrip(userId, tripId));
+  });
+}
+
+// POST /api/v1/trips/[id]/story/draft : premier jet du récit par Biirbou (quota), jamais enregistré.
+export function draftTripStoryController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId) => {
+    if (isAiRateLimited(userId)) return errorResponse(429, "TOO_MANY_REQUESTS");
+    return json(await draftTripStory(userId, tripId));
   });
 }
 
@@ -429,7 +492,7 @@ function handleError(error: unknown) {
     if (error.code === "PLAN_CHANGED") return errorResponse(409, "PLAN_CHANGED");
     if (error.code === "CONFLICT") return errorResponse(412, "CONFLICT");
     if (error.code === "ITEM_LOCKED") return errorResponse(409, "ITEM_LOCKED");
-    if (["TRIP_FROZEN", "PAST_LOCKED", "TRIP_NOT_OVER", "JOURNAL_LOCKED"].includes(error.code)) return errorResponse(409, error.code);
+    if (["TRIP_FROZEN", "PAST_LOCKED", "TRIP_NOT_OVER", "JOURNAL_LOCKED", "AFTER_TRIP_CLOSED"].includes(error.code)) return errorResponse(409, error.code);
     if (error.code === "DAILY_LIMIT_REACHED") return errorResponse(429, "DAILY_LIMIT_REACHED");
     if (error.code === "AI_DISABLED") return errorResponse(503, "AI_DISABLED");
     if (error.code === "FORBIDDEN") return errorResponse(403, "FORBIDDEN");
