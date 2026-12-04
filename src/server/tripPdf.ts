@@ -1,6 +1,8 @@
 import "server-only";
-import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { clip, endPath, LineCapStyle, PDFDocument, popGraphicsState, pushGraphicsState, rectangle, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import type { TripItemColor, TripPdfTemplate } from "@/schemas/trip.schema";
+import type { CityMap } from "@/server/infra/mapTiles";
+import { drawingFor, type Drawing, type DrawingRegion } from "@/server/pdfDrawings";
 
 export type TripPdfItem = {
   time: string;
@@ -12,7 +14,34 @@ export type TripPdfItem = {
   color: TripItemColor;
   description: string | null;
   source: string | null;
+  // Note des voyageurs (rendez-vous, lien…) ; null : aucune.
+  note: string | null;
 };
+
+// Carnet (modèle « livret ») : chapitres par ville, cartes et dessins, sans budget ni checklist.
+export type TripPdfCarnet = {
+  label: string;
+  // Sans les étapes : le parcours de la couverture les montre déjà, dans l'ordre du voyage.
+  subtitle: string;
+  region: DrawingRegion;
+  chapters: {
+    label: string;
+    name: string;
+    dates: string;
+    region: DrawingRegion;
+    // null : carte indisponible, un grand dessin la remplace.
+    map: CityMap | null;
+    // Rangs (dans days.list) des jours du chapitre.
+    days: number[];
+  }[];
+  mapCredit: string;
+  // Ville de chaque jour (en-tête des pages de jour), même ordre que days.list.
+  dayPlaces: (string | null)[];
+  memories: { title: string; photo: string };
+};
+
+// Tailles du cadre de la carte d'un chapitre (A5), aussi utilisées pour demander les tuiles.
+export const CARNET_MAP_SIZE = { width: 347.53, height: 340 };
 
 // Textes déjà traduits et formatés par le service : ce fichier ne fait que la mise en page.
 export type TripPdfContent = {
@@ -38,7 +67,12 @@ export type TripPdfContent = {
     }[];
   };
   tasks: { title: string; list: { label: string; detail: string | null; done: boolean }[] } | null;
+  // Bloc-notes du voyage (modèle classique seulement) ; null : vide.
+  notepad: { title: string; text: string } | null;
+  noteLabel: string;
   notesTitle: string;
+  // Modèle « livret » uniquement.
+  carnet: TripPdfCarnet | null;
   // « Biirb · Page 2/5 » : seule mention de Biirb dans le document.
   pageLabel: (page: number, total: number) => string;
 };
@@ -59,6 +93,11 @@ const COLORS = {
   line: rgb(0.88, 0.89, 0.9),
   muted: hex("#f3f4f5"),
   white: rgb(1, 1, 1),
+  // Carnet : papier, eau et verdure des cartes, routes.
+  paper: hex("#fbf7f0"),
+  land: hex("#f4eee3"),
+  water: hex("#cfe0ea"),
+  green: hex("#dfe8d3"),
 };
 const CELL: Record<TripItemColor, { fill: RGB; strong: RGB }> = {
   coral: { fill: hex("#ffe1dc"), strong: hex("#e5484d") },
@@ -84,8 +123,8 @@ export async function renderTripPdf(content: TripPdfContent, template: TripPdfTe
   const writer =
     template === "table"
       ? renderTable(new PageWriter(pdf, fonts, A4_LANDSCAPE), content)
-      : template === "booklet"
-        ? renderBooklet(new PageWriter(pdf, fonts, A5_PORTRAIT), content)
+      : template === "booklet" && content.carnet
+        ? renderCarnet(new PageWriter(pdf, fonts, A5_PORTRAIT, COLORS.paper), content, content.carnet)
         : renderClassic(new PageWriter(pdf, fonts, A4_PORTRAIT), content);
   writer.footers(content.pageLabel);
   return pdf.save();
@@ -105,38 +144,119 @@ function renderClassic(writer: PageWriter, content: TripPdfContent) {
     writer.ensure(48);
     writer.text(day.heading, { size: 11.5, font: "bold", color: COLORS.accent, gapAfter: 4 });
     if (day.empty) writer.text(day.empty, { size: 9.5, color: COLORS.inkSoft, gapAfter: 8 });
-    for (const item of day.items) writer.item(item);
+    for (const item of day.items) writer.item(item, { noteLabel: content.noteLabel });
     if (day.anecdote) writer.anecdote(content.anecdoteTitle, day.anecdote);
     writer.space(8);
   }
   writeTasks(writer, content);
+  if (content.notepad) {
+    writer.space(10);
+    writer.sectionTitle(content.notepad.title);
+    writer.text(content.notepad.text, { size: 9.5, color: COLORS.inkSoft });
+  }
   return writer;
 }
 
-// Modèle « livret » (A5) : couverture, puis une page par jour avec un espace de notes, puis la checklist.
-function renderBooklet(writer: PageWriter, content: TripPdfContent) {
-  writer.header(content.header);
-  writer.space(40);
-  writer.text(content.title, { size: 24, font: "bold", gapAfter: 8 });
-  writer.text(content.subtitle, { size: 10, color: COLORS.inkSoft, gapAfter: 18 });
-  writeNote(writer, content);
-  writeBudget(writer, content);
-
-  for (const day of content.days.list) {
+// Modèle « livret » (A5) : un carnet à garder. Couverture dessinée, puis un chapitre par ville (carte sans nom en
+// ouverture), une page par jour avec ses notes et des lignes pour écrire, et une page souvenirs. Ni budget ni checklist.
+function renderCarnet(writer: PageWriter, content: TripPdfContent, carnet: TripPdfCarnet) {
+  carnetCover(writer, content, carnet);
+  carnet.chapters.forEach((chapter, chapterIndex) => {
     writer.newPage();
-    writer.text(day.label.toUpperCase(), { size: 10, font: "bold", color: COLORS.accent, gapAfter: 2 });
-    writer.text(day.fullDate, { size: 20, font: "bold", gapAfter: 14 });
-    if (day.empty) writer.text(day.empty, { size: 9.5, color: COLORS.inkSoft, gapAfter: 8 });
-    for (const item of day.items) writer.item(item, { colored: true });
-    if (day.anecdote) writer.anecdote(content.anecdoteTitle, day.anecdote);
-    writer.notes(content.notesTitle);
-  }
-
-  if (content.tasks) {
-    writer.newPage();
-    writeTasks(writer, content);
-  }
+    carnetChapter(writer, carnet, chapter, chapterIndex);
+    for (const dayIndex of chapter.days) {
+      const day = content.days.list[dayIndex];
+      writer.newPage();
+      writer.drawing(drawingFor(chapter.region, dayIndex + 1), writer.left + writer.contentWidth - 50, writer.y + 6, 52, 0.9);
+      const place = carnet.dayPlaces[dayIndex];
+      writer.text([day.label, place].filter(Boolean).join(" · ").toUpperCase(), { size: 9, font: "bold", color: COLORS.accent, gapAfter: 3 });
+      writer.text(day.fullDate, { size: 19, font: "bold", gapAfter: 14, width: writer.contentWidth - 62 });
+      if (day.empty) writer.text(day.empty, { size: 9.5, color: COLORS.inkSoft, gapAfter: 8 });
+      for (const item of day.items) writer.item(item, { colored: true, noteLabel: content.noteLabel });
+      if (day.anecdote) writer.anecdote(content.anecdoteTitle, day.anecdote);
+      writer.notes(content.notesTitle);
+    }
+  });
+  carnetMemories(writer, carnet);
   return writer;
+}
+
+function carnetCover(writer: PageWriter, content: TripPdfContent, carnet: TripPdfCarnet) {
+  const { width, margin } = writer.pageSize;
+  const top = writer.y;
+  // Grand dessin au centre, trois petits autour, comme des tampons collés.
+  writer.drawing(drawingFor(carnet.region, 0), width / 2 - 95, top - 40, 190, 1.5);
+  writer.drawing(drawingFor(carnet.region, 1), writer.left - 6, top - 4, 74, 1);
+  writer.drawing(drawingFor(carnet.region, 2), width - writer.left - 66, top - 150, 74, 1);
+  writer.drawing(drawingFor(carnet.region, 3), writer.left + 8, top - 196, 60, 1);
+
+  // Titre et parcours en bas de la page, placés d'après leur hauteur réelle : la couverture tient toujours sur une page.
+  const stops = carnet.chapters.map((chapter) => chapter.name);
+  const rows = routeRows(stops);
+  const lines = (text: string, size: number, font: "regular" | "bold") => writer.wrap(text, size, font, writer.contentWidth).length * size * 1.4;
+  const height =
+    lines(carnet.label, 9.5, "bold") + 6 + lines(content.title, 26, "bold") + 8 + lines(carnet.subtitle, 10, "regular") + 22 + rows.length * ROUTE_ROW;
+  writer.y = Math.min(top - 230, margin + FOOTER_SPACE + height);
+  writer.text(carnet.label.toUpperCase(), { size: 9.5, font: "bold", color: COLORS.accent, gapAfter: 6 });
+  writer.text(content.title, { size: 26, font: "bold", gapAfter: 8 });
+  writer.text(carnet.subtitle, { size: 10, color: COLORS.inkSoft, gapAfter: 22 });
+  carnetRoute(writer, rows);
+}
+
+const ROUTE_ROW = 38;
+const ROUTE_MAX_PER_ROW = 6;
+
+// Étapes réparties en lignes égales (6 au plus par ligne) : jamais une étape seule sur la dernière ligne.
+function routeRows(stops: string[]) {
+  const count = Math.max(1, Math.ceil(stops.length / ROUTE_MAX_PER_ROW));
+  const perRow = Math.ceil(stops.length / count);
+  return Array.from({ length: count }, (_, index) => stops.slice(index * perRow, (index + 1) * perRow)).filter((row) => row.length > 0);
+}
+
+// Parcours en pointillés : une étape par chapitre, sans jamais changer de page (hauteur réservée par carnetCover).
+function carnetRoute(writer: PageWriter, rows: string[][]) {
+  const perRow = Math.max(2, ...rows.map((row) => row.length));
+  const step = writer.contentWidth / perRow;
+  for (const row of rows) {
+    const y = writer.y - 8;
+    const xs = row.map((_, index) => writer.left + step * index + step / 2);
+    if (row.length > 1) writer.dashedLine(xs[0], y, xs[xs.length - 1], y);
+    xs.forEach((x, index) => {
+      writer.dot(x, y, 3.2);
+      writer.drawCentered(writer.wrap(row[index], 8, "bold", step - 6)[0], x, y - 16, { size: 8, font: "bold" });
+    });
+    writer.y -= ROUTE_ROW;
+  }
+}
+
+function carnetChapter(writer: PageWriter, carnet: TripPdfCarnet, chapter: TripPdfCarnet["chapters"][number], index: number) {
+  writer.text(chapter.label.toUpperCase(), { size: 9.5, font: "bold", color: COLORS.accent, gapAfter: 4 });
+  writer.text(chapter.name, { size: 26, font: "bold", gapAfter: 4 });
+  writer.text(chapter.dates, { size: 10, color: COLORS.inkSoft, gapAfter: 16 });
+
+  const { width, height } = CARNET_MAP_SIZE;
+  const top = writer.y;
+  if (chapter.map) {
+    writer.map(chapter.map, writer.left, top, width, height);
+    writer.drawAt(carnet.mapCredit, writer.left, top - height - 10, { size: 6.5, color: COLORS.inkSoft });
+  } else {
+    writer.rect(writer.left, top - height, width, height, COLORS.land);
+    writer.drawing(drawingFor(chapter.region, index), writer.left + width / 2 - 90, top - height / 2 + 90, 180, 1.3);
+  }
+  // Petit dessin posé sur le coin de la carte, comme un tampon.
+  writer.drawing(drawingFor(chapter.region, index + 2), writer.left + width - 60, top - height + 40, 74, 1.1, COLORS.paper);
+  writer.space(height + 20);
+}
+
+function carnetMemories(writer: PageWriter, carnet: TripPdfCarnet) {
+  writer.newPage();
+  writer.drawing(drawingFor(carnet.region, 1), writer.left + writer.contentWidth - 46, writer.y + 10, 46, 0.9);
+  writer.text(carnet.memories.title, { size: 22, font: "bold", gapAfter: 22 });
+  const frame = 200;
+  writer.frame(writer.left, writer.y - frame, writer.contentWidth, frame);
+  writer.drawCentered(carnet.memories.photo, writer.left + writer.contentWidth / 2, writer.y - frame / 2, { size: 9, font: "italic", color: COLORS.inkSoft });
+  writer.space(frame + 6);
+  writer.notes("");
 }
 
 // Modèle « tableau » (A4 paysage) : jours en colonnes (7 par page), heures en lignes, cases colorées.
@@ -228,7 +348,7 @@ function writeTasks(writer: PageWriter, content: TripPdfContent) {
 }
 
 type Fonts = { regular: PDFFont; bold: PDFFont; italic: PDFFont };
-type TextOptions = { size: number; font?: keyof Fonts; color?: RGB; gapAfter?: number; indent?: number };
+type TextOptions = { size: number; font?: keyof Fonts; color?: RGB; gapAfter?: number; indent?: number; width?: number };
 
 class PageWriter {
   private page: PDFPage;
@@ -238,11 +358,15 @@ class PageWriter {
   private readonly size: PageSize;
   private readonly charsets: Record<keyof Fonts, Set<number>>;
 
-  constructor(pdf: PDFDocument, fonts: Fonts, size: PageSize) {
+  private readonly background: RGB | null;
+
+  // background : couleur de fond de chaque page (papier du carnet).
+  constructor(pdf: PDFDocument, fonts: Fonts, size: PageSize, background: RGB | null = null) {
     this.pdf = pdf;
     this.fonts = fonts;
     this.size = size;
-    this.page = pdf.addPage([size.width, size.height]);
+    this.background = background;
+    this.page = this.addPage();
     this.y = size.height - size.margin;
     this.charsets = {
       regular: new Set(fonts.regular.getCharacterSet()),
@@ -253,6 +377,73 @@ class PageWriter {
 
   get left() {
     return this.size.margin;
+  }
+
+  get pageSize() {
+    return this.size;
+  }
+
+  private addPage() {
+    const page = this.pdf.addPage([this.size.width, this.size.height]);
+    if (this.background) page.drawRectangle({ x: 0, y: 0, width: this.size.width, height: this.size.height, color: this.background });
+    return page;
+  }
+
+  // Dessin de la banque (carré de size points, coin haut gauche en x, y). background : pastille sous le dessin (tampon).
+  drawing(drawing: Drawing, x: number, y: number, size: number, stroke = 1, background: RGB | null = null) {
+    const scale = size / 100;
+    if (background) {
+      this.page.drawCircle({ x: x + size / 2, y: y - size / 2, size: size * 0.56, color: background, borderColor: COLORS.ink, borderWidth: 0.8 });
+    }
+    for (const part of drawing) {
+      const color = part.tone === "accent" ? COLORS.accent : COLORS.ink;
+      this.page.drawSvgPath(part.d, {
+        x,
+        y,
+        scale,
+        ...(part.fill
+          ? { color, opacity: 0.28 }
+          : { borderColor: color, borderWidth: stroke / scale, borderLineCap: LineCapStyle.Round }),
+      });
+    }
+  }
+
+  // Carte d'une ville sans aucun nom, découpée au cadre (coin haut gauche en x, top).
+  map(map: CityMap, x: number, top: number, width: number, height: number) {
+    this.page.pushOperators(pushGraphicsState(), rectangle(x, top - height, width, height), clip(), endPath());
+    this.rect(x, top - height, width, height, COLORS.land);
+    const fill = (paths: string[], color: RGB) => paths.forEach((d) => this.page.drawSvgPath(d, { x, y: top, color }));
+    const stroke = (paths: string[], width: number, opacity = 1, dash?: number[]) =>
+      paths.forEach((d) =>
+        this.page.drawSvgPath(d, { x, y: top, borderColor: COLORS.ink, borderWidth: width, borderOpacity: opacity, borderLineCap: LineCapStyle.Round, borderDashArray: dash }),
+      );
+    fill(map.green, COLORS.green);
+    fill(map.water, COLORS.water);
+    map.waterways.forEach((d) => this.page.drawSvgPath(d, { x, y: top, borderColor: COLORS.water, borderWidth: 1.6, borderLineCap: LineCapStyle.Round }));
+    stroke(map.minorRoads, 0.2, 0.3);
+    stroke(map.rails, 0.45, 0.5, [2, 2]);
+    stroke(map.roads, 0.5, 0.6);
+    stroke(map.majorRoads, 0.95, 0.8);
+    this.page.pushOperators(popGraphicsState());
+    this.frame(x, top - height, width, height);
+  }
+
+  // Cadre fin à l'encre (carte, emplacement d'une photo).
+  frame(x: number, y: number, width: number, height: number) {
+    this.page.drawRectangle({ x, y, width, height, borderColor: COLORS.ink, borderWidth: 0.8 });
+  }
+
+  dashedLine(fromX: number, fromY: number, toX: number, toY: number) {
+    this.page.drawLine({ start: { x: fromX, y: fromY }, end: { x: toX, y: toY }, thickness: 1, color: COLORS.ink, dashArray: [3, 3], lineCap: LineCapStyle.Round });
+  }
+
+  dot(x: number, y: number, radius: number) {
+    this.page.drawCircle({ x, y, size: radius, color: COLORS.accent, borderColor: COLORS.ink, borderWidth: 0.8 });
+  }
+
+  drawCentered(text: string, x: number, y: number, options: TextOptions) {
+    const width = this.fonts[options.font ?? "regular"].widthOfTextAtSize(this.clean(text, options.font), options.size);
+    this.drawAt(text, x - width / 2, y, options);
   }
 
   get contentWidth() {
@@ -295,7 +486,7 @@ class PageWriter {
 
   text(text: string, options: TextOptions) {
     const indent = options.indent ?? 0;
-    for (const line of this.wrap(text, options.size, options.font, this.contentWidth - indent)) {
+    for (const line of this.wrap(text, options.size, options.font, (options.width ?? this.contentWidth) - indent)) {
       this.ensure(options.size * 1.4);
       this.y -= options.size;
       this.drawAt(line, this.left + indent, this.y, options);
@@ -330,15 +521,16 @@ class PageWriter {
     this.y -= 3;
   }
 
-  // colored : pastille de la couleur de la case devant l'heure (livret).
-  item(item: TripPdfItem, { colored = false } = {}) {
+  // colored : pastille de la couleur de la case devant l'heure (livret). noteLabel : « Note », devant la note.
+  item(item: TripPdfItem, { colored = false, noteLabel = "" } = {}) {
     const textWidth = this.contentWidth - TIME_COLUMN;
     const title = this.wrap(item.title, 10.5, "bold", textWidth);
     const meta = this.wrap(item.category, 8.5, "regular", textWidth);
     const description = item.description ? this.wrap(item.description, 9.5, "regular", textWidth) : [];
     const source = item.source ? this.wrap(item.source, 8.5, "regular", textWidth) : [];
+    const note = item.note ? this.wrap(`${noteLabel} : ${item.note}`, 9, "italic", textWidth) : [];
     // Une activité n'est jamais coupée entre deux pages.
-    this.ensure((title.length + meta.length + description.length + source.length) * 14 + 8);
+    this.ensure((title.length + meta.length + description.length + source.length + note.length) * 14 + 8);
 
     this.y -= 10.5;
     if (colored) this.page.drawCircle({ x: this.left + 3, y: this.y + 3.5, size: 3, color: CELL[item.color].strong });
@@ -348,6 +540,7 @@ class PageWriter {
     this.lines(meta, 8.5, "regular", colored ? CELL[item.color].strong : COLORS.accent);
     this.lines(description, 9.5, "regular", COLORS.inkSoft);
     this.lines(source, 8.5, "regular", COLORS.inkSoft);
+    this.lines(note, 9, "italic", COLORS.ink);
     this.y -= 4;
     this.hline(this.left, this.left + this.contentWidth, this.y);
     this.y -= 6;
@@ -358,7 +551,7 @@ class PageWriter {
     const LINE = 20;
     this.ensure(30 + LINE * 3);
     this.space(10);
-    this.text(title, { size: 9, font: "bold", color: COLORS.inkSoft, gapAfter: 4 });
+    if (title) this.text(title, { size: 9, font: "bold", color: COLORS.inkSoft, gapAfter: 4 });
     while (this.fits(LINE)) {
       this.y -= LINE;
       this.hline(this.left, this.left + this.contentWidth, this.y);
@@ -379,7 +572,7 @@ class PageWriter {
   }
 
   newPage() {
-    this.page = this.pdf.addPage([this.size.width, this.size.height]);
+    this.page = this.addPage();
     this.y = this.size.height - this.size.margin;
   }
 

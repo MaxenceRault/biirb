@@ -48,14 +48,12 @@ export function TripTableView({
   const format = useFormatter();
   const days = tripDays(trip.start_date, trip.end_date);
   const hourOf = (item: TripItem) => Number(item.start_time.slice(0, 2));
-  // Plage élargie si une activité commence plus tôt ou plus tard.
   // Dernière heure occupée (fin estimée, sans passer minuit) : la plage couvre la durée des activités du soir.
   const lastHourOf = (item: TripItem) => Math.min(23, Math.floor((minutesOf(item.start_time) + (item.duration_minutes ?? 1) - 1) / 60));
-  // L'activité occupe encore cette heure (commencée avant, fin estimée après son début).
-  const continues = (item: TripItem, hour: number) => hourOf(item) < hour && lastHourOf(item) >= hour;
   const first = Math.min(FIRST_HOUR, ...items.map(hourOf));
   const last = Math.max(LAST_HOUR, ...items.map(lastHourOf));
   const hours = Array.from({ length: last - first + 1 }, (_, index) => first + index);
+  const layouts = layoutDays(items, (last + 1) * 60);
 
   return (
     <Card className="flex flex-col gap-4 p-4 md:p-6">
@@ -93,23 +91,16 @@ export function TripTableView({
                 </th>
                 {days.map((day) => {
                   const cellItems = items.filter((item) => item.day === day && hourOf(item) === hour);
-                  const ongoing = items.filter((item) => item.day === day && continues(item, hour));
                   return (
-                    <td key={day} className="h-12 border-t border-l border-line p-1 align-top">
-                      {/* Suite d'une activité commencée plus tôt : bande de sa couleur, sans texte (déjà annoncée au début). */}
-                      {ongoing.length > 0 && (
-                        <div aria-hidden="true" className="mb-1 flex gap-1">
-                          {ongoing.map((item) => {
-                            const color = CELL_COLORS[item.color ?? CATEGORY_COLORS[item.category]];
-                            return <span key={item.id} title={item.title} className={`h-3 flex-1 rounded-sm border-l-4 ${color.fill} ${color.strong}`} />;
-                          })}
-                        </div>
+                    // Hauteur fixe : un bloc s'étend sur les heures suivantes en débordant de sa case (position absolue).
+                    <td key={day} className="relative h-16 border-t border-l border-line p-0 align-top">
+                      {cellItems.length > 0 && (
+                        <ul>
+                          {cellItems.map((item) => (
+                            <TableCell key={item.id} item={item} layout={layouts.get(item.id)} canEdit={canEdit} onColor={onColor} />
+                          ))}
+                        </ul>
                       )}
-                      <ul className="flex flex-col gap-1">
-                        {cellItems.map((item) => (
-                          <TableCell key={item.id} item={item} canEdit={canEdit} onColor={onColor} />
-                        ))}
-                      </ul>
                     </td>
                   );
                 })}
@@ -122,12 +113,66 @@ export function TripTableView({
   );
 }
 
+// Une heure du tableau, en pixels (h-16).
+const HOUR_HEIGHT = 64;
+// Hauteur minimale d'un bloc (horaire + titre lisibles), même pour une activité courte ou sans durée.
+const MIN_BLOCK_MINUTES = 50;
+
+type BlockLayout = { top: number; height: number; lane: number; lanes: number };
+
+// Place les activités de chaque jour : hauteur selon la durée, côte à côte quand elles se chevauchent.
+function layoutDays(items: TripItem[], gridEnd: number) {
+  const layouts = new Map<number, BlockLayout>();
+  const byDay = new Map<string, TripItem[]>();
+  for (const item of items) byDay.set(item.day, [...(byDay.get(item.day) ?? []), item]);
+
+  for (const dayItems of byDay.values()) {
+    const blocks = dayItems
+      .map((item) => {
+        const start = minutesOf(item.start_time);
+        const end = Math.min(gridEnd, start + Math.max(item.duration_minutes ?? 0, MIN_BLOCK_MINUTES));
+        return { item, start, end, lane: 0 };
+      })
+      .sort((a, b) => a.start - b.start || b.end - a.end);
+
+    // Groupes de blocs qui se chevauchent : chacun prend la première colonne libre du groupe.
+    let group: typeof blocks = [];
+    let groupEnd = -1;
+    const closeGroup = () => {
+      const lanes = Math.max(1, ...group.map((block) => block.lane + 1));
+      for (const block of group) {
+        layouts.set(block.item.id, {
+          top: ((block.start % 60) / 60) * HOUR_HEIGHT,
+          height: ((block.end - block.start) / 60) * HOUR_HEIGHT,
+          lane: block.lane,
+          lanes,
+        });
+      }
+      group = [];
+    };
+    for (const block of blocks) {
+      if (block.start >= groupEnd) {
+        closeGroup();
+        groupEnd = -1;
+      }
+      const taken = new Set(group.filter((other) => other.end > block.start).map((other) => other.lane));
+      while (taken.has(block.lane)) block.lane += 1;
+      group.push(block);
+      groupEnd = Math.max(groupEnd, block.end);
+    }
+    closeGroup();
+  }
+  return layouts;
+}
+
 function TableCell({
   item,
+  layout,
   canEdit,
   onColor,
 }: {
   item: TripItem;
+  layout: BlockLayout | undefined;
   canEdit: boolean;
   onColor: (item: TripItem, color: TripItemColor | null) => Promise<boolean>;
 }) {
@@ -149,7 +194,7 @@ function TableCell({
           </span>
         )}
       </span>
-      <span className="block text-body-sm font-medium text-ink">{item.title}</span>
+      <span className="line-clamp-3 block text-body-sm font-medium text-ink">{item.title}</span>
     </>
   );
 
@@ -157,8 +202,20 @@ function TableCell({
     if (await onColor(item, value)) setOpen(false);
   }
 
+  const box = layout ?? { top: 0, height: HOUR_HEIGHT, lane: 0, lanes: 1 };
+  const block = "h-full overflow-hidden rounded-md border-l-4 px-2 py-1.5";
+
   return (
-    <li ref={ref}>
+    <li
+      ref={ref}
+      className={`absolute ${open ? "z-20" : "z-[1]"}`}
+      style={{
+        top: box.top + 2,
+        height: box.height - 4,
+        left: `calc(${(box.lane / box.lanes) * 100}% + 3px)`,
+        width: `calc(${100 / box.lanes}% - 6px)`,
+      }}
+    >
       {/* Verrouillée : couleur figée aussi (le serveur la refuse, ITEM_LOCKED). */}
       {canEdit && !item.pinned ? (
         <button
@@ -166,19 +223,21 @@ function TableCell({
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-label={t("table.changeColor", { title: item.title })}
-          className={`block w-full rounded-md border-l-4 px-2 py-1.5 text-left transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${color.fill} ${color.strong}`}
+          className={`${block} block w-full text-left transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${color.fill} ${color.strong}`}
         >
           {content}
         </button>
       ) : (
-        <div className={`rounded-md border-l-4 px-2 py-1.5 ${color.fill} ${color.strong}`}>{content}</div>
+        <div title={item.title} className={`${block} ${color.fill} ${color.strong}`}>
+          {content}
+        </div>
       )}
 
       {open && (
         <div
           role="group"
           aria-label={t("table.palette")}
-          className="mt-1 flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-surface p-2"
+          className="absolute top-full left-0 mt-1 flex w-max max-w-56 flex-wrap items-center gap-1.5 rounded-lg border border-line bg-surface p-2 shadow-lg"
         >
           {TRIP_ITEM_COLORS.map((value) => (
             <button
