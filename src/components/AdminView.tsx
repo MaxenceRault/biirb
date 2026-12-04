@@ -1046,8 +1046,27 @@ type UserTransaction = {
   status: "active" | "unassigned" | "refunded" | "revoked" | "gift";
   trip_public_id: string | null;
   trip_title: string | null;
+  transaction_url: string | null;
   created_at: string;
 };
+
+// Référence Buy Me a Coffee à copier (#110) : pour retrouver et rembourser la transaction chez eux.
+function CopyReference({ id }: { id: string }) {
+  const t = useTranslations("Admin.users.transactionList");
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await navigator.clipboard.writeText(id).catch(() => null);
+        setCopied(true);
+      }}
+      className="text-label-sm font-medium text-accent hover:underline"
+    >
+      {copied ? t("copied") : t("copy")}
+    </button>
+  );
+}
 
 // Pass et dons d'un compte (#109) : état, voyage concerné et référence Buy Me a Coffee, pour répondre au support.
 function UserTransactions({ call, userId }: { call: Call; userId: string }) {
@@ -1076,11 +1095,24 @@ function UserTransactions({ call, userId }: { call: Call; userId: string }) {
               {transaction.trip_public_id && (
                 <span className="text-ink-soft">{t("trip", { title: transaction.trip_title ?? "", id: transaction.trip_public_id })}</span>
               )}
-              {transaction.bmc_payment_id && <span className="text-label-sm text-ink-soft">{t("reference", { id: transaction.bmc_payment_id })}</span>}
+              {transaction.bmc_payment_id && (
+                <>
+                  <span className="text-label-sm text-ink-soft">{t("reference", { id: transaction.bmc_payment_id })}</span>
+                  <CopyReference id={transaction.bmc_payment_id} />
+                </>
+              )}
+              {transaction.transaction_url && (
+                <a href={transaction.transaction_url} target="_blank" rel="noopener noreferrer" className="text-label-sm font-medium text-accent hover:underline">
+                  {t("open")}
+                </a>
+              )}
               <span className="text-label-sm text-ink-soft">{format.dateTime(new Date(transaction.created_at), { dateStyle: "medium", timeStyle: "short" })}</span>
             </li>
           ))}
         </ul>
+      )}
+      {data.transactions.some((transaction) => transaction.bmc_payment_id) && (
+        <p className="mt-3 text-label-sm text-ink-soft">{t("refundHint")}</p>
       )}
     </div>
   );
@@ -1580,7 +1612,7 @@ function JournalTab({ call }: { call: Call }) {
               <td className="px-4 py-2.5 whitespace-nowrap text-ink-soft">
                 {format.dateTime(new Date(action.created_at), { dateStyle: "short", timeStyle: "short" })}
               </td>
-              <td className="px-4 py-2.5 text-ink">{action.admin ? `@${action.admin.username}` : t("journal.deletedAdmin")}</td>
+              <td className="px-4 py-2.5 text-ink">{action.admin ? `@${action.admin.username}` : action.target_type === "payment" ? t("journal.provider") : t("journal.deletedAdmin")}</td>
               <td className="px-4 py-2.5 text-ink">
                 {/* « user.role » → « user_role » : un point serait un sous-niveau pour next-intl. */}
                 {t.has(`journal.actions.${action.action.replace(".", "_")}`)

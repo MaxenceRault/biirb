@@ -7,8 +7,8 @@ import { z } from "zod";
 import { generateJson } from "@/server/infra/ai";
 import { requireTripPass } from "@/server/services/trip-pass.service";
 import { buildTripCalendar } from "@/server/tripCalendar";
-import { CARNET_MAP_SIZE, renderTripPdf, type TripPdfCarnet, type TripPdfPhoto } from "@/server/tripPdf";
-import { findTripJournal } from "@/server/repositories/trip-journal.repository";
+import { CARNET_MAP_SIZE, renderTripPdf, type TripPdfCarnet, type TripPdfItem, type TripPdfPhoto } from "@/server/tripPdf";
+import { findTripJournal, findTripStory } from "@/server/repositories/trip-journal.repository";
 import { detectImage } from "@/server/images";
 import { getCityMap } from "@/server/infra/mapTiles";
 import { regionOf } from "@/server/pdfDrawings";
@@ -51,14 +51,27 @@ export async function exportTripSouvenir(userId: string, tripId: number, uploads
     photos.push({ photo: { bytes: new Uint8Array(await file.arrayBuffer()), type }, day });
   }
 
+  const story = await findTripStory(tripId, userId);
   const skipped = new Set(journal?.skipped ?? []);
-  const lived = items.filter((item) => !skipped.has(item.id));
-  // Anecdotes du programme complet : les retirer du calcul les ferait réécrire (un appel à Biirbou) sans raison.
-  const anecdotes = await pdfAnecdotes(userId, tripId, trip, items);
-  const content = await tripPdfContent(trip, lived, [], anecdotes, "booklet");
-  const tPlanner = await getTranslations({ locale: serverLocale(), namespace: "Planner" });
+  // Souvenir de ce qui a été vécu : ni trajets ni nuits (déjà dans le parcours de la couverture), ni anecdotes.
+  const lived = items.filter((item) => !skipped.has(item.id) && (item.category === "activity" || item.category === "food"));
+  const content = await tripPdfContent(trip, lived, [], new Map(), "booklet");
+  const [t, tPlanner] = await Promise.all([
+    getTranslations({ locale: serverLocale(), namespace: "TripExport" }),
+    getTranslations({ locale: serverLocale(), namespace: "Planner" }),
+  ]);
   const days = allTripDays(trip.start_date, trip.end_date);
+  const highlightOf = new Map((story?.highlights ?? []).map((highlight) => [highlight.itemId, highlight]));
+  days.forEach((day, index) => {
+    const entry = content.days.list[index];
+    const dayItems = lived.filter((item) => item.day === day);
+    entry.items.forEach((pdfItem, position) => {
+      const highlight = highlightOf.get(dayItems[position]?.id);
+      pdfItem.highlight = highlight ? { rating: highlight.rating, opinion: highlight.opinion } : null;
+    });
+  });
   for (const entry of journal?.added ?? []) {
+    if (entry.category !== "activity" && entry.category !== "food") continue;
     const day = content.days.list[days.indexOf(entry.day)];
     if (!day) continue;
     day.items.push({
@@ -70,11 +83,41 @@ export async function exportTripSouvenir(userId: string, tripId: number, uploads
       description: null,
       source: null,
       note: null,
+      highlight: null,
     });
     day.items.sort((a, b) => a.time.localeCompare(b.time));
-    day.empty = null;
   }
+  for (const day of content.days.list) day.empty = day.items.length === 0 ? t("souvenir.freeDay") : null;
+
   if (content.carnet) {
+    const dayLabel = new Intl.DateTimeFormat(INTL_LOCALES[serverLocale()], { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    const top = lived
+      .filter((item) => highlightOf.has(item.id))
+      .map((item) => ({ item, highlight: highlightOf.get(item.id)! }))
+      .sort((a, b) => b.highlight.rating - a.highlight.rating || a.item.day.localeCompare(b.item.day));
+    const moments = content.days.list.reduce((count, day) => count + day.items.length, 0);
+    const cities = new Set(content.carnet.chapters.map((chapter) => chapter.name)).size;
+    content.carnet.label = t("souvenir.label");
+    content.carnet.subtitle = [
+      new Intl.DateTimeFormat(INTL_LOCALES[serverLocale()], { dateStyle: "long", timeZone: "UTC" }).formatRange(utcDay(trip.start_date), utcDay(trip.end_date)),
+      t("souvenir.stats", { days: days.length, cities, moments }),
+    ].join(" · ");
+    content.carnet.souvenir = {
+      preface: story?.message ? { title: t("souvenir.prefaceTitle"), text: story.message } : null,
+      top:
+        top.length > 0
+          ? {
+              title: t("souvenir.topTitle"),
+              items: top.map(({ item, highlight }) => ({
+                title: item.title,
+                day: capitalize(dayLabel.format(utcDay(item.day))),
+                rating: highlight.rating,
+                opinion: highlight.opinion,
+              })),
+            }
+          : null,
+      momentsTitle: t("souvenir.momentsTitle"),
+    };
     content.carnet.photos = {
       days: days.map((day) => photos.filter((entry) => entry.day === day).map((entry) => entry.photo)),
       memories: photos.filter((entry) => !days.includes(entry.day)).map((entry) => entry.photo),
@@ -214,6 +257,7 @@ async function tripCarnet(trip: TripRow, items: TripItemRow[], days: string[], s
     dayPlaces: days.map((day) => areaOf(day)?.name ?? null),
     memories: { title: t("memories"), photo: t("photo") },
     photos: null,
+    souvenir: null,
   };
 }
 
@@ -273,6 +317,7 @@ async function tripPdfContent(trip: TripRow, items: TripItemRow[], tasks: TripTa
             source: item.source_post ? `${tPlanner("item.source")} ${item.source_post.title}` : null,
             // Le tableau n'a pas la place des notes.
             note: template === "table" ? null : item.note,
+            highlight: null as TripPdfItem["highlight"],
           })),
         };
       }),

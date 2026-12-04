@@ -109,11 +109,21 @@ export async function recordTripPassPurchase(purchase: TripPassPurchase): Promis
 // Tous les pass du paiement (un lot entier), activés ou non. false : achat inconnu ou déjà remboursé.
 export async function refundTripPass(bmcPaymentId: number): Promise<boolean> {
   const db = await getDb();
-  const { rowCount } = await db.query(
-    "update trip_pass set refunded_at = now() where bmc_payment_id = $1 and refunded_at is null",
+  // Journal admin (#110) dans la même requête : écrit seulement si des pass viennent d'être retirés (jamais deux fois).
+  const { rows } = await db.query<{ refunded: number }>(
+    `with refunded as (
+       update trip_pass set refunded_at = now() where bmc_payment_id = $1 and refunded_at is null
+       returning trip_id
+     ), logged as (
+       insert into admin_action (admin_id, action, target_type, target_id, details)
+       select null, 'trip_pass.refund', 'payment', $1::text,
+              jsonb_build_object('passes', count(*), 'activated', count(trip_id))
+       from refunded having count(*) > 0
+     )
+     select count(*)::int as refunded from refunded`,
     [bmcPaymentId],
   );
-  return (rowCount ?? 0) > 0;
+  return rows[0].refunded > 0;
 }
 
 // Commande depuis « Mes pass voyage » (table trip_pass_pack_order : lot ou pass seul), une par compte, remplacée à chaque

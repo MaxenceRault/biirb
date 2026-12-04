@@ -84,9 +84,17 @@ export async function refundDonationAndRevokePatron(bmcPaymentId: number): Promi
       await client.query("rollback");
       return false;
     }
+    // Journal admin (#110), dans la transaction : un seul par remboursement.
+    const logRefund = (roleRestored: boolean) =>
+      client.query(
+        `insert into admin_action (admin_id, action, target_type, target_id, details)
+         values (null, 'donation.refund', 'payment', $1, jsonb_build_object('roleRestored', $2::boolean))`,
+        [String(bmcPaymentId), roleRestored],
+      );
     // Compte supprimé depuis (don gardé sans lien, #112) : le remboursement est noté, il n'y a plus de rôle à rendre.
     const userId = rows[0].user_id;
     if (!userId) {
+      await logRefund(false);
       await client.query("commit");
       return true;
     }
@@ -102,11 +110,14 @@ export async function refundDonationAndRevokePatron(bmcPaymentId: number): Promi
          where user_id = $1 and previous_role is not null order by id limit 1`,
         [userId],
       );
-      await client.query("update users set role = $2 where id = $1 and role = $3", [
+      const { rowCount } = await client.query("update users set role = $2 where id = $1 and role = $3", [
         userId,
         first[0]?.previous_role ?? DEFAULT_ROLE,
         PATRON_ROLE,
       ]);
+      await logRefund((rowCount ?? 0) > 0);
+    } else {
+      await logRefund(false);
     }
     await client.query("commit");
     return true;

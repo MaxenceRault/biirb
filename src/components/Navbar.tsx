@@ -53,7 +53,7 @@ async function SearchForm() {
   const action = getPathname({ href: "/explore", locale: await getLocale() });
 
   return (
-    <form role="search" action={action} method="get">
+    <form role="search" action={action} method="get" data-tour="search">
       <div className="flex items-center rounded-lg border border-transparent bg-surface-muted p-1.5 transition focus-within:border-accent focus-within:bg-surface">
         <Icon name="search" className="ml-2 size-4.5 shrink-0 text-ink-soft" />
         <input

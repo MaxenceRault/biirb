@@ -30,14 +30,21 @@
     "languages": {
       "fr": "Français",
       "en": "English"
-    }
+    },
+    "tutorial": "Replay the tutorial"
   },
   "Home": {
-    "title": "The community's latest trips",
+    "title": "Trips from the community",
     "archetypesLabel": "Filter by story type",
-    "allArchetypes": "Trending",
-    "moreArchetypes": "{count, plural, one {# more type} other {# more types}}",
-    "fewerArchetypes": "Fewer types",
+    "allArchetypes": "All stories",
+    "archetypesTitle": "Story types",
+    "sort": {
+      "label": "Sort by",
+      "recent": "Latest",
+      "trending": "Trending",
+      "likes": "Most liked",
+      "oldest": "Oldest"
+    },
     "empty": "No posts yet.",
     "error": "Couldn't load posts. Please try again later.",
     "newPost": "New post",
@@ -155,7 +162,10 @@
         "refuse": "Decline",
         "accepted": "Activity replaced in the schedule",
         "refused": "Suggestion declined",
-        "reasoning": ["Biirbou is putting away its umbrella", "Biirbou is reorganising the afternoon"],
+        "reasoning": [
+          "Biirbou is putting away its umbrella",
+          "Biirbou is reorganising the afternoon"
+        ],
         "replyAccepted": "Done! The museum is in your schedule, and you stay dry. Enjoy the visit!",
         "replyRefused": "No problem, we'll keep the walk. If the rain keeps up, I'll find you somewhere else to shelter.",
         "replay": "Replay",
@@ -300,6 +310,7 @@
       "displayName": "Display name",
       "username": "Username",
       "usernameHint": "3 to 30 characters: lowercase letters, numbers and _",
+      "hintLabel": "More information",
       "location": "City / base",
       "locationPlaceholder": "London, United Kingdom",
       "privacy": "Privacy",
@@ -307,6 +318,8 @@
       "isPrivateHint": "Visitors only see your name, username and avatar. Your stories remain visible in the feed.",
       "showSaved": "Show my saved stories on my public profile",
       "showSavedHint": "Off by default. No effect if your profile is private.",
+      "aiInspiration": "My stories can inspire other people's trips with Biirbou",
+      "aiInspirationHint": "On by default. Biirbou reads your published stories to suggest activities to other travellers and lets them \"Take over this trip\". Unchecked, it no longer uses them (hidden stories: never). <link>Learn more</link>",
       "save": "Save",
       "cancel": "Cancel",
       "saved": "Profile updated.",
@@ -400,15 +413,18 @@
     "archetype": "Story type",
     "aiTitle": "Biirbou itinerary",
     "aiText": "Biirbou spots the places and activities in this story: keep the ones you like, pick your dates, and it builds your itinerary.",
+    "aiTextOptOut": "Its author prefers Biirbou not to reuse this story. Biirbou can still build you an itinerary for this destination.",
     "openPlanner": "Take over this trip",
+    "openPlannerOptOut": "Plan my trip",
     "likeCount": "{count, plural, =0 {No likes} one {# like} other {# likes}}",
     "bodyPhotoAlt": "Photo from the story “{title}”",
     "viewAuthorProfile": "View profile"
   },
-  "Tags": {
-    "metaTitle": "Stories: {place}",
+  "Destination": {
+    "metaTitle": "{place}: travel stories and itineraries",
+    "metaDescription": "{count, plural, =0 {Travellers' stories} one {# traveller's story} other {# travellers' stories}} about {place}{parent, select, none {} other { ({parent})}}: itineraries, places and tips to prepare your trip, then plan it with Biirbou.",
     "back": "Back to stories",
-    "title": "Stories: {place}",
+    "title": "{place}: travel stories",
     "count": "{count, plural, =0 {No stories} one {# story} other {# stories}}",
     "empty": "No stories for this place yet."
   },
@@ -632,6 +648,7 @@
       "wishesLabel": "Your wishes for Biirbou (optional)",
       "wishesPlaceholder": "E.g.: I want to cross Japan from north to south, from Sapporo to Fukuoka via Tokyo and Kyoto. On 12 April I've already booked a ryokan in Hakone.",
       "wishesHint": "Order of visits, cities not to miss, days already planned, pace, budget: Biirbou takes them into account and builds the most logical route.",
+      "wishesHintLabel": "What can I write here?",
       "wishesCount": "{count}/{max}",
       "reasoning": [
         "Biirbou is spreading its wings",
@@ -720,13 +737,11 @@
       "notFound": "This trip doesn't exist or doesn't belong to you.",
       "back": "Back to my trips",
       "seasonTitle": "At this time of year",
-      "idLabel": "Trip ID:",
-      "copyId": "Copy",
-      "idCopied": "Copied!",
       "wishesEdit": "Edit",
       "wishesAdd": "Add",
       "wishesEmpty": "Nothing yet. Pace, places not to miss, constraints, bookings already made: Biirbou uses them in the chat and when it regenerates.",
-      "wishesHint": "Biirbou rereads them with every message and every regeneration."
+      "wishesHint": "Biirbou rereads them with every message and every regeneration.",
+      "aboutLabel": "How this trip was put together"
     },
     "days": {
       "title": "Schedule",
@@ -736,6 +751,7 @@
       "count": "{count, plural, =0 {No activities} one {# activity} other {# activities}}",
       "empty": "No activities that day.",
       "regenerate": "Regenerate this day",
+      "regenerateShort": "Regenerate",
       "regenerating": "Generating the day…",
       "regenerateConfirm": {
         "title": "Regenerate this day?",
@@ -743,7 +759,9 @@
         "action": "Regenerate"
       },
       "maps": "Route of the day",
-      "today": "Today"
+      "mapsShort": "Route",
+      "today": "Today",
+      "adaptShort": "Adapt"
     },
     "travel": {
       "label": "Travel from “{from}” to “{to}”",
@@ -800,7 +818,8 @@
       "durationMinutes": "{minutes} min",
       "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}",
       "outdoor": "Outdoors",
-      "outdoorHint": "Biirbou warns you if the weather might spoil it."
+      "outdoorHint": "Biirbou warns you if the weather might spoil it.",
+      "outdoorHintLabel": "What is this box for?"
     },
     "categories": {
       "transport": "Transport",
@@ -882,6 +901,7 @@
       "before": "Before: {date} · {time} · {title}",
       "quotaReached": "Biirbou's day is over: it'll be back tomorrow. With the trip pass, it can help you more often on this trip.",
       "quotaReachedPass": "Biirbou's day is over: it'll be back tomorrow!",
+      "lowQuotaPass": "Relying on Biirbou? The trip pass gives him much more room",
       "upgrade": "Trip pass",
       "left": "{count, plural, =0 {Biirbou's day is over: it'll be back tomorrow.} one {Biirbou can still help you <strong># time</strong> today.} other {Biirbou can still help you <strong># times</strong> today.}}",
       "preview": {
@@ -990,8 +1010,10 @@
     },
     "export": {
       "csv": "CSV",
+      "csvHint": "Spreadsheet, made on this device (works offline too)",
       "pdf": "PDF",
       "calendar": "Calendar",
+      "calendarHint": ".ics file for Google Calendar, Apple or Outlook",
       "columns": {
         "day": "Day",
         "date": "Date",
@@ -1002,7 +1024,6 @@
         "source": "Source story",
         "end": "End"
       },
-      "templatesLabel": "PDF template",
       "templates": {
         "classic": "Classic",
         "table": "Table",
@@ -1012,7 +1033,9 @@
         "classic": "The full schedule in sequence (A4)",
         "table": "Days in columns, coloured cells (A4 landscape)",
         "booklet": "One chapter per city with its map, drawings and a page per day to write on (A5, no budget)"
-      }
+      },
+      "open": "Export",
+      "preparing": "Preparing…"
     },
     "share": {
       "open": "Share",
@@ -1187,6 +1210,7 @@
     "table": {
       "title": "Table view",
       "hint": "The trip at a glance, day by day and hour by hour.",
+      "hintLabel": "How to read this table?",
       "hintEditor": "The trip at a glance. Click a cell to change its colour (visible to all members and in the PDF).",
       "caption": "Schedule of {title}, by day and by hour",
       "hour": "Time",
@@ -1211,8 +1235,13 @@
         "calendar": "Calendar export (.ics) is part of the trip pass.",
         "day": "Regenerating a single day is part of the trip pass.",
         "maps": "The Google Maps route for each day is part of the trip pass.",
-        "ai": "Biirbou's day is over. With the trip pass, it can help you much more often each day on this trip."
-      }
+        "ai": "Biirbou's day is over. With the trip pass, it can help you much more often each day on this trip.",
+        "copilot": "Biirbou will soon run out for today. With the trip pass, he can help far more often each day on this trip: \"What now?\", \"Adapt my day\" and his suggestions, for every traveller."
+      },
+      "support": "A problem with the pass? <link>Contact support</link> and give the trip ID.",
+      "tripId": "Trip ID:",
+      "copy": "Copy",
+      "copied": "Copied!"
     },
     "weather": {
       "summary": "{kind}, {min} to {max} °C{rain, plural, =0 {} other {, rain {rain} mm}}",
@@ -1489,7 +1518,11 @@
       "drop": "Start from scratch"
     },
     "fromPost": {
-      "reading": ["Biirbou is reading the story…", "It's spotting the places and activities…", "It's sorting everything by category…"],
+      "reading": [
+        "Biirbou is reading the story…",
+        "It's spotting the places and activities…",
+        "It's sorting everything by category…"
+      ],
       "title": "Take over the trip from “<post></post>”",
       "intro": "The story covered {days, plural, one {# day} other {# days}}. Keep the places you like and fix a name if needed: Biirbou will fit them into your itinerary.",
       "keep": "Keep “{title}”",
@@ -1985,7 +2018,11 @@
           "gift": "Gifted"
         },
         "trip": "Trip “{title}” ({id})",
-        "reference": "Buy Me a Coffee ref. {id}"
+        "reference": "Buy Me a Coffee ref. {id}",
+        "refundHint": "Refunds: done on Buy Me a Coffee (never from Biirb). Once received, the pass is withdrawn or the patron role removed, and it is recorded in the log.",
+        "open": "View transaction",
+        "copy": "Copy reference",
+        "copied": "Reference copied"
       }
     },
     "archetypes": {
@@ -2024,6 +2061,7 @@
       "action": "Action",
       "target": "Target",
       "deletedAdmin": "Deleted admin",
+      "provider": "Buy Me a Coffee",
       "actions": {
         "user_role": "Role changed",
         "user_ban": "User banned",
@@ -2050,7 +2088,9 @@
         "trip_pass_gift_wallet": "Trip passes gifted to an account",
         "campaign_create": "Sign-up campaign created",
         "campaign_end": "Sign-up campaign ended",
-        "campaign_delete": "Sign-up campaign deleted"
+        "campaign_delete": "Sign-up campaign deleted",
+        "trip_pass_refund": "Trip pass refunded",
+        "donation_refund": "Donation refunded"
       },
       "targets": {
         "user": "User",
@@ -2060,7 +2100,8 @@
         "ticket": "Ticket",
         "trip": "Trip",
         "dev_ticket": "Development ticket",
-        "campaign": "Campaign"
+        "campaign": "Campaign",
+        "payment": "Payment"
       }
     },
     "errors": {
@@ -2343,7 +2384,15 @@
     "chapterDates": "{range} · {count, plural, one {# day} other {# days}}",
     "mapCredit": "© OpenFreeMap · © OpenMapTiles · Data © OpenStreetMap contributors",
     "memories": "Memories",
-    "photo": "Stick your best photo of the trip here"
+    "photo": "Stick your best photo of the trip here",
+    "souvenir": {
+      "label": "Keepsake journal",
+      "stats": "{days, plural, one {# day} other {# days}} · {cities, plural, one {# city} other {# cities}} · {moments, plural, one {# moment lived} other {# moments lived}}",
+      "prefaceTitle": "In a few words",
+      "topTitle": "My top picks",
+      "momentsTitle": "What I did",
+      "freeDay": "A day spent as the mood took me."
+    }
   },
   "Comments": {
     "title": "{count, plural, =0 {Questions and comments} one {# comment} other {# comments}}",
@@ -2445,7 +2494,7 @@
     "terms": {
       "short": "Terms of use",
       "title": "Terms of use",
-      "date": "17 October 2026",
+      "date": "4 December 2026",
       "sections": [
         {
           "title": "1. Purpose",
@@ -2476,6 +2525,8 @@
           "title": "5. Published content",
           "paragraphs": [
             "You remain the owner of the stories, photos and comments you publish and guarantee that you hold the rights to them. You grant Brb a free, non-exclusive licence to display them on the site for as long as they are published.",
+            "Viewing and sharing are not the same: a published story can be read by anyone, even without an account, and anyone can share its link; its photos and text are never copied anywhere other than Brb. A story hidden by its author or awaiting moderation is visible to no one else, nor read by Biirbou.",
+            "Use by Biirbou: your published stories may inspire Biirbou when planning other users' trips (places, activities, pace), and a reader can \"Take over this trip\": Biirbou then extracts its places and activities, kept as long as the story exists. Your name, photos and trip notes are never sent to Biirbou. You can refuse this use at any time from your profile (\"My stories can inspire other people's trips with Biirbou\"): your stories are no longer used as soon as you save, and extractions already kept are deleted; trips already created by others are not changed.",
             "Prohibited content includes in particular: hateful, abusive, violent or sexually explicit content, harassment, unlawful content, unsolicited advertising, other people's personal data without their consent and any infringement of a third party's rights.",
             "Texts are automatically filtered and photos analysed by an AI before publication. Any user can report content; the team may hide or delete content that breaches the terms of use."
           ]
@@ -2484,6 +2535,7 @@
           "title": "6. Artificial intelligence",
           "paragraphs": [
             "The planner and the trip chat use an AI model (Gemini, Google). The schedules, budgets and advice generated are indicative and may be inaccurate or out of date: check opening hours, prices, access, formalities and safety conditions before you leave. Do not enter sensitive data in the chat.",
+            "Biirbou (Gemini, Google) does not use your content to train any model: it only reads it while answering.",
             "Use of the AI is limited (daily quotas) and may be suspended."
           ]
         },
@@ -2637,7 +2689,7 @@
           "title": "Intellectual property",
           "paragraphs": [
             "The Brb brand, the logo and the design of the site belong to their authors. Stories and photos belong to the users who publish them. Any reproduction without permission is prohibited.",
-            "Place names and coordinates: GeoNames (www.geonames.org), under the Creative Commons Attribution 4.0 licence (CC BY 4.0), adapted by Biirb (selection of places, names in French and English). Weather forecasts: MET Norway, under the CC BY 4.0 licence."
+            "Place names and coordinates: GeoNames (www.geonames.org), under the Creative Commons Attribution 4.0 licence (CC BY 4.0), adapted by Biirb (selection of places, names in French and English). Weather forecasts: MET Norway, under the CC BY 4.0 licence. Flags shown on Windows: Twemoji artwork (TalkJS \"Twemoji Country Flags\" font), under the CC BY 4.0 licence."
           ]
         },
         {
@@ -2674,7 +2726,8 @@
         {
           "title": "Purposes and legal bases",
           "paragraphs": [
-            "Providing the service and your account (performance of the terms of use); selling and activating the trip pass (performance of the contract, accounting obligations); moderation and security, combating abuse (legitimate interest); anonymous audience measurement, to understand how the site is used and improve it (legitimate interest); compliance with legal obligations."
+            "Providing the service and your account (performance of the terms of use); selling and activating the trip pass (performance of the contract, accounting obligations); moderation and security, combating abuse (legitimate interest); anonymous audience measurement, to understand how the site is used and improve it (legitimate interest); compliance with legal obligations.",
+            "Inspiring trips with published stories (text, places and dates, never the author's name or photos): legitimate interest; you can object from your profile, without giving a reason."
           ]
         },
         {
@@ -2687,6 +2740,7 @@
           "title": "Retention periods",
           "paragraphs": [
             "Account, stories, photos, comments and trips: as long as the account exists. You can delete your account yourself from your profile (password required); this erases your data, except data that must be kept as proof (below), with no remaining link to you.",
+            "Places and activities extracted from a story for \"Take over this trip\": as long as the story exists, deleted if the author refuses the use of their stories by Biirbou.",
             "Login sessions: valid for 30 days at most. Pass order in progress: 24 hours.",
             "Server technical logs: 30 days.",
             "Location, place and energy level from “What to do now?”: not kept at all, they are only used for the time it takes to answer.",
@@ -2711,7 +2765,8 @@
         {
           "title": "Your rights",
           "paragraphs": [
-            "You have the rights of access, rectification, erasure, restriction, objection and portability, as well as the right to set instructions for after your death. To exercise them: the site's Support page (ticket). You can lodge a complaint with the CNIL (www.cnil.fr)."
+            "You have the rights of access, rectification, erasure, restriction, objection and portability, as well as the right to set instructions for after your death. To exercise them: the site's Support page (ticket). You can lodge a complaint with the CNIL (www.cnil.fr).",
+            "Objecting to the use of your stories by Biirbou: a box to untick in your profile, effective immediately."
           ]
         }
       ]
@@ -2796,13 +2851,106 @@
     "body": "Hello,\n\n@{username} opened ticket #{id} about the trip pass (payment or activation).\n\nTo do as soon as possible:\n1. Read the ticket: Administration → Tickets.\n2. Link the purchase or activate the pass: Administration → Trip passes.\n\n{adminUrl}\n\nThis email is sent to all Biirb administrators.",
     "adminPath": "Administration (/admin)"
   },
+  "Tour": {
+    "counter": "{current} of {total}",
+    "next": "Next",
+    "previous": "Previous",
+    "skip": "Skip the tour",
+    "close": "Leave the tour",
+    "personalize": "Personalise my preferences",
+    "finish": "End the tour",
+    "steps": {
+      "welcome": {
+        "title": "Welcome to Biirb!",
+        "text": "I'm Biirbou, your travel copilot. Let me show you the essentials in a minute: follow me!"
+      },
+      "search": {
+        "title": "Search for a destination",
+        "text": "A country, a region, a city: find every story about it."
+      },
+      "feed": {
+        "title": "Travellers' stories",
+        "text": "Real trips, with their places and tips. Like them, save them, and take over a trip you love in one click."
+      },
+      "create": {
+        "title": "Create your trip",
+        "text": "Destinations, dates, wishes: I build your itinerary day by day. Already have bookings? Import them and I'll build around them."
+      },
+      "plan": {
+        "title": "Your schedule",
+        "text": "Each day with its activities, times and weather. Here's a sample trip to Lisbon: look around, nothing gets changed."
+      },
+      "views": {
+        "title": "Before, during, after",
+        "text": "The schedule, the hour-by-hour table, then after the trip: your recap, your journal and a story to share."
+      },
+      "copilot": {
+        "title": "Your copilot",
+        "text": "Ask me anything, even during the trip: rain, tiredness, a sudden wish… I suggest, you decide."
+      },
+      "bell": {
+        "title": "Your notifications",
+        "text": "When a travel companion changes a shared trip, you'll see it here."
+      },
+      "tutorial": {
+        "title": "Replay the tour",
+        "text": "This button starts this tour again whenever you like, from any page."
+      },
+      "done": {
+        "title": "Your turn!",
+        "text": "Tell me what you like: I'll show you the stories that suit you and take it into account for your itineraries."
+      }
+    }
+  },
+  "Welcome": {
+    "metaTitle": "Welcome to Biirb",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish",
+    "progress": "Question {step} of {total}",
+    "saveError": "Your preferences could not be saved. Please try again.",
+    "loadError": "Unable to load your travel preferences.",
+    "interests": {
+      "bubble": "Pick as many as you like: I'll use them to choose between activities.",
+      "title": "What draws you in?",
+      "hint": "The kinds of trips that suit you.",
+      "count": "{count, plural, =0 {None chosen yet} one {# chosen} other {# chosen}}"
+    },
+    "places": {
+      "bubble": "I'll show you stories about these destinations first.",
+      "title": "Where do you dream of going?",
+      "hint": "Countries, regions or cities, {max} at most."
+    },
+    "style": {
+      "bubble": "The middle means \"no preference\". You can fine-tune everything for each trip.",
+      "title": "How do you like to travel?",
+      "hint": "These settings prefill your new trips, then your feedback after each trip refines them."
+    },
+    "done": {
+      "bubble": "Perfect, I've got it all. Ready for take-off?",
+      "title": "Got it!",
+      "summary": "Here's what I'll remember. You can change everything from your profile.",
+      "summaryLabel": "Your preferences",
+      "nothing": "No particular preference? I'm open to anything. You can add some from your profile.",
+      "planner": {
+        "title": "Create my trip with Biirbou",
+        "text": "An itinerary prepared from your preferences."
+      },
+      "demo": {
+        "title": "See a sample trip",
+        "text": "4 days in Lisbon, to discover everything without creating anything."
+      },
+      "place": {
+        "title": "Stories about {place}",
+        "text": "What other travellers experienced there."
+      },
+      "continue": "Continue"
+    }
+  },
   "TravelProfile": {
-    "metaTitle": "Your travel wishes",
-    "welcomeTitle": "How do you like to travel?",
-    "welcomeIntro": "Three questions, all optional: Biirb will show you stories that suit you and Biirbou will use them for your itineraries. You can change everything from your profile.",
     "profileTitle": "My travel wishes",
     "profileIntro": "They pick the “For you” stories in Explore and prefill your new trips.",
-    "replay": "Replay the tutorial",
     "interests": {
       "title": "What appeals to you",
       "hint": "Pick as many types of trip as you like."
@@ -2815,20 +2963,10 @@
       "title": "Your travel style",
       "hint": "In the middle: no preference. These settings prefill the creation of your trips, then your feedback after each trip refines them."
     },
-    "skip": "Skip",
-    "submitWelcome": "Let's go",
     "submit": "Save",
     "saved": "Your wishes are saved.",
     "saveError": "Your wishes couldn't be saved. Try again.",
     "loadError": "Couldn't load your travel wishes.",
-    "next": {
-      "title": "Got it!",
-      "intro": "Here's where to start:",
-      "placeStories": "Stories about {place}",
-      "planner": "Create my trip with Biirbou",
-      "demo": "See an example trip",
-      "continue": "Continue"
-    },
     "forYou": {
       "title": "For you",
       "edit": "Edit my wishes",

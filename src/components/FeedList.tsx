@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { TravelCard } from "@/components/TravelCard";
 import { Button } from "@/components/ui/Button";
-import type { FeedPost } from "@/lib/posts";
+import type { FeedPost, FeedSort } from "@/lib/posts";
 import { setReactionFromServer, type ReactionState } from "@/client/reactions-store";
 import { apiFetch, getSessionSnapshot, localeHeaders } from "@/client/session";
 
@@ -12,6 +12,7 @@ type FeedListProps = {
   initialPosts: FeedPost[];
   initialCursor: number | null;
   archetype?: string;
+  sort?: FeedSort;
   // Même instant que le rendu serveur (dates relatives identiques).
   now: Date;
 };
@@ -21,7 +22,7 @@ const PRELOAD_MARGIN = "600px";
 const MAX_REACTION_IDS = 50;
 
 // Chargement infini : la page suivante arrive quand le bas de la liste approche.
-export function FeedList({ initialPosts, initialCursor, archetype, now }: FeedListProps) {
+export function FeedList({ initialPosts, initialCursor, archetype, sort, now }: FeedListProps) {
   const t = useTranslations("Home");
   const [posts, setPosts] = useState(initialPosts);
   const [cursor, setCursor] = useState(initialCursor);
@@ -52,6 +53,7 @@ export function FeedList({ initialPosts, initialCursor, archetype, now }: FeedLi
 
     const params = new URLSearchParams({ cursor: String(cursor) });
     if (archetype) params.set("archetype", archetype);
+    if (sort) params.set("sort", sort);
     const response = await fetch(`/api/v1/posts?${params}`, { headers: localeHeaders() }).catch(() => null);
     const data = response?.ok ? await response.json().catch(() => null) : null;
 
@@ -87,9 +89,16 @@ export function FeedList({ initialPosts, initialCursor, archetype, now }: FeedLi
   return (
     <>
       <div className="space-y-12">
-        {posts.map((post, index) => (
-          <TravelCard key={post.id} post={post} now={now} preload={index === 0} />
-        ))}
+        {posts.map((post, index) =>
+          // Premier récit : éclairé par la visite guidée.
+          index === 0 ? (
+            <div key={post.id} data-tour="feed">
+              <TravelCard post={post} now={now} preload />
+            </div>
+          ) : (
+            <TravelCard key={post.id} post={post} now={now} preload={false} />
+          ),
+        )}
       </div>
 
       <div ref={sentinel} aria-hidden="true" />

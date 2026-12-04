@@ -1,3 +1,4 @@
+import { FEED_SORTS } from "@/lib/posts";
 import { z } from "zod";
 import { archetypeSlugSchema } from "@/schemas/archetype.schema";
 
@@ -15,8 +16,11 @@ export const BODY_FONT_SIZES = ["14px", "20px", "24px"] as const;
 // Lieu GeoNames (src/server/places) : arrive en texte dans le formulaire multipart ; existence vérifiée par le service.
 const placeId = z.coerce.number().int().positive().max(2_147_483_647);
 
-// Page d'un lieu : /tags?place=<numéro GeoNames> ou /tags?country=FR (tout le pays).
+// Lien de lieu : /tags?place=<numéro GeoNames> ou /tags?country=FR (tout le pays), redirigé vers /destinations/… (proxy).
 export const placePageQuerySchema = z.union([z.strictObject({ place: placeId }), z.strictObject({ country: z.string().regex(/^[A-Z]{2}$/) })]);
+// Page destination (#97) : /destinations/<pays> ou /destinations/<pays>/<lieu>, slugs en ASCII minuscule.
+const destinationSlug = z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const destinationSlugSchema = z.union([z.tuple([destinationSlug]), z.tuple([destinationSlug, destinationSlug])]);
 // Anciens liens (avant GeoNames) : /tags?country=FR&state=IDF&city=Montesson, redirigés vers le lieu.
 export const legacyPlaceQuerySchema = z.strictObject({
   country: z.string().regex(/^[A-Z]{2}$/),
@@ -113,9 +117,12 @@ export type CreatePostInput = z.infer<typeof createPostSchema>;
 
 export const FEED_MAX_LIMIT = 20;
 
+export const feedSortSchema = z.enum(FEED_SORTS);
+
 export const feedQuerySchema = z.strictObject({
   archetype: archetypeSlugSchema.optional(),
-  // Borné à l'entier max de Postgres.
+  sort: feedSortSchema.optional(),
+  // Id du dernier récit (récents, anciens) ou nombre de récits déjà lus (plus aimés, tendance). Borné à l'entier max de Postgres.
   cursor: z.coerce.number().int().positive().max(2_147_483_647).optional(),
   limit: z.coerce.number().int().min(1).max(FEED_MAX_LIMIT).optional(),
 });

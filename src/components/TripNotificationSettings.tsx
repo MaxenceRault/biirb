@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
@@ -14,7 +15,8 @@ type Settings = { push: boolean; email: boolean; pushPublicKey: string | null; e
 type Problem = "denied" | "unavailable" | "error";
 
 // Notifications de ce voyage hors de l'app (navigateur, email) : choix du membre, décochées par défaut.
-export function TripNotificationSettings({ tripId }: { tripId: string }) {
+// compact : icône seule (en-tête du voyage), le libellé passe dans l'infobulle.
+export function TripNotificationSettings({ tripId, compact = false }: { tripId: string; compact?: boolean }) {
   const t = useTranslations("Planner.notify");
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -56,13 +58,21 @@ export function TripNotificationSettings({ tripId }: { tripId: string }) {
 
   return (
     <div ref={root} className="relative">
-      <Button variant="secondary" size="sm" onClick={() => void toggle()} aria-expanded={open} className="gap-1.5">
-        <Icon name="notifications" className={`size-4 ${active ? "text-accent" : ""}`} />
-        {t("open")}
-      </Button>
+      {compact ? (
+        <Tooltip content={t("open")}>
+          <Button variant="secondary" size="sm" onClick={() => void toggle()} aria-expanded={open} aria-label={t("open")} className="px-2.5">
+            <Icon name="notifications" className={`size-4 ${active ? "text-accent" : ""}`} />
+          </Button>
+        </Tooltip>
+      ) : (
+        <Button variant="secondary" size="sm" onClick={() => void toggle()} aria-expanded={open} className="gap-1.5">
+          <Icon name="notifications" className={`size-4 ${active ? "text-accent" : ""}`} />
+          {t("open")}
+        </Button>
+      )}
 
       {open && (
-        <div className="absolute right-0 z-20 mt-1 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-sm">
+        <div className="absolute left-0 z-20 mt-1 lg:right-0 lg:left-auto flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-sm">
           <div className="flex flex-col gap-0.5">
             <p className="font-display text-label-lg text-ink">{t("title")}</p>
             <p className="text-body-sm text-ink-soft">{t("intro")}</p>

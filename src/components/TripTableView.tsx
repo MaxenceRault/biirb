@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
+import { InfoTip } from "@/components/ui/Tooltip";
 import { useDismiss } from "@/client/hooks/useDismiss";
 import { CATEGORY_ICONS, parseDay, tripDays, type ItemCategory, type Trip, type TripItem } from "@/components/TripPlanner";
 import { TRIP_ITEM_COLORS, type TripItemColor } from "@/schemas/trip.schema";
@@ -58,8 +59,12 @@ export function TripTableView({
   return (
     <Card className="flex flex-col gap-4 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-headline-sm text-ink">{t("table.title")}</h2>
-        <p className="text-body-sm text-ink-soft">{canEdit ? t("table.hintEditor") : t("table.hint")}</p>
+        <h2 className="flex items-center gap-1 font-display text-headline-sm text-ink">
+          {t("table.title")}
+          <InfoTip label={t("table.hintLabel")} align="start">
+            {canEdit ? t("table.hintEditor") : t("table.hint")}
+          </InfoTip>
+        </h2>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-line">

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { InfoTip } from "@/components/ui/Tooltip";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
@@ -14,6 +15,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { CREATOR_BIO_MAX, CREATOR_LINK_MAX, CREATOR_LINKS_MAX, CREATOR_MIN_STORIES } from "@/lib/creator";
 import type { UserRole } from "@/lib/roles";
 import { apiFetch } from "@/client/session";
+import { Link } from "@/i18n/navigation";
 import {
   AVATAR_BACKGROUND_COLORS,
   PROFILE_IMAGE_MAX_BYTES,
@@ -36,6 +38,7 @@ export type EditableProfile = {
   // Confidentialité du profil public (/profile/{pseudo}).
   is_private: boolean;
   show_saved: boolean;
+  ai_inspiration: boolean;
   // Profil créateur : publics tant que l'utilisateur est créateur.
   bio: string | null;
   links: string[];
@@ -80,6 +83,7 @@ export function ProfileEditForm({ user, creator, onSaved, onCancel, onImageChang
         avatar_background_color: backgroundColor,
         is_private: form.get("is_private") === "on",
         show_saved: form.get("show_saved") === "on",
+        ai_inspiration: form.get("ai_inspiration") === "on",
         // Non-créateur : absents (inchangés), le serveur les refuserait.
         ...(creator && {
           bio: form.get("bio"),
@@ -142,7 +146,7 @@ export function ProfileEditForm({ user, creator, onSaved, onCancel, onImageChang
             />
           </Field>
 
-          <Field id="profile-username" label={t("form.username")}>
+          <Field id="profile-username" label={t("form.username")} hint={{ label: t("form.hintLabel"), text: t("form.usernameHint") }}>
             <Input
               id="profile-username"
               name="username"
@@ -155,9 +159,6 @@ export function ProfileEditForm({ user, creator, onSaved, onCancel, onImageChang
               maxLength={30}
               required
             />
-            <p id="profile-username-hint" className="text-body-sm text-ink-soft/70">
-              {t("form.usernameHint")}
-            </p>
           </Field>
         </div>
 
@@ -198,19 +199,39 @@ export function ProfileEditForm({ user, creator, onSaved, onCancel, onImageChang
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-2 font-display text-label-md text-ink">{t("form.privacy")}</legend>
           <div className="flex flex-col gap-1">
-            <Checkbox name="is_private" defaultChecked={user.is_private} aria-describedby="profile-private-hint">
-              {t("form.isPrivate")}
-            </Checkbox>
-            <p id="profile-private-hint" className="pl-6.5 text-body-sm text-ink-soft/70">
+            <span className="flex items-center gap-1">
+              <Checkbox name="is_private" defaultChecked={user.is_private} aria-describedby="profile-private-hint">
+                {t("form.isPrivate")}
+              </Checkbox>
+              <InfoTip label={t("form.hintLabel")} align="start">
+                {t("form.isPrivateHint")}
+              </InfoTip>
+            </span>
+            <p id="profile-private-hint" className="sr-only">
               {t("form.isPrivateHint")}
             </p>
           </div>
           <div className="flex flex-col gap-1">
-            <Checkbox name="show_saved" defaultChecked={user.show_saved} aria-describedby="profile-saved-hint">
-              {t("form.showSaved")}
-            </Checkbox>
-            <p id="profile-saved-hint" className="pl-6.5 text-body-sm text-ink-soft/70">
+            <span className="flex items-center gap-1">
+              <Checkbox name="show_saved" defaultChecked={user.show_saved} aria-describedby="profile-saved-hint">
+                {t("form.showSaved")}
+              </Checkbox>
+              <InfoTip label={t("form.hintLabel")} align="start">
+                {t("form.showSavedHint")}
+              </InfoTip>
+            </span>
+            <p id="profile-saved-hint" className="sr-only">
               {t("form.showSavedHint")}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <Checkbox name="ai_inspiration" defaultChecked={user.ai_inspiration} aria-describedby="profile-ai-hint">
+              {t("form.aiInspiration")}
+            </Checkbox>
+            <p id="profile-ai-hint" className="pl-6.5 text-body-sm text-ink-soft/70">
+              {t.rich("form.aiInspirationHint", {
+                link: (chunks) => <Link href="/legal/privacy" className="text-accent hover:underline">{chunks}</Link>,
+              })}
             </p>
           </div>
         </fieldset>

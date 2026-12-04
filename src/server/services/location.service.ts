@@ -323,3 +323,76 @@ export function findCitiesInText(text: string, countryCodes: string[]): CityMatc
   }
   return found;
 }
+
+// Pages destinations (#97) : /destinations/<pays>/<lieu>, slugs tirés du nom français (identiques dans les deux langues,
+// l'URL reste la même quand on change de langue). Homonymes d'un même pays : le plus important (pays, région, ville,
+// puis population) garde le slug nu, les autres reçoivent leur numéro GeoNames (« saint-denis-2980236 »).
+let slugs: { byId: Map<number, string>; bySlug: Map<string, number> } | null = null;
+
+// Lettres sans décomposition Unicode (Tromsø, Łódź) : translittérées ; tout autre caractère non ASCII est retiré.
+const LETTERS: Record<string, string> = { ø: "o", æ: "ae", œ: "oe", ß: "ss", ł: "l", đ: "d", ð: "d", þ: "th", ı: "i" };
+
+function slugify(value: string) {
+  return normalize(value)
+    .replace(/[øæœßłđðþı]/g, (letter) => LETTERS[letter])
+    .replace(/[^a-z0-9 ]/g, "")
+    .trim()
+    .replace(/ +/g, "-");
+}
+
+function loadSlugs() {
+  if (slugs) return slugs;
+  const byId = new Map<number, string>();
+  const bySlug = new Map<string, number>();
+  const sorted = [...load().entries.values()].sort(
+    (a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || b.population - a.population || a.id - b.id,
+  );
+  for (const entry of sorted) {
+    const base = slugify(entry.name) || String(entry.id);
+    // Pays : clé à part (« pays/ »), un lieu peut porter le nom de son pays (Singapour, Luxembourg).
+    const scope = entry.kind === "country" ? "" : entry.country;
+    const slug = bySlug.has(`${scope}/${base}`) ? `${base}-${entry.id}` : base;
+    bySlug.set(`${scope}/${slug}`, entry.id);
+    byId.set(entry.id, slug);
+  }
+  return (slugs = { byId, bySlug });
+}
+
+// Chemin de la page d'un lieu, sans la langue : /destinations/japon ou /destinations/japon/kyoto.
+export function destinationPath(id: number): string | null {
+  const { entries: all, countries: byCode } = load();
+  const entry = all.get(id);
+  const country = entry ? byCode.get(entry.country) : null;
+  if (!entry || !country) return null;
+  const { byId } = loadSlugs();
+  const countrySlug = byId.get(country.id)!;
+  return entry.kind === "country" ? `/destinations/${countrySlug}` : `/destinations/${countrySlug}/${byId.get(entry.id)}`;
+}
+
+// Lieu d'une URL /destinations/… ; null : inconnu, ou lieu d'un autre pays que celui de l'URL.
+export function findDestination(countrySlug: string, placeSlug: string | null): number | null {
+  const { bySlug } = loadSlugs();
+  const countryId = bySlug.get(`/${countrySlug}`);
+  if (countryId === undefined) return null;
+  if (placeSlug === null) return countryId;
+  const country = load().entries.get(countryId)!.country;
+  return bySlug.get(`${country}/${placeSlug}`) ?? null;
+}
+
+// Lieux à proposer aux moteurs de recherche : les pays, les lieux cités par les récits et la région administrative de
+// chaque ville citée (le service compte ensuite les récits de chacun).
+export function destinationCandidates(placeIds: Iterable<number>, countryCodes: Iterable<string>): number[] {
+  const { entries: all, countries: byCode } = load();
+  const ids = new Set<number>();
+  for (const code of countryCodes) {
+    const country = byCode.get(code);
+    if (country) ids.add(country.id);
+  }
+  for (const id of placeIds) {
+    const entry = all.get(id);
+    if (!entry) continue;
+    ids.add(id);
+    if (entry.kind === "city" && entry.admin1Id !== null && all.has(entry.admin1Id)) ids.add(entry.admin1Id);
+  }
+  return [...ids];
+}

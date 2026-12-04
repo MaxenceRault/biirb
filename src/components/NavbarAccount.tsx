@@ -8,6 +8,7 @@ import { buttonClassName } from "@/components/ui/Button";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
 import { NotificationBell } from "@/components/NotificationBell";
+import { useProductTour } from "@/components/ProductTour";
 import { useDismiss } from "@/client/hooks/useDismiss";
 import {
   getSessionSnapshot,
@@ -16,6 +17,25 @@ import {
   subscribeSession,
   type SessionUser,
 } from "@/client/session";
+
+// Visite guidée (#91) relancée depuis n'importe quelle page : retour sur cette page à la fin.
+function TutorialButton() {
+  const t = useTranslations("Navbar");
+  const pathname = usePathname();
+  const tour = useProductTour();
+  return (
+    <button
+      type="button"
+      onClick={() => tour.start(pathname)}
+      data-tour="nav-tutorial"
+      aria-label={t("tutorial")}
+      title={t("tutorial")}
+      className="flex size-9 items-center justify-center rounded-lg text-ink-soft transition hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
+    >
+      <Icon name="help" className="size-5" />
+    </button>
+  );
+}
 
 // Session dans le navigateur : inconnue côté serveur → emplacement réservé.
 export function NavbarAccount() {
@@ -37,6 +57,7 @@ export function NavbarAccount() {
 
   return (
     <div className="flex items-center gap-1">
+      <TutorialButton />
       <NotificationBell />
       <AccountMenu user={user} />
     </div>

@@ -102,13 +102,14 @@ test.describe("Parcours d'accueil (#91)", () => {
     expect((await request.get("/api/v1/users/me/onboarding")).status()).toBe(401);
   });
 
-  test("connexion : parcours proposé tant qu'il n'est ni fait ni passé, puis plus jamais", async ({ page, request }) => {
+  test("connexion : visite guidée proposée tant qu'elle n'est ni faite ni passée, puis plus jamais", async ({ page, request }) => {
     const user = await createUser(request);
     await page.goto("/login?next=%2Fplanner");
     await page.locator("#login-email").fill(user.email);
     await page.locator('input[name="password"]').fill(PASSWORD);
     await page.locator('form button[type="submit"]').click();
-    await page.waitForURL((url) => url.pathname === "/welcome" && url.searchParams.get("next") === "/planner");
+    await page.waitForURL((url) => url.pathname === "/explore");
+    await expect(page.getByRole("dialog", { name: "Bienvenue sur Biirb !" })).toBeVisible();
 
     await request.post("/api/v1/users/me/onboarding", { headers: auth(user) });
     await page.goto("/login?next=%2Fplanner");
@@ -116,9 +117,10 @@ test.describe("Parcours d'accueil (#91)", () => {
     await page.locator('input[name="password"]').fill(PASSWORD);
     await page.locator('form button[type="submit"]').click();
     await page.waitForURL((url) => url.pathname === "/planner");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("inscription → parcours d'accueil ; « Passer » le marque fait @mobile", async ({ page }) => {
+  test("inscription → visite guidée ; « Passer la visite » la marque faite @mobile", async ({ page }) => {
     const email = `e2e-onboarding-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
     await page.goto("/login?view=register");
     await page.locator("#register-name").fill("Nouvelle Voyageuse");
@@ -128,13 +130,48 @@ test.describe("Parcours d'accueil (#91)", () => {
     await page.locator('input[name="acceptTerms"]').check();
     await page.locator('form button[type="submit"]').click();
 
-    await page.waitForURL((url) => url.pathname === "/welcome");
-    await expect(page.getByRole("heading", { name: "Comment aimez-vous voyager ?" })).toBeVisible();
-    await page.getByRole("button", { name: "Passer" }).click();
+    const tour = page.getByRole("dialog", { name: "Bienvenue sur Biirb !" });
+    await expect(tour).toBeVisible();
+    await tour.getByRole("button", { name: "Passer la visite" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect
+      .poll(async () => (await sql<{ onboarding_done: boolean }>("select onboarding_done from users where email = $1", [email]))[0].onboarding_done)
+      .toBe(true);
+  });
+
+  test("visite guidée : page assombrie, éléments expliqués un à un à travers Explorer, le planificateur et la démo", async ({ page, request }) => {
+    const user = await createUser(request);
+    await createKyotoPost(request, user);
+    await login(page, user);
     await page.waitForURL((url) => url.pathname === "/explore");
 
-    const [row] = await sql<{ onboarding_done: boolean }>("select onboarding_done from users where email = $1", [email]);
-    expect(row.onboarding_done).toBe(true);
+    const dialog = page.getByRole("dialog");
+    const steps: [string, string][] = [
+      ["Bienvenue sur Biirb !", "/explore"],
+      ["Cherchez une destination", "/explore"],
+      ["Les récits des voyageurs", "/explore"],
+      ["Créez votre voyage", "/planner"],
+      ["Votre programme", "/planner/demo"],
+      ["Avant, pendant, après", "/planner/demo"],
+      ["Votre copilote", "/planner/demo"],
+      ["Vos notifications", "/planner/demo"],
+      ["Revoir la visite", "/planner/demo"],
+    ];
+    for (const [index, [title, path]] of steps.entries()) {
+      await expect(dialog.getByRole("heading", { name: title })).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(path);
+      await expect(dialog).toContainText(`${index + 1} sur 10`);
+      await dialog.getByRole("button", { name: "Suivant" }).click();
+    }
+    // Retour en arrière possible, puis fin : envies à personnaliser.
+    await expect(dialog.getByRole("heading", { name: "À vous de jouer !" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Précédent" }).click();
+    await expect(dialog.getByRole("heading", { name: "Revoir la visite" })).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await dialog.getByRole("button", { name: "Personnaliser mes envies" }).click();
+    await page.waitForURL((url) => url.pathname === "/welcome");
+    await expect(page.getByRole("heading", { name: "Qu'est-ce qui vous attire ?" })).toBeVisible();
+    expect((await (await request.get("/api/v1/users/me/onboarding", { headers: auth(user) })).json()).done).toBe(true);
   });
 
   test("parcours rempli : type choisi, suggestions, puis envies relues depuis le profil", async ({ page, request }) => {
@@ -145,19 +182,38 @@ test.describe("Parcours d'accueil (#91)", () => {
     await page.goto("/explore");
     await page.getByRole("link", { name: "Personnaliser" }).click();
     await page.waitForURL((url) => url.pathname === "/welcome");
-    const chip = page.getByRole("button", { name: /City break/i }).first();
-    await chip.click();
-    await page.locator("#trip-preference-pace").fill("-2");
-    await page.getByRole("button", { name: "C'est parti" }).click();
-    await expect(page.getByRole("heading", { name: "C'est noté !" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Créer mon voyage avec Biirbou" })).toBeVisible();
+    // Une question par écran, avec barre de progression.
+    await expect(page.getByRole("heading", { name: "Qu'est-ce qui vous attire ?" })).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Question 1 sur 3" })).toBeVisible();
+    await page.getByRole("button", { name: /City break/i }).first().click();
+    await expect(page.getByText("1 choisi")).toBeVisible();
+    await page.getByRole("button", { name: "Suivant" }).click();
 
-    // « Refaire le tutoriel » depuis le profil : envies relues.
-    await page.goto("/profile");
-    await page.getByRole("button", { name: "Modifier le profil" }).click();
-    await page.getByRole("link", { name: "Refaire le tutoriel" }).click();
-    await page.waitForURL((url) => url.pathname === "/welcome");
-    await expect(page.locator("#trip-preference-pace")).toHaveValue("-2");
+    await expect(page.getByRole("heading", { name: "Où rêvez-vous d'aller ?" })).toBeVisible();
+    await page.locator("#welcome-places").fill("Lisbonne");
+    await page.getByRole("option", { name: /^Lisbonne/ }).first().click();
+    // Retour puis Suivant : les réponses sont gardées d'une étape à l'autre.
+    await page.getByRole("button", { name: "Retour" }).click();
+    await expect(page.getByRole("button", { name: /City break/i }).first()).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Suivant" }).click();
+    await expect(page.getByRole("button", { name: /Retirer Lisbonne/ })).toBeVisible();
+    await page.getByRole("button", { name: "Suivant" }).click();
+
+    await expect(page.getByRole("progressbar", { name: "Question 3 sur 3" })).toBeVisible();
+    await page.locator("#trip-preference-pace").fill("-2");
+    await page.getByRole("button", { name: "Terminer" }).click();
+    await expect(page.getByRole("heading", { name: "C'est noté !" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Vos envies" })).toContainText("Lisbonne");
+    await expect(page.getByRole("link", { name: /Créer mon voyage avec Biirbou/ })).toBeVisible();
+    const saved = (await (await request.get(PROFILE, { headers: auth(user) })).json()).profile;
+    expect(saved.places.map(({ id }: { id: number }) => id)).toEqual([PLACES.lisbon]);
+
+    // « Refaire le tutoriel » depuis la Navbar, sur n'importe quelle page ; Échap la quitte sans changer de page.
+    await page.goto("/planner");
+    await page.getByRole("button", { name: "Refaire le tutoriel" }).click();
+    await expect(page.getByRole("dialog", { name: "Bienvenue sur Biirb !" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     expect((await (await request.get(PROFILE, { headers: auth(user) })).json()).profile.style).toEqual({ pace: -2 });
   });
 });

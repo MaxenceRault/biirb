@@ -124,6 +124,47 @@ test.describe("Lot de pass voyage", () => {
     expect(trip.pass.wallet.count).toBe(0);
   });
 
+  test("remboursement (#110) : état visible par l'admin, lien vers la transaction, une seule entrée au journal même rejoué", async ({ request }) => {
+    const [user, admin] = [await createUser(request), await createUser(request, { admin: true })];
+    const payment = { id: randomInt(1, 2 ** 47), status: "succeeded", amount: 9.99, currency: "EUR", supporter_email: user.email, extras: [{ id: 1 }] };
+    await webhook(request, "extra_purchase.created", payment);
+    const tripId = await createTrip(request, user);
+    await request.post(`/api/v1/trips/${tripId}/pass/activate`, { headers: auth(user) });
+    expect((await getTrip(request, user, tripId)).pass.active).toBe(true);
+
+    await webhook(request, "extra_purchase.refunded", { ...payment, status: "refunded" });
+    await webhook(request, "extra_purchase.refunded", { ...payment, status: "refunded" });
+    expect((await getTrip(request, user, tripId)).pass.active).toBe(false);
+
+    const { transactions } = await (await request.get(`/api/v1/admin/users/${user.id}/transactions`, { headers: auth(admin) })).json();
+    expect(transactions).toEqual([
+      expect.objectContaining({
+        kind: "trip_pass",
+        status: "refunded",
+        bmc_payment_id: String(payment.id),
+        transaction_url: `https://studio.buymeacoffee.com/biirb-e2e/transactions/${payment.id}`,
+      }),
+    ]);
+    const logged = await sql<{ admin_id: string | null; details: unknown }>(
+      "select admin_id, details from admin_action where action = 'trip_pass.refund' and target_type = 'payment' and target_id = $1",
+      [String(payment.id)],
+    );
+    expect(logged).toEqual([{ admin_id: null, details: { passes: 1, activated: 1 } }]);
+  });
+
+  test("don remboursé (#110) : rôle mécène rendu, une seule entrée au journal", async ({ request }) => {
+    const user = await createUser(request);
+    const donation = { id: randomInt(1, 2 ** 47), status: "succeeded", amount: 5, currency: "EUR", supporter_email: user.email };
+    await webhook(request, "donation.created", donation);
+    expect((await sql<{ role: string }>("select role from users where id = $1", [user.id]))[0].role).toBe("patron");
+
+    await webhook(request, "donation.refunded", { ...donation, status: "refunded" });
+    await webhook(request, "donation.refunded", { ...donation, status: "refunded" });
+    expect((await sql<{ role: string }>("select role from users where id = $1", [user.id]))[0].role).toBe("traveler");
+    const logged = await sql("select details from admin_action where action = 'donation.refund' and target_id = $1", [String(donation.id)]);
+    expect(logged).toEqual([{ details: { roleRestored: true } }]);
+  });
+
   test("payé moins que le prix du lot : aucun pass", async ({ request }) => {
     const user = await createUser(request);
     await webhook(request, "extra_purchase.created", {

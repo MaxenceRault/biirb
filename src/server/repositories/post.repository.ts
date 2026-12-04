@@ -1,3 +1,4 @@
+import type { FeedSort } from "@/lib/posts";
 import "server-only";
 import type { UserRole } from "@/lib/roles";
 import type { PostBody } from "@/schemas/post.schema";
@@ -173,6 +174,8 @@ export async function findPostsByAuthor(
 }
 
 export type PostDetailRow = {
+  // false : l'auteur a refusé que Biirbou reprenne ses récits (#114).
+  reusable: boolean;
   id: number;
   title: string;
   slug: string;
@@ -201,7 +204,7 @@ export async function findPostDetail(key: { slug: string } | { id: number }): Pr
     `select p.id, p.title, p.slug, p.photo_url, p.photo_alt, p.short_description, p.long_description, p.body,
        p.destination_country_code, p.destination_place_id, p.start_date, p.end_date, p.created_at,
        json_build_object('slug', a.slug, 'label', ${archetypeLabelSql()}) as archetype,
-       ${AUTHOR_JSON} as author,
+       ${AUTHOR_JSON} as author, u.ai_inspiration as reusable,
        coalesce(
          (select json_agg(json_build_object('tag', json_build_object(
                    'country_code', t.country_code, 'place_id', t.place_id)))
@@ -238,6 +241,21 @@ export async function findPostIdsByPlace({ country, ids }: PlaceFilter): Promise
     [country, ids],
   );
   return rows.map(({ id }) => id);
+}
+
+// Lieux de tous les récits visibles (destination et tags), pour le plan du site (#97) : mêmes règles que findPostIdsByPlace.
+export type PostPlaceRow = { post_id: number; country_code: string; place_id: number | null; created_at: string };
+
+export async function findVisiblePostPlaces(): Promise<PostPlaceRow[]> {
+  const db = await getDb();
+  const { rows } = await db.query<PostPlaceRow>(
+    `select id as post_id, destination_country_code as country_code, destination_place_id as place_id, created_at
+       from post where not is_hidden
+     union all
+     select p.id, t.country_code, t.place_id, p.created_at
+       from post_tag pt join tag t on t.id = pt.tag_id join post p on p.id = pt.post_id and not p.is_hidden`,
+  );
+  return rows;
 }
 
 export type PostSummaryWithAuthor = PostSummary & {
@@ -289,6 +307,8 @@ export async function findPostsForTrip(
          from post p
         where p.archetype_id = $3
           and not p.is_hidden
+          -- Auteur qui a refusé l'usage de ses récits par Biirbou (#114) : jamais envoyé à l'IA.
+          and exists (select 1 from users u where u.id = p.author_id and u.ai_inspiration)
           and p.id in (
             select id from post
              where destination_country_code = $1
@@ -343,8 +363,8 @@ export async function findSourcePost(id: number): Promise<SourcePostRow | null> 
            where pt.post_id = p.id),
          '[]'
        ) as tags
-     from post p join archetype a on a.id = p.archetype_id
-     where p.id = $1 and not p.is_hidden and not p.pending_review`,
+     from post p join archetype a on a.id = p.archetype_id join users u on u.id = p.author_id
+     where p.id = $1 and not p.is_hidden and not p.pending_review and u.ai_inspiration`,
     [id],
   );
   return rows[0] ?? null;
@@ -386,24 +406,39 @@ const feedSelect = () => `select p.id, p.title, p.slug, p.short_description, p.p
      join archetype a on a.id = p.archetype_id
      join users u on u.id = p.author_id`;
 
+// Tendance : likes reçus pendant cette période.
+const TRENDING_DAYS = 14;
+
+// Ordre de chaque tri, choisi dans cette liste fixe (jamais un texte de la requête).
+const FEED_ORDER: Record<FeedSort, string> = {
+  recent: "p.id desc",
+  oldest: "p.id asc",
+  likes: "like_count desc, p.id desc",
+  trending: `(select count(*) from post_like l where l.post_id = p.id and l.created_at > now() - interval '${TRENDING_DAYS} days') desc, like_count desc, p.id desc`,
+};
+
+// cursor : id du dernier récit lu (récents, anciens), sinon nombre de récits déjà lus (l'ordre des likes bouge).
 export async function findFeedPosts({
   archetype,
-  beforeId,
+  sort,
+  cursor,
   limit,
 }: {
   archetype?: string;
-  beforeId?: number;
+  sort: FeedSort;
+  cursor?: number;
   limit: number;
 }): Promise<FeedPostRow[]> {
   const db = await getDb();
+  const byId = sort === "recent" || sort === "oldest";
   const { rows } = await db.query<FeedPostRow>(
     `${feedSelect()}
      where not p.is_hidden
        and ($1::text is null or a.slug = $1)
-       and ($2::int is null or p.id < $2)
-     order by p.id desc
-     limit $3`,
-    [archetype ?? null, beforeId ?? null, limit],
+       and ($2::int is null or ${sort === "oldest" ? "p.id > $2" : "p.id < $2"})
+     order by ${FEED_ORDER[sort]}
+     limit $3 offset $4`,
+    [archetype ?? null, byId ? (cursor ?? null) : null, limit, byId ? 0 : (cursor ?? 0)],
   );
   return rows;
 }

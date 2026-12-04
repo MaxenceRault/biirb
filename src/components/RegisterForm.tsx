@@ -1,6 +1,6 @@
 "use client";
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
@@ -9,12 +9,13 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { FormError } from "@/components/ui/FormError";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { useProductTour } from "@/components/ProductTour";
 import { authErrorCode, nextPathAfterLogin, postAuth, saveSession } from "@/client/session";
 
 export function RegisterForm() {
   const t = useTranslations("Auth");
   const locale = useLocale();
-  const router = useRouter();
+  const tour = useProductTour();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -39,8 +40,8 @@ export function RegisterForm() {
 
     if ("error" in result) return setError(t(`errors.${authErrorCode(result.error)}`));
     saveSession(result.token, result.user, false);
-    // Parcours d'accueil (#91) avant la page où l'inscription menait.
-    router.push(`/welcome?${new URLSearchParams({ next: nextPathAfterLogin("/explore") })}`);
+    // Visite guidée (#91) avant la page où l'inscription menait.
+    tour.start(nextPathAfterLogin("/explore"));
   }
 
   return (

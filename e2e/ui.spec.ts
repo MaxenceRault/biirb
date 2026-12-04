@@ -92,10 +92,13 @@ test.describe("Parcours dans l'interface", () => {
     await context.setOffline(true);
     await expect(page.getByRole("status").filter({ hasText: "Hors ligne" })).toBeVisible();
     await expect(page.getByText("Biirbou a besoin du réseau pour vous répondre")).toBeVisible();
-    for (const name of ["Réimaginer", "Ajouter une activité", "PDF"]) {
+    for (const name of ["Réimaginer", "Ajouter une activité"]) {
       await expect(page.getByRole("button", { name, exact: true })).toBeDisabled();
     }
-    await expect(page.getByRole("button", { name: "CSV", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "Exporter" }).click();
+    await expect(page.getByRole("menuitem", { name: /^CSV/ })).toBeEnabled();
+    await expect(page.getByRole("menuitem", { name: /^PDF/ }).first()).toBeDisabled();
+    await page.keyboard.press("Escape");
     await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
 
     await context.setOffline(false);

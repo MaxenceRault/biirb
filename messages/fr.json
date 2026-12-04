@@ -30,14 +30,21 @@
     "languages": {
       "fr": "Français",
       "en": "English"
-    }
+    },
+    "tutorial": "Refaire le tutoriel"
   },
   "Home": {
-    "title": "Les derniers voyages de la communauté",
+    "title": "Les voyages de la communauté",
     "archetypesLabel": "Filtrer par type de récit",
-    "allArchetypes": "Tendances",
-    "moreArchetypes": "{count, plural, one {# autre type} other {# autres types}}",
-    "fewerArchetypes": "Moins de types",
+    "allArchetypes": "Tous les récits",
+    "archetypesTitle": "Types de récit",
+    "sort": {
+      "label": "Trier par",
+      "recent": "Récents",
+      "trending": "Tendance",
+      "likes": "Plus aimés",
+      "oldest": "Plus anciens"
+    },
     "empty": "Aucun post pour le moment.",
     "error": "Impossible de charger les posts. Réessayez plus tard.",
     "newPost": "Nouveau post",
@@ -155,7 +162,10 @@
         "refuse": "Refuser",
         "accepted": "Activité remplacée dans le planning",
         "refused": "Proposition refusée",
-        "reasoning": ["Biirbou range son parapluie", "Biirbou réorganise l'après-midi"],
+        "reasoning": [
+          "Biirbou range son parapluie",
+          "Biirbou réorganise l'après-midi"
+        ],
         "replyAccepted": "C'est fait ! Le musée est dans ton planning, et tu restes au sec. Bonne visite !",
         "replyRefused": "Pas de souci, on garde la balade. Si la pluie insiste, je te trouve un autre abri.",
         "replay": "Rejouer",
@@ -300,6 +310,7 @@
       "displayName": "Nom affiché",
       "username": "Pseudo",
       "usernameHint": "3 à 30 caractères : lettres minuscules, chiffres et _",
+      "hintLabel": "Plus d'informations",
       "location": "Ville / base",
       "locationPlaceholder": "Lyon, France",
       "privacy": "Confidentialité",
@@ -307,6 +318,8 @@
       "isPrivateHint": "Les visiteurs ne voient que votre nom, votre pseudo et votre avatar. Vos récits restent visibles dans le fil d'actualité.",
       "showSaved": "Afficher mes récits enregistrés sur mon profil public",
       "showSavedHint": "Désactivé par défaut. Sans effet si votre profil est privé.",
+      "aiInspiration": "Mes récits peuvent inspirer les voyages des autres avec Biirbou",
+      "aiInspirationHint": "Activé par défaut. Biirbou lit vos récits publiés pour proposer des activités aux autres voyageurs et permet de « Reprendre ce voyage ». Décoché, il ne les utilise plus (récits masqués : jamais). <link>En savoir plus</link>",
       "save": "Enregistrer",
       "cancel": "Annuler",
       "saved": "Profil mis à jour.",
@@ -400,15 +413,18 @@
     "archetype": "Type de récit",
     "aiTitle": "Itinéraire Biirbou",
     "aiText": "Biirbou repère les lieux et activités de ce récit : gardez ceux qui vous tentent, choisissez vos dates, il construit votre itinéraire.",
+    "aiTextOptOut": "Son auteur préfère que Biirbou ne reprenne pas ce récit. Biirbou peut tout de même vous construire un itinéraire pour cette destination.",
     "openPlanner": "Reprendre ce voyage",
+    "openPlannerOptOut": "Planifier mon voyage",
     "likeCount": "{count, plural, =0 {Aucun j'aime} one {# j'aime} other {# j'aime}}",
     "bodyPhotoAlt": "Photo du récit « {title} »",
     "viewAuthorProfile": "Voir le profil"
   },
-  "Tags": {
-    "metaTitle": "Récits : {place}",
+  "Destination": {
+    "metaTitle": "{place} : récits de voyage et itinéraires",
+    "metaDescription": "{count, plural, =0 {Récits de voyageurs} one {# récit de voyageur} other {# récits de voyageurs}} sur {place}{parent, select, none {} other { ({parent})}} : itinéraires, adresses et conseils pour préparer votre voyage, puis le planifier avec Biirbou.",
     "back": "Retour aux récits",
-    "title": "Récits : {place}",
+    "title": "{place} : récits de voyage",
     "count": "{count, plural, =0 {Aucun récit} one {# récit} other {# récits}}",
     "empty": "Aucun récit pour ce lieu pour l'instant."
   },
@@ -632,6 +648,7 @@
       "wishesLabel": "Vos envies pour Biirbou (facultatif)",
       "wishesPlaceholder": "Ex. : Je veux traverser le Japon du nord au sud, de Sapporo à Fukuoka en passant par Tokyo et Kyoto. Le 12 avril j'ai déjà réservé un ryokan à Hakone.",
       "wishesHint": "Ordre de visite, villes à ne pas manquer, jours déjà prévus, rythme, budget : Biirbou en tient compte et compose le parcours le plus logique.",
+      "wishesHintLabel": "Que peut-on écrire ici ?",
       "wishesCount": "{count}/{max}",
       "reasoning": [
         "Biirbou déploie ses ailes",
@@ -720,13 +737,11 @@
       "notFound": "Ce voyage n'existe pas ou ne vous appartient pas.",
       "back": "Retour à mes voyages",
       "seasonTitle": "À cette période",
-      "idLabel": "ID du voyage :",
-      "copyId": "Copier",
-      "idCopied": "Copié !",
       "wishesEdit": "Modifier",
       "wishesAdd": "Ajouter",
       "wishesEmpty": "Rien pour l'instant. Rythme, lieux à ne pas manquer, contraintes, réservations déjà faites : Biirbou s'en sert dans la discussion et quand il re-génère.",
-      "wishesHint": "Biirbou les relit à chaque message et à chaque re-génération."
+      "wishesHint": "Biirbou les relit à chaque message et à chaque re-génération.",
+      "aboutLabel": "Comment ce voyage a été composé"
     },
     "days": {
       "title": "Planning",
@@ -736,6 +751,7 @@
       "count": "{count, plural, =0 {Aucune activité} one {# activité} other {# activités}}",
       "empty": "Aucune activité ce jour-là.",
       "regenerate": "Re-générer ce jour",
+      "regenerateShort": "Re-générer",
       "regenerating": "Génération du jour…",
       "regenerateConfirm": {
         "title": "Re-générer ce jour ?",
@@ -743,7 +759,9 @@
         "action": "Re-générer"
       },
       "maps": "Itinéraire du jour",
-      "today": "Aujourd'hui"
+      "mapsShort": "Itinéraire",
+      "today": "Aujourd'hui",
+      "adaptShort": "Adapter"
     },
     "travel": {
       "label": "Trajet de « {from} » à « {to} »",
@@ -800,7 +818,8 @@
       "durationMinutes": "{minutes} min",
       "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}",
       "outdoor": "En extérieur",
-      "outdoorHint": "Biirbou vous prévient si la météo risque de la compromettre."
+      "outdoorHint": "Biirbou vous prévient si la météo risque de la compromettre.",
+      "outdoorHintLabel": "À quoi sert cette case ?"
     },
     "categories": {
       "transport": "Transport",
@@ -882,6 +901,7 @@
       "before": "Avant : {date} · {time} · {title}",
       "quotaReached": "Biirbou a fini sa journée : il revient demain. Avec le pass voyage, il peut vous aider plus souvent sur ce voyage.",
       "quotaReachedPass": "Biirbou a fini sa journée : il revient demain !",
+      "lowQuotaPass": "Biirbou vous aide souvent ? Le pass voyage lui en laisse bien plus",
       "upgrade": "Pass voyage",
       "left": "{count, plural, =0 {Biirbou a fini sa journée : il revient demain.} one {Biirbou peut encore vous aider <strong># fois</strong> aujourd'hui.} other {Biirbou peut encore vous aider <strong># fois</strong> aujourd'hui.}}",
       "preview": {
@@ -990,8 +1010,10 @@
     },
     "export": {
       "csv": "CSV",
+      "csvHint": "Tableur, fait sur cet appareil (hors ligne aussi)",
       "pdf": "PDF",
       "calendar": "Calendrier",
+      "calendarHint": "Fichier .ics pour Google Agenda, Apple ou Outlook",
       "columns": {
         "day": "Jour",
         "date": "Date",
@@ -1002,7 +1024,6 @@
         "source": "Récit source",
         "end": "Fin"
       },
-      "templatesLabel": "Modèle du PDF",
       "templates": {
         "classic": "Classique",
         "table": "Tableau",
@@ -1012,7 +1033,9 @@
         "classic": "Le planning complet à la suite (A4)",
         "table": "Jours en colonnes, cases colorées (A4 paysage)",
         "booklet": "Un chapitre par ville avec sa carte, des dessins et une page par jour pour écrire (A5, sans budget)"
-      }
+      },
+      "open": "Exporter",
+      "preparing": "Préparation…"
     },
     "share": {
       "open": "Partager",
@@ -1187,6 +1210,7 @@
     "table": {
       "title": "Vue tableau",
       "hint": "Le voyage d'un coup d'œil, jour par jour et heure par heure.",
+      "hintLabel": "Comment lire ce tableau ?",
       "hintEditor": "Le voyage d'un coup d'œil. Cliquez sur une case pour changer sa couleur (visible par tous les membres et dans le PDF).",
       "caption": "Planning de {title}, par jour et par heure",
       "hour": "Heure",
@@ -1211,8 +1235,13 @@
         "calendar": "L'export du calendrier (.ics) fait partie du pass voyage.",
         "day": "Re-générer un seul jour fait partie du pass voyage.",
         "maps": "L'itinéraire Google Maps de chaque jour fait partie du pass voyage.",
-        "ai": "Biirbou a fini sa journée. Avec le pass voyage, il peut vous aider bien plus souvent chaque jour sur ce voyage."
-      }
+        "ai": "Biirbou a fini sa journée. Avec le pass voyage, il peut vous aider bien plus souvent chaque jour sur ce voyage.",
+        "copilot": "Biirbou arrive bientôt au bout de sa journée. Avec le pass voyage, il peut vous aider bien plus souvent chaque jour sur ce voyage : « Que faire maintenant ? », « Adapter ma journée » et ses propositions, pour tous les voyageurs."
+      },
+      "support": "Un souci avec le pass ? <link>Contacter le support</link> en indiquant l'identifiant du voyage.",
+      "tripId": "Identifiant du voyage :",
+      "copy": "Copier",
+      "copied": "Copié !"
     },
     "weather": {
       "summary": "{kind}, {min} à {max} °C{rain, plural, =0 {} other {, pluie {rain} mm}}",
@@ -1489,7 +1518,11 @@
       "drop": "Repartir de zéro"
     },
     "fromPost": {
-      "reading": ["Biirbou lit le récit…", "Il repère les lieux et les activités…", "Il range tout par catégorie…"],
+      "reading": [
+        "Biirbou lit le récit…",
+        "Il repère les lieux et les activités…",
+        "Il range tout par catégorie…"
+      ],
       "title": "Reprendre le voyage de « <post></post> »",
       "intro": "Le récit couvrait {days, plural, one {# jour} other {# jours}}. Gardez les lieux qui vous tentent, corrigez un nom au besoin : Biirbou les placera dans votre itinéraire.",
       "keep": "Garder « {title} »",
@@ -1985,7 +2018,11 @@
           "gift": "Offert"
         },
         "trip": "Voyage « {title} » ({id})",
-        "reference": "Réf. Buy Me a Coffee {id}"
+        "reference": "Réf. Buy Me a Coffee {id}",
+        "refundHint": "Remboursement : à faire sur Buy Me a Coffee (jamais depuis Biirb). À sa réception, le pass est retiré ou le rôle mécène rendu, et c'est noté dans le journal.",
+        "open": "Voir la transaction",
+        "copy": "Copier la référence",
+        "copied": "Référence copiée"
       }
     },
     "archetypes": {
@@ -2024,6 +2061,7 @@
       "action": "Action",
       "target": "Cible",
       "deletedAdmin": "Admin supprimé",
+      "provider": "Buy Me a Coffee",
       "actions": {
         "user_role": "Rôle modifié",
         "user_ban": "Utilisateur banni",
@@ -2050,7 +2088,9 @@
         "trip_pass_gift_wallet": "Pass voyage offerts à un compte",
         "campaign_create": "Campagne d'inscription créée",
         "campaign_end": "Campagne d'inscription terminée",
-        "campaign_delete": "Campagne d'inscription supprimée"
+        "campaign_delete": "Campagne d'inscription supprimée",
+        "trip_pass_refund": "Pass voyage remboursé",
+        "donation_refund": "Don remboursé"
       },
       "targets": {
         "user": "Utilisateur",
@@ -2060,7 +2100,8 @@
         "ticket": "Ticket",
         "trip": "Voyage",
         "dev_ticket": "Ticket de développement",
-        "campaign": "Campagne"
+        "campaign": "Campagne",
+        "payment": "Paiement"
       }
     },
     "errors": {
@@ -2343,7 +2384,15 @@
     "chapterDates": "{range} · {count, plural, one {# jour} other {# jours}}",
     "mapCredit": "© OpenFreeMap · © OpenMapTiles · Données © contributeurs OpenStreetMap",
     "memories": "Souvenirs",
-    "photo": "Colle ici ta plus belle photo du voyage"
+    "photo": "Colle ici ta plus belle photo du voyage",
+    "souvenir": {
+      "label": "Carnet souvenir",
+      "stats": "{days, plural, one {# jour} other {# jours}} · {cities, plural, one {# ville} other {# villes}} · {moments, plural, one {# moment vécu} other {# moments vécus}}",
+      "prefaceTitle": "En quelques mots",
+      "topTitle": "Mon top",
+      "momentsTitle": "Ce que j'ai vécu",
+      "freeDay": "Une journée au gré des envies."
+    }
   },
   "Comments": {
     "title": "{count, plural, =0 {Questions et commentaires} one {# commentaire} other {# commentaires}}",
@@ -2445,7 +2494,7 @@
     "terms": {
       "short": "CGU",
       "title": "Conditions générales d'utilisation",
-      "date": "17 octobre 2026",
+      "date": "4 décembre 2026",
       "sections": [
         {
           "title": "1. Objet",
@@ -2476,6 +2525,8 @@
           "title": "5. Contenus publiés",
           "paragraphs": [
             "Vous restez propriétaire des récits, photos et commentaires que vous publiez et garantissez en détenir les droits. Vous accordez à Brb une licence gratuite et non exclusive pour les afficher sur le site, le temps de leur publication.",
+            "Consulter et partager ne sont pas la même chose : un récit publié peut être lu par tous, y compris sans compte, et chacun peut en partager le lien ; ses photos et son texte ne sont jamais copiés ailleurs que sur Brb. Un récit masqué par son auteur ou en attente de modération n'est visible de personne d'autre, ni lu par Biirbou.",
+            "Usage par Biirbou : vos récits publiés peuvent servir d'inspiration à Biirbou pour planifier le voyage d'autres utilisateurs (lieux, activités, rythme), et un lecteur peut « Reprendre ce voyage » : Biirbou en extrait alors les lieux et activités, gardés tant que le récit existe. Votre nom, vos photos et vos notes de voyage ne sont jamais envoyés à Biirbou. Vous pouvez refuser cet usage à tout moment depuis votre profil (« Mes récits peuvent inspirer les voyages des autres avec Biirbou ») : vos récits ne sont plus utilisés dès l'enregistrement et les extractions déjà gardées sont supprimées ; les voyages déjà créés par d'autres ne sont pas modifiés.",
             "Sont interdits notamment : les contenus haineux, injurieux, violents ou sexuellement explicites, le harcèlement, les contenus illicites, la publicité non sollicitée, les données personnelles d'autrui sans son accord et toute atteinte aux droits d'un tiers.",
             "Les textes sont filtrés automatiquement et les photos analysées par une IA avant publication. Tout utilisateur peut signaler un contenu ; l'équipe peut masquer ou supprimer un contenu contraire aux CGU."
           ]
@@ -2484,6 +2535,7 @@
           "title": "6. Intelligence artificielle",
           "paragraphs": [
             "Le planificateur et la discussion de voyage utilisent un modèle d'IA (Gemini, Google). Les plannings, budgets et conseils générés sont indicatifs et peuvent être inexacts ou datés : vérifiez horaires, prix, accès, formalités et conditions de sécurité avant de partir. Ne saisissez pas de données sensibles dans la discussion.",
+            "Biirbou (Gemini, Google) ne sert pas à entraîner de modèle avec vos contenus : il les lit seulement le temps de répondre.",
             "L'usage de l'IA est limité (quotas quotidiens) et peut être suspendu."
           ]
         },
@@ -2637,7 +2689,7 @@
           "title": "Propriété intellectuelle",
           "paragraphs": [
             "La marque Brb, le logo et la conception du site appartiennent à leurs auteurs. Les récits et photos appartiennent aux utilisateurs qui les publient. Toute reproduction sans autorisation est interdite.",
-            "Noms et coordonnées des lieux : GeoNames (www.geonames.org), sous licence Creative Commons Attribution 4.0 (CC BY 4.0), adaptés par Biirb (sélection des lieux, noms en français et en anglais). Prévisions météo : MET Norway, sous licence CC BY 4.0."
+            "Noms et coordonnées des lieux : GeoNames (www.geonames.org), sous licence Creative Commons Attribution 4.0 (CC BY 4.0), adaptés par Biirb (sélection des lieux, noms en français et en anglais). Prévisions météo : MET Norway, sous licence CC BY 4.0. Drapeaux affichés sur Windows : dessins Twemoji (police « Twemoji Country Flags » de TalkJS), sous licence CC BY 4.0."
           ]
         },
         {
@@ -2674,7 +2726,8 @@
         {
           "title": "Finalités et bases légales",
           "paragraphs": [
-            "Fournir le service et votre compte (exécution des CGU) ; vendre et activer le pass voyage (exécution du contrat, obligations comptables) ; modération et sécurité, lutte contre les abus (intérêt légitime) ; mesure d'audience anonyme, pour comprendre l'usage du site et l'améliorer (intérêt légitime) ; respect des obligations légales."
+            "Fournir le service et votre compte (exécution des CGU) ; vendre et activer le pass voyage (exécution du contrat, obligations comptables) ; modération et sécurité, lutte contre les abus (intérêt légitime) ; mesure d'audience anonyme, pour comprendre l'usage du site et l'améliorer (intérêt légitime) ; respect des obligations légales.",
+            "Inspiration des voyages par les récits publiés (texte, lieux et dates, jamais le nom de l'auteur ni ses photos) : intérêt légitime ; vous pouvez vous y opposer depuis votre profil, sans justification."
           ]
         },
         {
@@ -2687,6 +2740,7 @@
           "title": "Durées de conservation",
           "paragraphs": [
             "Compte, récits, photos, commentaires et voyages : tant que le compte existe. Vous pouvez supprimer votre compte vous-même depuis votre profil (mot de passe demandé) ; cela efface vos données, sauf celles qui doivent être gardées comme preuve (ci-dessous), sans plus aucun lien avec vous.",
+            "Lieux et activités extraits d'un récit pour « Reprendre ce voyage » : tant que le récit existe, supprimés si l'auteur refuse l'usage de ses récits par Biirbou.",
             "Sessions de connexion : valables 30 jours au plus. Commande de pass en cours : 24 heures.",
             "Journaux techniques du serveur : 30 jours.",
             "Position, lieu et niveau d'énergie de « Que faire maintenant ? » : aucune conservation, ils ne servent que le temps de la réponse.",
@@ -2711,7 +2765,8 @@
         {
           "title": "Vos droits",
           "paragraphs": [
-            "Vous disposez des droits d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité, ainsi que du droit de définir des directives après votre décès. Pour les exercer : la page Support du site (ticket). Vous pouvez introduire une réclamation auprès de la CNIL (www.cnil.fr)."
+            "Vous disposez des droits d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité, ainsi que du droit de définir des directives après votre décès. Pour les exercer : la page Support du site (ticket). Vous pouvez introduire une réclamation auprès de la CNIL (www.cnil.fr).",
+            "Opposition à l'usage de vos récits par Biirbou : case à décocher dans votre profil, effective immédiatement."
           ]
         }
       ]
@@ -2796,13 +2851,106 @@
     "body": "Bonjour,\n\n@{username} a ouvert le ticket #{id} au sujet du pass voyage (paiement ou activation).\n\nÀ faire au plus vite :\n1. Lire le ticket : Administration → Tickets.\n2. Rattacher l'achat ou activer le pass : Administration → Pass voyage.\n\n{adminUrl}\n\nCet email est envoyé à tous les administrateurs de Biirb.",
     "adminPath": "Administration (/admin)"
   },
+  "Tour": {
+    "counter": "{current} sur {total}",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "skip": "Passer la visite",
+    "close": "Quitter la visite",
+    "personalize": "Personnaliser mes envies",
+    "finish": "Terminer la visite",
+    "steps": {
+      "welcome": {
+        "title": "Bienvenue sur Biirb !",
+        "text": "Moi, c'est Biirbou, votre copilote de voyage. Je vous fais visiter l'essentiel en une minute : suivez-moi !"
+      },
+      "search": {
+        "title": "Cherchez une destination",
+        "text": "Un pays, une région, une ville : retrouvez tous les récits qui en parlent."
+      },
+      "feed": {
+        "title": "Les récits des voyageurs",
+        "text": "Des voyages vécus, avec leurs adresses et leurs conseils. Aimez-les, enregistrez-les, et reprenez en un clic un voyage qui vous plaît."
+      },
+      "create": {
+        "title": "Créez votre voyage",
+        "text": "Destinations, dates, envies : je construis votre itinéraire jour par jour. Vous avez déjà vos réservations ? Importez-les, je construis autour."
+      },
+      "plan": {
+        "title": "Votre programme",
+        "text": "Chaque journée avec ses activités, ses horaires et la météo. Voici un voyage d'exemple à Lisbonne : regardez tout, rien n'est modifié."
+      },
+      "views": {
+        "title": "Avant, pendant, après",
+        "text": "Le planning, le tableau des heures, puis après le voyage : votre bilan, votre carnet et votre récit à partager."
+      },
+      "copilot": {
+        "title": "Votre copilote",
+        "text": "Posez-moi vos questions, même pendant le voyage : pluie, fatigue, envie soudaine… Je propose, vous acceptez ou non."
+      },
+      "bell": {
+        "title": "Vos notifications",
+        "text": "Quand un compagnon de voyage change un voyage partagé, vous le voyez ici."
+      },
+      "tutorial": {
+        "title": "Revoir la visite",
+        "text": "Ce bouton relance cette visite quand vous voulez, depuis n'importe quelle page."
+      },
+      "done": {
+        "title": "À vous de jouer !",
+        "text": "Dites-moi ce que vous aimez : je vous montrerai les récits qui vous ressemblent et j'en tiendrai compte pour vos itinéraires."
+      }
+    }
+  },
+  "Welcome": {
+    "metaTitle": "Bienvenue sur Biirb",
+    "skip": "Passer",
+    "back": "Retour",
+    "next": "Suivant",
+    "finish": "Terminer",
+    "progress": "Question {step} sur {total}",
+    "saveError": "Vos envies n'ont pas pu être enregistrées. Réessayez.",
+    "loadError": "Impossible de charger vos envies de voyage.",
+    "interests": {
+      "bubble": "Choisissez-en autant que vous voulez : je m'en servirai pour départager les activités.",
+      "title": "Qu'est-ce qui vous attire ?",
+      "hint": "Les types de voyage qui vous ressemblent.",
+      "count": "{count, plural, =0 {Aucun choisi pour l'instant} one {# choisi} other {# choisis}}"
+    },
+    "places": {
+      "bubble": "Je vous montrerai en premier les récits de ces destinations.",
+      "title": "Où rêvez-vous d'aller ?",
+      "hint": "Pays, régions ou villes, {max} au plus."
+    },
+    "style": {
+      "bubble": "Au milieu, c'est « peu importe ». Vous pourrez tout ajuster à chaque voyage.",
+      "title": "Comment aimez-vous voyager ?",
+      "hint": "Ces réglages préremplissent vos nouveaux voyages, puis votre retour après chaque voyage les affine."
+    },
+    "done": {
+      "bubble": "Parfait, j'ai tout retenu. On s'envole ?",
+      "title": "C'est noté !",
+      "summary": "Voici ce que je retiens. Vous pourrez tout changer depuis votre profil.",
+      "summaryLabel": "Vos envies",
+      "nothing": "Pas d'envie précise ? Je reste ouvert à tout. Vous pourrez préciser depuis votre profil.",
+      "planner": {
+        "title": "Créer mon voyage avec Biirbou",
+        "text": "Un itinéraire préparé à partir de vos envies."
+      },
+      "demo": {
+        "title": "Voir un voyage d'exemple",
+        "text": "4 jours à Lisbonne, pour tout découvrir sans rien créer."
+      },
+      "place": {
+        "title": "Les récits sur {place}",
+        "text": "Ce que d'autres voyageurs y ont vécu."
+      },
+      "continue": "Continuer"
+    }
+  },
   "TravelProfile": {
-    "metaTitle": "Vos envies de voyage",
-    "welcomeTitle": "Comment aimez-vous voyager ?",
-    "welcomeIntro": "Trois questions, toutes facultatives : Biirb vous montrera les récits qui vous ressemblent et Biirbou en tiendra compte pour vos itinéraires. Vous pourrez tout changer depuis votre profil.",
     "profileTitle": "Mes envies de voyage",
     "profileIntro": "Elles choisissent les récits « Pour vous » d'Explorer et préremplissent vos nouveaux voyages.",
-    "replay": "Refaire le tutoriel",
     "interests": {
       "title": "Ce qui vous attire",
       "hint": "Choisissez autant de types de voyage que vous voulez."
@@ -2815,20 +2963,10 @@
       "title": "Votre style de voyage",
       "hint": "Au milieu : peu importe. Ces réglages préremplissent la création de vos voyages, puis votre retour après chaque voyage les affine."
     },
-    "skip": "Passer",
-    "submitWelcome": "C'est parti",
     "submit": "Enregistrer",
     "saved": "Vos envies sont enregistrées.",
     "saveError": "Vos envies n'ont pas pu être enregistrées. Réessayez.",
     "loadError": "Impossible de charger vos envies de voyage.",
-    "next": {
-      "title": "C'est noté !",
-      "intro": "Voici par où commencer :",
-      "placeStories": "Les récits sur {place}",
-      "planner": "Créer mon voyage avec Biirbou",
-      "demo": "Voir un voyage d'exemple",
-      "continue": "Continuer"
-    },
     "forYou": {
       "title": "Pour vous",
       "edit": "Modifier mes envies",

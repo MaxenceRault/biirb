@@ -35,6 +35,8 @@ export const updateProfileSchema = z.strictObject({
   // Facultatifs : absents = inchangés (le formulaire du profil ne les envoie pas encore tous).
   is_private: z.boolean().optional(),
   show_saved: z.boolean().optional(),
+  // false : ses récits n'inspirent plus Biirbou pour les voyages des autres (#114).
+  ai_inspiration: z.boolean().optional(),
   // Profil créateur (réservé aux créateurs, vérifié par le service) : absents = inchangés ; vide = effacée.
   bio: z
     .string()

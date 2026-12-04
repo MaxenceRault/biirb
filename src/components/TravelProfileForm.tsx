@@ -2,10 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { apiFetch } from "@/client/session";
 import type { Place } from "@/client/hooks/usePlaceSearch";
-import { Button, buttonClassName } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FilterBar, FilterChip } from "@/components/ui/FilterChip";
 import { FormError } from "@/components/ui/FormError";
@@ -21,12 +21,11 @@ export type TravelProfile = { interests: Archetype[]; places: Place[]; style: Tr
 type State =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; archetypes: Archetype[]; interests: string[]; places: Place[]; style: TripPreferences; version: number }
-  | { status: "saved"; profile: TravelProfile };
+  | { status: "ready"; archetypes: Archetype[]; interests: string[]; places: Place[]; style: TripPreferences; version: number };
 
-// Parcours d'accueil (#91) : centres d'intérêt, destinations préférées et style de voyage, tout facultatif.
-// welcome : juste après l'inscription (« Passer », puis suggestions) ; profile : modifiable depuis le profil.
-export function TravelProfileForm({ mode, nextPath = "/explore" }: { mode: "welcome" | "profile"; nextPath?: string }) {
+// Envies de voyage (#91) dans le profil : centres d'intérêt, destinations préférées et style de voyage, tout facultatif.
+// Mêmes réglages que le parcours d'accueil (WelcomeOnboarding), modifiables à tout moment.
+export function TravelProfileForm() {
   const t = useTranslations("TravelProfile");
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -57,23 +56,12 @@ export function TravelProfileForm({ mode, nextPath = "/explore" }: { mode: "welc
     };
   }, [router]);
 
-  // « Passer » : parcours marqué fait sans toucher aux envies (déjà saisies ou non), retour à la page prévue.
-  async function skip() {
-    setPending(true);
-    setError(false);
-    const result = await apiFetch("/api/v1/users/me/onboarding", { method: "POST" });
-    setPending(false);
-    if ("error" in result) return setError(true);
-    router.push(nextPath);
-  }
-
   async function save(body: { interests: string[]; placeIds: number[]; style: TripPreferences }) {
     setPending(true);
     setError(false);
     const result = await apiFetch<{ profile: TravelProfile }>("/api/v1/users/me/travel-profile", { method: "PUT", body });
     setPending(false);
     if ("error" in result) return setError(true);
-    if (mode === "welcome") return setState({ status: "saved", profile: result.data.profile });
     setSavedOnce(true);
     // Destinations remises à jour (champ remonté) : lieux retenus par le serveur.
     setState((current) =>
@@ -83,7 +71,6 @@ export function TravelProfileForm({ mode, nextPath = "/explore" }: { mode: "welc
 
   if (state.status === "loading") return <Card className="h-64 animate-pulse bg-surface-muted" />;
   if (state.status === "error") return <FormError>{t("loadError")}</FormError>;
-  if (state.status === "saved") return <WelcomeNext profile={state.profile} nextPath={nextPath} />;
 
   const ready = state;
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -148,14 +135,9 @@ export function TravelProfileForm({ mode, nextPath = "/explore" }: { mode: "welc
           </p>
         )}
         <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-          {mode === "welcome" && (
-            <Button variant="secondary" disabled={pending} onClick={() => void skip()} className="w-full sm:w-auto">
-              {t("skip")}
-            </Button>
-          )}
           <Button type="submit" disabled={pending} className="w-full gap-2 sm:w-auto">
             <Icon name="check" className="size-4.5" />
-            {t(mode === "welcome" ? "submitWelcome" : "submit")}
+            {t("submit")}
           </Button>
         </div>
       </div>
@@ -173,51 +155,8 @@ export function TravelProfileSection() {
           {t("profileTitle")}
         </h2>
         <p className="text-body-sm text-ink-soft">{t("profileIntro")}</p>
-        <Link href={`/welcome?${new URLSearchParams({ next: "/profile" })}`} className="flex w-fit items-center gap-1.5 text-label-md font-medium text-accent hover:underline">
-          <Icon name="refresh" className="size-4" />
-          {t("replay")}
-        </Link>
       </div>
-      <TravelProfileForm mode="profile" />
+      <TravelProfileForm />
     </section>
-  );
-}
-
-// Après le parcours : ce que Biirb propose de pertinent tout de suite (récits des destinations choisies, planificateur).
-function WelcomeNext({ profile, nextPath }: { profile: TravelProfile; nextPath: string }) {
-  const t = useTranslations("TravelProfile.next");
-  return (
-    <Card className="flex flex-col gap-4 p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-display text-headline-sm text-ink">{t("title")}</h2>
-        <p className="text-body-sm text-ink-soft">{t("intro")}</p>
-      </div>
-      <ul className="flex flex-col gap-2">
-        {profile.places.map((place) => (
-          <li key={place.id}>
-            <Link href={`/tags?place=${place.id}`} className="flex items-center gap-2 text-body-md font-medium text-accent hover:underline">
-              <Icon name="pin" className="size-4" />
-              {t("placeStories", { place: place.name })}
-            </Link>
-          </li>
-        ))}
-        <li>
-          <Link href="/planner" className="flex items-center gap-2 text-body-md font-medium text-accent hover:underline">
-            <Icon name="sparkles" className="size-4" />
-            {t("planner")}
-          </Link>
-        </li>
-        <li>
-          <Link href="/planner/demo" className="flex items-center gap-2 text-body-md font-medium text-accent hover:underline">
-            <Icon name="visibility" className="size-4" />
-            {t("demo")}
-          </Link>
-        </li>
-      </ul>
-      <Link href={nextPath} className={buttonClassName("md", "self-end gap-2")}>
-        {t("continue")}
-        <Icon name="arrowBack" className="size-4.5 rotate-180" />
-      </Link>
-    </Card>
   );
 }

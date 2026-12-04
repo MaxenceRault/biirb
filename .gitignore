@@ -45,8 +45,9 @@ next-env.d.ts
 # Notes personnelles sur les choix techniques (non versionnées)
 /EXPLICATIONS.md
 
-# Worker de la carte, copié depuis node_modules (scripts/copy-maplibre-worker.mjs)
+# Worker de la carte et police des drapeaux, copiés depuis node_modules (scripts/copy-vendor-assets.mjs)
 /public/maplibre/
+/public/fonts/
 
 # Tests de bout en bout (Playwright)
 /playwright-report/

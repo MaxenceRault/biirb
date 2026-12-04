@@ -58,7 +58,7 @@ import {
   updateDevTicket as updateDevTicketRow,
 } from "@/server/repositories/dev-ticket.repository";
 import type { CreateDevTicketInput, UpdateDevTicketInput } from "@/schemas/dev-ticket.schema";
-import { getBuyMeACoffeeConfig } from "@/server/config";
+import { getBmcTransactionUrl, getBuyMeACoffeeConfig } from "@/server/config";
 import { findAiFilterBlocks } from "@/server/repositories/ai-filter.repository";
 import { findTripInternalId } from "@/server/repositories/trip.repository";
 import {
@@ -485,8 +485,15 @@ function parisMidnight(day: string) {
 }
 
 // Transactions d'un compte (#109), pour le support : pass (voyage concerné, état) et dons, références Buy Me a Coffee.
+// Remboursement toujours fait chez Buy Me a Coffee (#110), jamais par l'app : le webhook retire ensuite le pass ou le rôle.
 export async function listUserTransactions(userId: string) {
-  return { transactions: await findUserTransactions(userId) };
+  const transactions = await findUserTransactions(userId);
+  return {
+    transactions: transactions.map((transaction) => ({
+      ...transaction,
+      transaction_url: transaction.bmc_payment_id ? getBmcTransactionUrl(Number(transaction.bmc_payment_id)) : null,
+    })),
+  };
 }
 
 // Campagnes d'inscription : état calculé à la lecture (à venir, en cours, terminée).
