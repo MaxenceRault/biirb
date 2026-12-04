@@ -286,8 +286,8 @@ async function PostContent({ params }: Pick<PageProps<"/[locale]/post/[slug]">, 
                 {t("aiTitle")}
               </h2>
               <p className="mb-4 text-body-sm text-ink-soft/70">{t("aiText")}</p>
-              <Link href="/planner" className={buttonClassName("md", "w-full gap-2")}>
-                <Icon name="add" className="size-4" />
+              <Link href={`/planner?from=${post.id}`} className={buttonClassName("md", "w-full gap-2")}>
+                <Icon name="sparkles" className="size-4" />
                 {t("openPlanner")}
               </Link>
             </Card>

@@ -43,8 +43,8 @@ function renderBlock(block: PostBodyBlock, key: number, fallbackAlt: string): Re
           key={key}
           src={block.attrs.src}
           alt={block.attrs.alt || fallbackAlt}
-          width={1600}
-          height={1067}
+          width={2000}
+          height={1333}
           sizes="(min-width: 1360px) 830px, (min-width: 1024px) 60vw, 100vw"
           className="h-auto w-full rounded-lg bg-surface-muted"
         />

@@ -12,12 +12,13 @@ Project rules (architecture, security, design system): see [CLAUDE.md](CLAUDE.md
 - **Feed** of stories with infinite scroll, filters by type of trip (solo, culture, food…) and trending destinations.
 - **Search** (`/?q=`) across places, then titles, then story text.
 - **Destination pages** (`/tags?country=JP&state=…&city=…`) gathering every story about a country, region or city.
-- **Story editor**: rich text (bold, italic, lists, sizes), cover photo and up to 5 photos in the text, destination, dates, type of trip and tags.
+- **Story editor**: rich text (bold, italic, lists, sizes), cover photo and up to 10 photos in the text (resized by the browser before upload), ready-made layouts (day by day, highlights, practical info), destination, dates, type of trip and tags.
 - **Reactions and discussion**: likes, saved stories, threaded comments (questions to the author), sharing link, reporting.
 - **Profiles**: public profile per user (stories, saved stories if shared, or a "private profile"), avatar or generated "blobatar", **badges** (Traveller, Globetrotter after 50 stories, Dreamer after 50 liked stories, Patron) with the displayed badge chosen by the user.
 
 ### Trip planner with Biirbou
 - **Generate a trip**: pick a destination, dates (up to one month, typed or picked on a calendar) and a type of trip; Biirbou builds a full plan from the community's stories: activities for each day, preparation checklist, budget estimate and a **season note** (weather, typhoons/monsoon, crowds, prices for that month).
+- **Take over a story** ("Reprendre ce voyage"): Biirbou lists the places and activities of a community story (category, duplicates and uncertain ones flagged, extracted once per story); keep, fix or drop each, and the generated trip links back to the story.
 - **Edit everything**: add, move or delete activities, tick the checklist, adjust the budget and target.
 - **Chat with Biirbou** about the trip: it suggests where and when to fit a wish, and can **add, modify or remove activities** — nothing changes until you accept each suggestion.
 - **Table view**: days × hours grid with colour-coded activities.

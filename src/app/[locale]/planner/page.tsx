@@ -8,6 +8,7 @@ import { Navbar } from "@/components/Navbar";
 import { PlannerHome } from "@/components/PlannerHome";
 import { Card } from "@/components/ui/Card";
 import { listActiveArchetypes } from "@/server/services/archetype.service";
+import { postIdSchema } from "@/schemas/post.schema";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Planner");
@@ -16,7 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Token dans le navigateur (pas de cookie) : les voyages sont chargés côté client.
-export default function PlannerPage() {
+// ?from=<id du récit> : « Reprendre ce voyage » (#85).
+export default function PlannerPage({ searchParams }: PageProps<"/[locale]/planner">) {
   return (
     <>
       <Navbar />
@@ -24,7 +26,7 @@ export default function PlannerPage() {
         <div className="mx-auto max-w-300 px-4 md:px-6">
           {/* Types de récit lus en base : rendu à la requête. */}
           <Suspense fallback={<Card className="h-96 animate-pulse bg-surface-muted" />}>
-            <Planner />
+            <Planner searchParams={searchParams} />
           </Suspense>
         </div>
       </main>
@@ -33,7 +35,8 @@ export default function PlannerPage() {
   );
 }
 
-async function Planner() {
+async function Planner({ searchParams }: Pick<PageProps<"/[locale]/planner">, "searchParams">) {
   await connection();
-  return <PlannerHome archetypes={await inPageLocale(listActiveArchetypes)} />;
+  const from = postIdSchema.safeParse((await searchParams).from);
+  return <PlannerHome archetypes={await inPageLocale(listActiveArchetypes)} fromPostId={from.success ? from.data : null} />;
 }

@@ -85,6 +85,8 @@ export type Trip = {
   notes: string | null;
   // Version du titre et du budget, renvoyée dans If-Match (conflit entre membres → 412).
   version: number;
+  // Récit repris (« Reprendre ce voyage ») ; null : aucun, ou récit retiré depuis.
+  source_post: { id: number; slug: string; title: string } | null;
 };
 
 export type TripItem = {
@@ -129,7 +131,6 @@ export type TripDetail = {
   role: TripRole;
   pass: TripPass;
   // Messages possibles dans la discussion IA (plus avec le pass).
-  chatLimit: number;
   // Pass voyage : lien Google Maps de chaque jour (AAAA-MM-JJ).
   mapsUrls: Record<string, string> | null;
   // Requêtes IA du jour de l'utilisateur (limit null : illimité).
@@ -157,7 +158,6 @@ const PLANNER_ERRORS = [
   "INSTRUCTIONS_REJECTED",
   "TOO_MANY_REQUESTS",
   "AI_UNAVAILABLE",
-  "CHAT_LIMIT_REACHED",
   "SUGGESTION_OUTDATED",
   "NOTHING_TO_UNDO",
   "PLAN_CHANGED",
@@ -374,7 +374,6 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   function upsellFor(code: string): TripPassFeature | null {
     if (state.status !== "ready" || state.data.pass.active) return null;
     if (code === "DAILY_LIMIT_REACHED") return "ai";
-    if (code === "CHAT_LIMIT_REACHED") return "chat";
     return null;
   }
 
@@ -888,6 +887,7 @@ function TripHeader({
           </Chip>
         )}
         <Chip icon="explore">{t("trip.sources", { count: trip.source_post_count })}</Chip>
+        {trip.source_post && <SourcePostChip post={trip.source_post} />}
         {passActive && <Chip icon="sparkles">{t("pass.active")}</Chip>}
         {role !== "owner" && <Chip icon="share">{t(`share.yourRole.${role}`)}</Chip>}
       </ul>
@@ -916,6 +916,22 @@ function TripHeader({
         </div>
       )}
     </Card>
+  );
+}
+
+// Voyage repris d'un récit (#85) : le récit d'origine reste accessible depuis l'itinéraire.
+function SourcePostChip({ post }: { post: { slug: string; title: string } }) {
+  const t = useTranslations("Planner");
+  return (
+    <Chip icon="book">
+      {t.rich("trip.sourcePost", {
+        post: () => (
+          <Link href={`/post/${post.slug}`} className="font-medium text-accent hover:underline">
+            {post.title}
+          </Link>
+        ),
+      })}
+    </Chip>
   );
 }
 

@@ -19,8 +19,8 @@ type TripContextBarProps = {
   maxDestinations?: number;
   // Planificateur : nombre de voyageurs (champ « travelers »).
   maxTravelers?: number;
-  // Valeurs de départ (voyage importé d'un document) ; à changer, remonter le composant (key).
-  initial?: { destinations?: Place[]; startDate?: string | null; endDate?: string | null; travelers?: number | null };
+  // Valeurs de départ (voyage importé d'un document, récit repris) ; à changer, remonter le composant (key).
+  initial?: { destinations?: Place[]; startDate?: string | null; endDate?: string | null; travelers?: number | null; archetype?: string | null };
 };
 
 const CONTEXT_INPUT_CLASS_NAME =
@@ -56,7 +56,7 @@ export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, max
         <select
           id={`${idPrefix}-archetype`}
           name="archetype"
-          defaultValue=""
+          defaultValue={archetypes.some(({ slug }) => slug === initial?.archetype) ? initial?.archetype ?? "" : ""}
           required
           className={`cursor-pointer ${CONTEXT_INPUT_CLASS_NAME}`}
         >

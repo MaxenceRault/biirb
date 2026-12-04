@@ -10,13 +10,31 @@ import { useTranslations } from "next-intl";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { RICH_TEXT_CLASS_NAME } from "@/components/PostBody";
 import { BODY_FONT_SIZES, BODY_PHOTO_MAX, BODY_PHOTO_MAX_BYTES, BODY_UPLOAD_PREFIX } from "@/schemas/post.schema";
+import { shrinkPhoto } from "@/client/photo";
 
 export type RichTextPayload = { body: string; photos: File[] };
 export type RichTextEditorHandle = { getPayload: () => RichTextPayload | null };
 
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
-const PHOTO_MAX_SIDE = 1600;
 const FONT_SIZE_LABELS = { "14px": "small", "20px": "large", "24px": "xlarge" } as const;
+
+const LAYOUTS = ["dayByDay", "highlights", "practical"] as const;
+type Layout = (typeof LAYOUTS)[number];
+
+// Squelettes à compléter, insérés au curseur : seulement des nœuds que l'API accepte (paragraphes, gras, puces).
+function layoutContent(layout: Layout, t: (key: string, values?: Record<string, number>) => string): JSONContent[] {
+  const title = (text: string): JSONContent => ({ type: "paragraph", content: [{ type: "text", text, marks: [{ type: "bold" }] }] });
+  const text = (value: string): JSONContent => ({ type: "paragraph", content: [{ type: "text", text: value }] });
+  const bullets = (values: string[]): JSONContent => ({ type: "bulletList", content: values.map((value) => ({ type: "listItem", content: [text(value)] })) });
+  switch (layout) {
+    case "dayByDay":
+      return [1, 2, 3].flatMap((number) => [title(t("day", { number })), text(t("dayText"))]);
+    case "highlights":
+      return [title(t("highlightsTitle")), bullets([t("highlight"), t("highlight"), t("highlight")])];
+    case "practical":
+      return [title(t("practicalTitle")), bullets([t("budget"), t("transport"), t("lodging"), t("tip")])];
+  }
+}
 
 // Un seul niveau de puces : Tab ne crée pas de sous-liste (refusée par l'API).
 const SingleLevelLists = Extension.create({
@@ -27,6 +45,7 @@ const SingleLevelLists = Extension.create({
 
 export function RichTextEditor({ id, placeholder, ref }: { id: string; placeholder: string; ref: Ref<RichTextEditorHandle> }) {
   const t = useTranslations("PostEditor.editor");
+  const tt = useTranslations("PostEditor.editor.templates");
   const photoInput = useRef<HTMLInputElement>(null);
   // Photos encore locales : URL d'aperçu (blob:) → fichier réduit à envoyer.
   const photos = useRef(new Map<string, File>());
@@ -86,7 +105,7 @@ export function RichTextEditor({ id, placeholder, ref }: { id: string; placehold
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file || !editor) return;
-    const reduced = await shrinkPhoto(file).catch(() => null);
+    const reduced = await shrinkPhoto(file, BODY_PHOTO_MAX_BYTES).catch(() => null);
     setPhotoError(!reduced);
     if (!reduced) return;
     const url = URL.createObjectURL(reduced);
@@ -138,6 +157,26 @@ export function RichTextEditor({ id, placeholder, ref }: { id: string; placehold
           active={state.bulletList}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
         />
+        <label className="flex items-center gap-1 rounded-lg px-2 text-ink-soft">
+          <Icon name="book" className="size-5" />
+          <span className="sr-only">{t("layouts.label")}</span>
+          <select
+            value=""
+            onChange={(event) => {
+              const layout = event.currentTarget.value as Layout;
+              event.currentTarget.blur();
+              if (LAYOUTS.includes(layout)) editor.chain().focus().insertContent(layoutContent(layout, tt)).run();
+            }}
+            className="h-9 rounded-lg bg-transparent font-display text-label-md text-ink focus:outline-none"
+          >
+            <option value="">{t("layouts.placeholder")}</option>
+            {LAYOUTS.map((layout) => (
+              <option key={layout} value={layout}>
+                {t(`layouts.${layout}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <ToolbarButton
           icon="image"
           label={t("photo", { max: BODY_PHOTO_MAX })}
@@ -203,22 +242,6 @@ function setFontSize(editor: Editor, size: string) {
 
 function countImages(doc: JSONContent): number {
   return (doc.content ?? []).reduce((count, node) => count + (node.type === "image" ? 1 : countImages(node)), 0);
-}
-
-// Réduite à 1600 px en JPEG, qualité baissée jusqu'à passer sous la taille maximale acceptée par l'API.
-async function shrinkPhoto(file: File): Promise<File | null> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  for (const quality of [0.85, 0.75, 0.6, 0.45]) {
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-    if (blob && blob.size <= BODY_PHOTO_MAX_BYTES) return new File([blob], "photo.jpg", { type: "image/jpeg" });
-  }
-  return null;
 }
 
 // Ne garde que ce que l'API accepte : photos collées d'ailleurs retirées, photos sorties des listes, sous-listes aplaties.

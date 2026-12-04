@@ -65,6 +65,8 @@ type TripMessage = {
   disruption: SpottedDisruption | null;
 };
 
+type MessagePage = { messages: TripMessage[]; hasMore: boolean };
+
 // Imprévu repéré par Biirbou dans sa réponse (#06, #08) et activités touchées à ce moment-là.
 type SpottedDisruption = {
   summary: string;
@@ -239,10 +241,17 @@ export function TripCopilot({
   const format = useFormatter();
   const me = parseSessionUser(getSessionSnapshot());
   const router = useRouter();
-  const { trip, role, chatLimit, aiQuota, pass } = detail;
+  const { trip, role, aiQuota, pass } = detail;
   const canEdit = role !== "viewer";
   const passActive = pass.active;
   const [messages, setMessages] = useState<TripMessage[] | null>(null);
+  // Discussion par pages (TRIP_MESSAGES_PAGE) : dernière page relue à chaque synchronisation, anciennes pages chargées à
+  // la demande et gardées. firstId : premier message de la dernière page.
+  const [latest, setLatest] = useState<{ firstId: number | null; hasMore: boolean }>({ firstId: null, hasMore: false });
+  const [olderHasMore, setOlderHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  // Hauteur avant l'ajout des anciens messages : la lecture reste au même endroit au lieu de sauter en bas.
+  const prepended = useRef<{ height: number; top: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [adaptDay, setAdaptDay] = useState<string | null>(null);
   // Énergie choisie pour adapter la journée : envoyée avec le message, puis oubliée.
@@ -271,7 +280,8 @@ export function TripCopilot({
   const scroller = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
   const days = tripDays(trip.start_date, trip.end_date);
-  const remaining = chatLimit - (messages ?? []).filter((message) => message.role === "user").length;
+  const showsOlder = latest.firstId !== null && (messages ?? []).some((message) => message.id < (latest.firstId ?? 0));
+  const hasOlder = showsOlder ? olderHasMore : latest.hasMore;
   // Requêtes envoyées depuis le dernier chargement du voyage : remises à zéro quand le serveur renvoie un nouveau compteur.
   const [counter, setCounter] = useState({ base: aiQuota.used, sent: 0 });
   const used = aiQuota.used + (counter.base === aiQuota.used ? counter.sent : 0);
@@ -310,18 +320,39 @@ export function TripCopilot({
     sleepTimer.current = setTimeout(() => setAwake(false), AWAKE_MS);
   }
 
+  // Dernière page reçue : remplace la fin de la discussion, en gardant les anciens messages déjà chargés.
+  const applyLatest = useCallback((page: MessagePage) => {
+    const firstId = page.messages[0]?.id ?? null;
+    setLatest({ firstId, hasMore: page.hasMore });
+    setMessages((current) => {
+      const older = firstId === null ? [] : (current ?? []).filter((message) => message.id < firstId);
+      const next = [...older, ...page.messages];
+      // Inchangés : on garde l'état actuel, sinon la synchronisation ramènerait la discussion en bas toutes les 30 s.
+      return JSON.stringify(current) === JSON.stringify(next) ? current : next;
+    });
+  }, []);
+
+  async function loadOlder() {
+    const oldest = messages?.[0];
+    if (!oldest || loadingOlder) return;
+    setLoadingOlder(true);
+    const result = await apiFetch<MessagePage>(`${basePath}/messages?${new URLSearchParams({ before: String(oldest.id) })}`);
+    setLoadingOlder(false);
+    if (!("data" in result)) return setError(plannerError(result.error));
+    const { messages: page, hasMore } = result.data;
+    if (scroller.current) prepended.current = { height: scroller.current.scrollHeight, top: scroller.current.scrollTop };
+    setOlderHasMore(hasMore);
+    setMessages((current) => [...page.filter((message) => message.id < oldest.id), ...(current ?? [])]);
+  }
+
   const loadMessages = useCallback(
     () =>
-      apiFetch<{ messages: TripMessage[] }>(`${basePath}/messages`).then((result) => {
-        // Inchangés : on garde l'état actuel, sinon la synchronisation ramènerait la discussion en bas toutes les 30 s.
-        if ("data" in result) {
-          const next = result.data.messages;
-          return setMessages((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
-        }
+      apiFetch<MessagePage>(`${basePath}/messages`).then((result) => {
+        if ("data" in result) return applyLatest(result.data);
         if (result.error === "UNAUTHORIZED") return router.replace("/login");
         setError(plannerError(result.error));
       }),
-    [basePath, router],
+    [applyLatest, basePath, router],
   );
 
   useEffect(() => {
@@ -351,7 +382,14 @@ export function TripCopilot({
   }, [open]);
 
   useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
+    const node = scroller.current;
+    if (!node) return;
+    if (prepended.current) {
+      node.scrollTop = node.scrollHeight - prepended.current.height + prepended.current.top;
+      prepended.current = null;
+      return;
+    }
+    node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
   }, [messages, sending, open]);
 
   // context : énergie, position ou lieu (« Que faire maintenant ? », « Adapter ma journée »), envoyés avec ce message seulement.
@@ -365,14 +403,14 @@ export function TripCopilot({
 
     setPending(content);
     setError(null);
-    const result = await apiFetch<{ messages: TripMessage[] }>(`${basePath}/messages`, {
+    const result = await apiFetch<MessagePage>(`${basePath}/messages`, {
       method: "POST",
       body: { content, clientTime: clientTimeNow(), ...context },
     });
     setPending(null);
 
     if ("data" in result) {
-      setMessages(result.data.messages);
+      applyLatest(result.data);
       setAnswers((count) => count + 1);
       setCounter({ base: aiQuota.used, sent: used - aiQuota.used + 1 });
       void onReload();
@@ -384,8 +422,8 @@ export function TripCopilot({
     }
     if (result.error === "DAILY_LIMIT_REACHED" && aiQuota.limit !== null) setCounter({ base: aiQuota.used, sent: aiQuota.limit - aiQuota.used });
     // Sans pass : le pass est proposé à la place du message d'erreur.
-    if (!passActive && (result.error === "DAILY_LIMIT_REACHED" || result.error === "CHAT_LIMIT_REACHED")) {
-      onUpsell(result.error === "DAILY_LIMIT_REACHED" ? "ai" : "chat");
+    if (!passActive && result.error === "DAILY_LIMIT_REACHED") {
+      onUpsell("ai");
       return false;
     }
     setError(plannerError(result.error));
@@ -505,6 +543,16 @@ export function TripCopilot({
         <div className="flex flex-col gap-3" aria-live="polite">
           {messages === null && !error && <div className="h-16 animate-pulse rounded-lg bg-surface-muted" aria-hidden="true" />}
           {messages?.length === 0 && <p className="text-body-sm text-ink-soft">{t("chat.empty")}</p>}
+          {hasOlder && (
+            <button
+              type="button"
+              onClick={() => void loadOlder()}
+              disabled={loadingOlder}
+              className="self-center rounded-lg px-3 py-1.5 text-label-md font-medium text-accent hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none disabled:opacity-50"
+            >
+              {t(loadingOlder ? "chat.loadingOlder" : "chat.older")}
+            </button>
+          )}
 
           {messages?.map((message) =>
             message.role === "user" ? (
@@ -619,7 +667,7 @@ export function TripCopilot({
         )}
 
         {/* Pendant le voyage : aussi depuis le panneau (ouvert depuis n'importe quel onglet). */}
-        {canEdit && detail.live && remaining > 0 && !adaptDay && (
+        {canEdit && detail.live && !adaptDay && (
           <Button size="sm" variant="secondary" onClick={openWhatNow} disabled={sending} className="gap-1.5 self-start">
             <Icon name="explore" className="size-4" />
             {t("whatNow.open")}
@@ -630,7 +678,7 @@ export function TripCopilot({
 
         {!canEdit ? (
           <p className="text-body-sm text-ink-soft">{t("share.viewerChat")}</p>
-        ) : remaining > 0 ? (
+        ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-2">
             <label htmlFor="chat-message" className="sr-only">
               {t("chat.label")}
@@ -663,22 +711,8 @@ export function TripCopilot({
                 </Button>
               )}
             </div>
-            {quotaReached ? (
-              <p className="text-label-sm text-ink-soft">{t(passActive ? "chat.quotaReachedPass" : "chat.quotaReached")}</p>
-            ) : (
-              remaining <= 10 && <p className="text-label-sm text-ink-soft">{t("chat.remaining", { count: remaining })}</p>
-            )}
+            {quotaReached && <p className="text-label-sm text-ink-soft">{t(passActive ? "chat.quotaReachedPass" : "chat.quotaReached")}</p>}
           </form>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-body-sm text-ink-soft">{t("errors.CHAT_LIMIT_REACHED")}</p>
-            {!passActive && (
-              <Button size="sm" onClick={() => onUpsell("chat")} className="gap-1.5">
-                <Icon name="sparkles" className="size-4" />
-                {t("chat.upgrade")}
-              </Button>
-            )}
-          </div>
         )}
       </div>
 

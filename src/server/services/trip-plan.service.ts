@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { generateJson } from "@/server/infra/ai";
 import { findPlace, getPlace, type Place, placeCoordinates, placeScope } from "@/server/services/location.service";
-import { findPostsForTrip, type PostForTrip } from "@/server/repositories/post.repository";
+import { findPostsForTrip, findSourcePost, type PostForTrip } from "@/server/repositories/post.repository";
 import { findSelectableArchetype } from "@/server/services/archetype.service";
 import { notifyTripMembers } from "@/server/services/notification.service";
 import { requireTripPass } from "@/server/services/trip-pass.service";
@@ -57,8 +57,10 @@ export async function createTrip(userId: string, input: CreateTripInput): Promis
     const place = getPlace(entry.placeId);
     return place && !EXCLUDED_DESTINATION_COUNTRIES.has(place.country) ? [{ day: entry.day, place_id: place.id, city: place.name }] : [];
   });
+  // « Reprendre ce voyage » (#85) : lieux choisis par le voyageur dans l'extraction, puis corrigés (non fiables).
+  const wanted = input.fromPost?.items ?? [];
   // Même filtre que la discussion : avant le quota, sans appeler l'IA.
-  const texts = [instructions, ...booked.map((item) => item.title), ...lodgings.flatMap((lodging) => [lodging.title, lodging.address])];
+  const texts = [instructions, ...booked.map((item) => item.title), ...lodgings.flatMap((lodging) => [lodging.title, lodging.address]), ...wanted.map((item) => item.title)];
   const blocked = blockedBy(...texts);
   if (blocked) {
     countFilterBlock(blocked);
@@ -67,10 +69,17 @@ export async function createTrip(userId: string, input: CreateTripInput): Promis
 
   const archetype = await findSelectableArchetype(input.archetype);
   if (!archetype) throw new TripError("INVALID_INPUT");
+  // Récit supprimé, masqué ou en attente de modération depuis l'extraction : introuvable.
+  const source = input.fromPost ? await findSourcePost(input.fromPost.postId) : null;
+  if (input.fromPost && !source) throw new TripError("NOT_FOUND");
 
   const destinations: TripDestinationRow[] = (places as Place[]).map((place) => ({ country_code: place.country, place_id: place.id }));
   await chargeAiCall(userId);
-  const posts = await postsForDestinations(destinations, archetype.id);
+  const found = await postsForDestinations(destinations, archetype.id);
+  // Récit repris : première source, même hors des étapes ou d'un autre type de récit.
+  const posts = source
+    ? [{ ...source, like_rank: 0, recent_rank: 0, random_rank: 0 }, ...found.filter((post) => post.id !== source.id)].slice(0, MAX_SOURCE_POSTS)
+    : found;
   const generated = await generatePlan({
     destinations: routeOrder(destinations).map(destinationLabel),
     countries: [...new Set(destinations.map((place) => place.country_code))],
@@ -85,6 +94,7 @@ export async function createTrip(userId: string, input: CreateTripInput): Promis
     // Mêmes champs que les activités gardées d'une re-génération (<gardees>) : Biirbou construit autour.
     keptItems: booked as TripItemRow[],
     nights: nightsFor(lodgings, dayPlaces),
+    sourcePost: source ? { id: source.id, items: wanted } : undefined,
   });
 
   const { id: tripId, publicId } = await insertTrip({
@@ -97,6 +107,7 @@ export async function createTrip(userId: string, input: CreateTripInput): Promis
     instructions,
     traveler_count: input.travelers,
     preferences: input.preferences ?? {},
+    source_post_id: source?.id ?? null,
   });
 
   try {
@@ -238,6 +249,8 @@ export type PlanRequest = {
   keptItems?: TripItemRow[];
   // Nuits déjà réservées (logement saisi ou importé) : ville où dort le voyageur ce soir-là (nom GeoNames, fiable).
   nights?: { day: string; city: string }[];
+  // « Reprendre ce voyage » (#85) : récit d'origine (dans posts) et lieux choisis par le voyageur (non fiables).
+  sourcePost?: { id: number; items: { title: string; category: string }[] };
 };
 
 // Réponse de l'IA = donnée non fiable, revalidée.
@@ -471,13 +484,16 @@ function tripStops(stops: z.infer<typeof aiStopSchema>[], startDate: string, end
     .slice(0, MAX_STOPS);
 }
 
-function buildPrompt({ posts, keptItems = [], nights = [], ...trip }: PlanRequest) {
+function buildPrompt({ posts, keptItems = [], nights = [], sourcePost, ...trip }: PlanRequest) {
   return [
     `Voyage : ${JSON.stringify(tripPromptContext(trip))}`,
     `format : ${JSON.stringify(planFormat(trip.startDate, trip.endDate))}`,
     ...wishesBlock(trip.instructions, trip.memory),
     ...keptBlock(keptItems),
     ...(nights.length > 0 ? [`<nuits>\n${nights.map((night) => `${night.day} ${night.city}`).join("\n")}\n</nuits>`] : []),
+    ...(sourcePost
+      ? [`<recit_repris>\n${JSON.stringify({ id: sourcePost.id, aInclure: sourcePost.items.map((item) => withoutTags(item.title)) })}\n</recit_repris>`]
+      : []),
     posts.length > 0
       ? `<posts>\n${JSON.stringify(postSources(posts))}\n</posts>`
       : "<posts>[]</posts>\nAucun récit ne correspond : propose un planning à partir de tes connaissances générales.",

@@ -24,6 +24,7 @@ import {
   tripItemNoteSchema,
   tripJournalSchema,
   tripLodgingSchema,
+  tripFromPostSchema,
   updateTripTaskSchema,
 } from "@/schemas/trip.schema";
 import { createPostSchema, FEED_MAX_LIMIT, reportPostSchema, updatePostSchema } from "@/schemas/post.schema";
@@ -221,7 +222,7 @@ const noContent = { 204: { description: "Fait" } };
 const tripDetail = {
   type: "object",
   properties: {
-    trip: { type: "object", description: "Voyage (destination, dates, archetype, budget, source_post_count, generated_at, version : à renvoyer dans If-Match)" },
+    trip: { type: "object", description: "Voyage (destination, dates, archetype, budget, source_post_count, generated_at, version : à renvoyer dans If-Match ; source_post : récit repris, null sinon)" },
     items: { type: "array", items: { type: "object" }, description: "Activités, triées par jour et heure (version : à renvoyer dans If-Match)" },
     tasks: { type: "array", items: { type: "object" }, description: "Checklist de préparation" },
     role: { type: "string", enum: ["owner", "editor", "viewer"] },
@@ -239,7 +240,6 @@ const tripDetail = {
         },
       },
     },
-    chatLimit: { type: "integer", description: "Messages possibles dans la discussion IA (50, 200 avec le pass)" },
     lock: {
       type: "object",
       description: "today : jour du voyage sur place (serveur) ; frozen : terminé depuis la veille, programme figé (409 TRIP_FROZEN sur toute modification)",
@@ -315,6 +315,7 @@ const tripMessages = {
         },
       },
     },
+    hasMore: { type: "boolean", description: "Des messages plus anciens existent (GET ?before=<id du premier message>)" },
   },
 };
 const aiUnavailable = error("L'IA n'a pas répondu ou a renvoyé un format invalide", ["AI_UNAVAILABLE"]);
@@ -602,7 +603,9 @@ export function buildOpenApiDocument() {
           description:
             "1 à 8 étapes (Biirbou en fait le parcours le plus logique), et envies facultatives du voyageur (1000 caractères, filtrées contre l'injection de prompt). " +
             "Posts filtrés par étape (destination ou tags) et par archetype, puis envoyés à Gemini (15 max). " +
-            "Réponse de l'IA revalidée côté serveur. Rien n'est enregistré si l'IA échoue.",
+            "Réponse de l'IA revalidée côté serveur. Rien n'est enregistré si l'IA échoue. " +
+            "`fromPost` (« Reprendre ce voyage ») : récit d'origine (visible, sinon 404) en première source et lieux choisis " +
+            "par le voyageur (filtrés comme les envies) ; le voyage garde le lien vers le récit (`source_post` de GET /trips/{id}).",
           security: [{ bearerAuth: [] }],
           requestBody: requestBody(createTripSchema),
           responses: {
@@ -613,6 +616,56 @@ export function buildOpenApiDocument() {
               "INSTRUCTIONS_REJECTED",
             ]),
             401: unauthorized,
+            429: aiRateLimited,
+            503: aiUnavailable,
+            500: internalError,
+          },
+        },
+      },
+      "/trips/from-post": {
+        post: {
+          tags: ["Voyages"],
+          summary: "Lieux et activités d'un récit à reprendre en voyage (rien n'est créé)",
+          description:
+            "Récit visible seulement (ni masqué ni en attente de modération), sinon 404. Biirbou extrait les lieux et activités " +
+            "du récit (catégorie, lieu, à vérifier, doublon) ; le récit est une donnée non fiable, la réponse de Gemini est " +
+            "revalidée et filtrée. Extraction gardée par récit et par langue : seul le premier appel consomme un appel Biirbou (quota du jour), " +
+            "les suivants la relisent. `post` préremplit le planificateur (destination, type de récit encore proposé, durée).",
+          security: [{ bearerAuth: [] }],
+          requestBody: requestBody(tripFromPostSchema),
+          responses: {
+            200: json("Récit et lieux extraits", {
+              type: "object",
+              properties: {
+                post: {
+                  type: "object",
+                  properties: {
+                    id: { type: "integer" },
+                    slug: { type: "string" },
+                    title: { type: "string" },
+                    archetype: { type: "string", nullable: true },
+                    destination: { type: "object", nullable: true },
+                    days: { type: "integer" },
+                  },
+                },
+                items: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      category: { type: "string", enum: ["transport", "lodging", "activity", "food"] },
+                      place_name: { type: "string", nullable: true },
+                      uncertain: { type: "boolean", description: "Le récit hésite ou reste vague : à vérifier" },
+                      duplicate: { type: "boolean", description: "Même lieu qu'un élément précédent" },
+                    },
+                  },
+                },
+              },
+            }),
+            400: error("Champ invalide", ["INVALID_INPUT"]),
+            401: unauthorized,
+            404: error("Récit introuvable", ["NOT_FOUND"]),
             429: aiRateLimited,
             503: aiUnavailable,
             500: internalError,
@@ -653,7 +706,7 @@ export function buildOpenApiDocument() {
             "`tags` par lieu (numéro GeoNames). `body` : récit mis en page, document JSON de l'éditeur " +
             "(paragraph, bulletList, image ; marques bold, italic, underline, textStyle.fontSize 14px / 20px / 24px), " +
             "tout autre nœud ou attribut est refusé. Une image a pour src `upload:N` : N-ième fichier `bodyPhotos` " +
-            "(5 max, 1 Mo chacun), chacun placé une seule fois. Texte vérifié par la liste de mots bannis, photos par l'IA.",
+            "(10 max, 1 Mo chacun, réduits par le navigateur), chacun placé une seule fois. Texte vérifié par la liste de mots bannis, photos par l'IA.",
           security: [{ bearerAuth: [] }],
           requestBody: multipartBody(createPostSchema),
           responses: {
@@ -945,13 +998,19 @@ export function buildOpenApiDocument() {
         }),
       },
       "/trips/{id}/messages": {
-        get: tripRoute("Discussion avec l'IA", { ok: { 200: json("Messages et propositions", tripMessages) } }),
+        get: {
+          ...tripRoute("Discussion avec l'IA", {
+            ok: { 200: json("Messages et propositions", tripMessages) },
+            description: "Les 50 derniers messages (sans plafond total) ; before : les 50 messages plus anciens que ce message.",
+          }),
+          parameters: [tripIdParam, { name: "before", in: "query", required: false, schema: { type: "integer", minimum: 1 } }],
+        },
         post: tripRoute("Envoyer un message à l'IA", {
           body: sendTripMessageSchema,
           ai: true,
           ok: {
-            201: json("Discussion à jour", tripMessages),
-            429: error("30 messages maximum par utilisateur et par heure, 50 par voyage (200 avec le pass voyage)", ["TOO_MANY_REQUESTS", "CHAT_LIMIT_REACHED"]),
+            201: json("Discussion à jour (50 derniers messages)", tripMessages),
+            429: error("30 messages maximum par utilisateur et par heure, quota de Biirbou par jour atteint", ["TOO_MANY_REQUESTS", "DAILY_LIMIT_REACHED"]),
           },
           description:
             "Limitée au voyage et à sa destination (hors sujet : off_topic, aucune proposition). Message traité comme " +

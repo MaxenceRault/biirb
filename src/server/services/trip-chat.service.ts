@@ -7,12 +7,11 @@ import { findCachedTravelBetween } from "@/server/repositories/trip-travel.repos
 import { type PostForTrip } from "@/server/repositories/post.repository";
 import { notifyTripMembers } from "@/server/services/notification.service";
 import { type ForecastResult } from "@/server/services/weather.service";
-import { getTripPassStatus } from "@/server/services/trip-pass.service";
 import { findSpendingByCategory } from "@/server/repositories/trip-expense.repository";
 import { currencyDecimals } from "@/schemas/trip-expense.schema";
-import { acceptMessageSuggestions as acceptMessageSuggestionsRows, answerTripSuggestion as answerTripSuggestionRow, countTripUserMessages, findTripItems, findTripMessages, insertTripExchange, type TripDisruptionRecord, type TripItemRow, type TripMessageRow, type TripRow, updateTrip as updateTripRow } from "@/server/repositories/trip.repository";
+import { acceptMessageSuggestions as acceptMessageSuggestionsRows, answerTripSuggestion as answerTripSuggestionRow, findTripItems, findTripMessages, insertTripExchange, type TripDisruptionRecord, type TripItemRow, type TripMessageRow, type TripRow, updateTrip as updateTripRow } from "@/server/repositories/trip.repository";
 import { TRIP_MEMORY_MAX, TRIP_SUGGESTION_ACTIONS, type TripDisruption, type TripEnergyLevel, type TripMessageContext, type TripWeatherKind } from "@/schemas/trip.schema";
-import { chargeAiCall, CHAT_MAX_USER_MESSAGES, CHAT_MAX_USER_MESSAGES_PASS, countFilterBlock, findTripFor, getTrip, logAiError, planLock, plannedBudgetMinor, TripError } from "@/server/services/trip.service";
+import { chargeAiCall, countFilterBlock, findTripFor, getTrip, logAiError, planLock, plannedBudgetMinor, TripError } from "@/server/services/trip.service";
 import { isDuringTrip, PARIS_TIME, timeRange, tripLength } from "@/server/tripDays";
 import { chatWeather, freeSlot, tripLocalNow } from "@/server/services/trip-map.service";
 import { aiItemSchema, CHAT_POST_EXCERPT, type PlanRequest, postsForTrip, postSources, tripContext, tripPromptContext, wishesBlock } from "@/server/services/trip-plan.service";
@@ -31,13 +30,14 @@ const DISRUPTION_MAX_DAYS = 31;
 const DISRUPTION_MAX_IMPACTED = 20;
 // Heure envoyée par l'appareil : ignorée si elle s'écarte trop de l'heure du serveur (horloge fausse ou inventée).
 const CLIENT_TIME_TOLERANCE_MS = 15 * 60 * 1000;
-export async function getTripMessages(userId: string, tripId: number) {
+export async function getTripMessages(userId: string, tripId: number, before?: number) {
   await findTripFor(userId, tripId, "viewer");
-  return findTripMessages(tripId);
+  return findTripMessages(tripId, before);
 }
 
 // Les propositions restent en attente jusqu'au « oui » de l'utilisateur.
-// Discussion partagée entre les membres ; chacun consomme son propre quota IA.
+// Discussion partagée entre les membres ; chacun consomme son propre quota IA (par jour et par heure : pas de plafond
+// total, un copilote sert pendant tout le séjour).
 // context : heure de l'appareil et, pour « Que faire maintenant ? », position ou lieu et énergie ; pour « Adapter ma
 // journée », motif de l'imprévu et jour. Envoyé à Biirbou puis oublié, jamais enregistré ni loggé ; la position, pendant
 // le voyage seulement.
@@ -45,9 +45,6 @@ export async function sendTripMessage(userId: string, tripId: number, content: s
   const { trip } = await findTripFor(userId, tripId, "editor");
   const { disruption } = context;
   if (disruption && (disruption.day < trip.start_date || disruption.day > trip.end_date)) throw new TripError("INVALID_INPUT");
-  const [sent, pass] = await Promise.all([countTripUserMessages(tripId), getTripPassStatus(tripId)]);
-  if (sent >= (pass.active ? CHAT_MAX_USER_MESSAGES_PASS : CHAT_MAX_USER_MESSAGES)) throw new TripError("CHAT_LIMIT_REACHED");
-
   // Injections connues et sujets interdits (politique, classements de pays…) : refusés sans appeler l'IA. Le lieu écrit
   // à la main est une entrée comme le message.
   const blocked = blockedBy(content, context.place);
@@ -58,7 +55,7 @@ export async function sendTripMessage(userId: string, tripId: number, content: s
   }
 
   await chargeAiCall(userId, tripId);
-  const [messages, items, posts, spending] = await Promise.all([
+  const [{ messages }, items, posts, spending] = await Promise.all([
     findTripMessages(tripId),
     findTripItems(tripId),
     postsForTrip(trip),
