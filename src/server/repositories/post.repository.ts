@@ -478,6 +478,28 @@ export function photoPathFromUrl(url: string): string | null {
   return url.startsWith(prefix) ? decodeURIComponent(url.slice(prefix.length)) : null;
 }
 
+// Récits publiés et visibles d'un auteur (ni masqués, ni en attente de validation) : statut créateur.
+export async function countVisiblePostsByAuthor(authorId: string): Promise<number> {
+  const db = await getDb();
+  const { rows } = await db.query<{ total: number }>(
+    "select count(*)::int as total from post where author_id = $1 and not is_hidden and not pending_review",
+    [authorId],
+  );
+  return rows[0].total;
+}
+
+// Destinations favorites d'un créateur : pays de ses récits visibles, du plus raconté au moins raconté.
+export async function findTopCountriesByAuthor(authorId: string, limit: number): Promise<{ country_code: string; post_count: number }[]> {
+  const db = await getDb();
+  const { rows } = await db.query<{ country_code: string; post_count: number }>(
+    `select destination_country_code as country_code, count(*)::int as post_count from post
+     where author_id = $1 and not is_hidden and not pending_review and destination_country_code is not null
+     group by destination_country_code order by post_count desc, country_code limit $2`,
+    [authorId, limit],
+  );
+  return rows;
+}
+
 export async function findSavedPostsByUser(userId: string, limit: number): Promise<PostSummaryWithAuthor[]> {
   const db = await getDb();
   const { rows } = await db.query<PostSummaryWithAuthor>(
