@@ -102,6 +102,29 @@
     from { background-position: 100% center; }
     to { background-position: 0% center; }
   }
+
+  /* Icônes : retour d'une action du voyageur, jamais au chargement ; toujours avec motion-safe. */
+  --animate-icon-pop: icon-pop 300ms ease-out;
+  @keyframes icon-pop {
+    40% { transform: scale(1.3); }
+  }
+  --animate-icon-fill: icon-fill 300ms ease-out;
+  @keyframes icon-fill {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0); }
+  }
+  /* Coche tracée : son tracé a pathLength={1} (ui/Icon). */
+  --animate-icon-draw: icon-draw 350ms ease-out;
+  @keyframes icon-draw {
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  }
+  /* Anse du cadenas qui se referme (.icon-shackle de ui/Icon). */
+  --animate-icon-shackle: icon-shackle 300ms ease-out;
+  @keyframes icon-shackle {
+    from { transform: translateY(-3px); }
+    70% { transform: translateY(0.5px); }
+  }
 }
 
 @theme inline {

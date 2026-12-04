@@ -162,12 +162,12 @@ const TABS = ["dashboard", "reports", "tickets", "posts", "users", "tripPasses",
 type Tab = (typeof TABS)[number];
 
 const TAB_ICONS: Record<Tab, IconName> = {
-  dashboard: "category",
+  dashboard: "dashboard",
   reports: "flag",
   tickets: "kanban",
   posts: "book",
   users: "settings",
-  tripPasses: "lock",
+  tripPasses: "ticket",
   archetypes: "explore",
   bannedWords: "block",
   ai: "sparkles",
