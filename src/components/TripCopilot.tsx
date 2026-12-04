@@ -10,6 +10,7 @@ import { useOnline } from "@/client/hooks/useOnline";
 import { ItemWarnings } from "@/components/ItemWarnings";
 import { itemWarnings, type ItemWarning } from "@/lib/tripChecks";
 import { Button } from "@/components/ui/Button";
+import { OnlineOnly } from "@/components/ui/OnlineOnly";
 import { Card } from "@/components/ui/Card";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
@@ -109,6 +110,7 @@ export function CopilotCard({ detail, onOpen }: { detail: TripDetail; onOpen: (r
   const canEdit = detail.role !== "viewer";
   const moment = tripMoment(detail.trip, localDay(new Date()));
   const today = moment.kind === "during" ? localDay(new Date()) : null;
+  const online = useOnline();
 
   return (
     <Card className="flex flex-col gap-4 p-6">
@@ -117,7 +119,7 @@ export function CopilotCard({ detail, onOpen }: { detail: TripDetail; onOpen: (r
           <Biirbou animated={false} className="size-9" />
           {t("copilot.title")}
         </h2>
-        <p className="text-body-sm text-ink-soft">{t(`copilot.cardText.${moment.kind}`)}</p>
+        <p className="text-body-sm text-ink-soft">{online ? t(`copilot.cardText.${moment.kind}`) : t("copilot.offline")}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {/* Pendant le voyage (jour de la destination, calculé par le serveur ; null pour un lecteur). */}
@@ -790,9 +792,15 @@ export function TripWishesEditor({ wishes, canEdit, mutate }: { wishes: string |
       <div className="flex items-center justify-between gap-3">
         <p className="font-display text-label-lg text-ink">{t("trip.wishesTitle")}</p>
         {canEdit && !editing && (
-          <button type="button" onClick={() => setEditing(true)} className="shrink-0 text-label-md font-medium text-accent hover:underline">
-            {wishes ? t("trip.wishesEdit") : t("trip.wishesAdd")}
-          </button>
+          <OnlineOnly>
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="shrink-0 text-label-md font-medium text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+            >
+              {wishes ? t("trip.wishesEdit") : t("trip.wishesAdd")}
+            </button>
+          </OnlineOnly>
         )}
       </div>
       {editing ? (
@@ -820,9 +828,11 @@ export function TripWishesEditor({ wishes, canEdit, mutate }: { wishes: string |
             <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>
               {t("item.cancel")}
             </Button>
-            <Button type="submit" size="sm" disabled={pending}>
-              {t("item.save")}
-            </Button>
+            <OnlineOnly>
+              <Button type="submit" size="sm" disabled={pending}>
+                {t("item.save")}
+              </Button>
+            </OnlineOnly>
           </div>
         </form>
       ) : (

@@ -46,4 +46,25 @@ test.describe("Parcours dans l'interface", () => {
     await expect(page.getByText("Atelier azulejos", { exact: true })).toBeVisible();
     await expect(page.getByText("16:30").first()).toBeVisible();
   });
+
+  test("hors ligne (#71) : actions en ligne désactivées et expliquées, planning et CSV restent", async ({ page, request, context }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
+
+    await context.setOffline(true);
+    await expect(page.getByRole("status").filter({ hasText: "Hors ligne" })).toBeVisible();
+    await expect(page.getByText("Biirbou a besoin du réseau pour vous répondre")).toBeVisible();
+    for (const name of ["Réimaginer", "Ajouter une activité", "PDF"]) {
+      await expect(page.getByRole("button", { name, exact: true })).toBeDisabled();
+    }
+    await expect(page.getByRole("button", { name: "CSV", exact: true })).toBeEnabled();
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
+
+    await context.setOffline(false);
+    await expect(page.getByRole("button", { name: "Ajouter une activité", exact: true })).toBeEnabled();
+    await expect(page.getByRole("status").filter({ hasText: "Hors ligne" })).toBeHidden();
+  });
 });

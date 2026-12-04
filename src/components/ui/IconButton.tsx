@@ -27,7 +27,7 @@ export function IconButton({
         aria-pressed={pressed}
         aria-describedby={hint ? hintId : undefined}
         title={hint ? undefined : label}
-        className={`rounded-lg p-1.5 transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
+        className={`rounded-lg p-1.5 transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${
           pressed ? "text-accent" : "text-ink-soft hover:text-ink"
         }`}
       >

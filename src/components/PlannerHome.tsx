@@ -9,6 +9,8 @@ import { TripInvitations } from "@/components/TripInvitations";
 import { Card } from "@/components/ui/Card";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
+import { OnlineOnly } from "@/components/ui/OnlineOnly";
+import { useOnline } from "@/client/hooks/useOnline";
 import { CurrentTripCard } from "@/components/CurrentTripCard";
 import { TripCard, type TripSummary } from "@/components/TripCard";
 import { TripContextBar } from "@/components/TripContextBar";
@@ -30,6 +32,7 @@ type ListState =
 
 export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }) {
   const t = useTranslations("Planner");
+  const online = useOnline();
   const router = useRouter();
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [pending, setPending] = useState(false);
@@ -109,7 +112,9 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
           <Icon name="sparkles" className="size-5 text-accent" />
           {t("create.title")}
         </h2>
+        {!online && <p className="text-body-sm text-ink-soft">{t("create.offline")}</p>}
         <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <OnlineOnly>
           {/* Étape 1 masquée (pas retirée) à l'étape 2 : ses champs partent avec le formulaire. */}
           <div className={step === "details" ? "flex flex-col gap-3" : "hidden"}>
             <TripImport
@@ -188,10 +193,13 @@ export function PlannerHome({ archetypes }: { archetypes: readonly Archetype[] }
               </Button>
             </div>
           </div>
+          </OnlineOnly>
         </form>
       </section>
 
-      <TripInvitations />
+      <OnlineOnly>
+        <TripInvitations />
+      </OnlineOnly>
 
       <section aria-labelledby="planner-list-title" className="flex flex-col gap-3">
         <h2 id="planner-list-title" className="font-display text-headline-sm text-ink">

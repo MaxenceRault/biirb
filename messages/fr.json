@@ -569,12 +569,14 @@
     "map": {
       "title": "Carte du voyage",
       "label": "Carte des étapes du voyage",
-      "error": "La carte n'a pas pu se charger. Réessayez plus tard."
+      "error": "La carte n'a pas pu se charger. Réessayez plus tard.",
+      "offline": "La carte a besoin du réseau : elle reviendra dès votre retour en ligne. Les villes et les dates restent dans le planning."
     },
     "metaTitle": "Planificateur",
     "heading": "Mes voyages",
     "subheading": "Choisissez une destination, vos dates et votre style de voyage : Biirbou compose un planning à partir des récits de la communauté, puis reste votre copilote pendant le séjour pour l'adapter au moindre imprévu.",
     "create": {
+      "offline": "Hors ligne : créer, importer ou générer un voyage demande le réseau. Vos voyages déjà ouverts sur cet appareil restent consultables.",
       "title": "Nouveau voyage",
       "submit": "Générer mon voyage avec Biirbou",
       "wishesLabel": "Vos envies pour Biirbou (facultatif)",
@@ -1105,7 +1107,8 @@
         "settleHint": "Pour marquer un remboursement, affichez les comptes en {currency} : c'est la devise de référence du voyage."
       }
     },
-    "offline": "Hors ligne : vous consultez la dernière version enregistrée sur cet appareil. Les modifications reviendront avec le réseau.",
+    "offline": "Hors ligne : vous consultez la dernière version enregistrée sur cet appareil. Biirbou, les modifications, le partage, les dépenses et les exports PDF et calendrier reviendront avec le réseau. L'export CSV reste disponible.",
+    "offlineAction": "Indisponible hors ligne : revient avec le réseau",
     "table": {
       "title": "Vue tableau",
       "hint": "Le voyage d'un coup d'œil, jour par jour et heure par heure.",
@@ -1166,6 +1169,7 @@
     },
     "copilot": {
       "title": "Biirbou, votre copilote",
+      "offline": "Biirbou a besoin du réseau pour vous répondre : il revient dès votre retour en ligne.",
       "cardText": {
         "before": "Avant le départ comme sur place, Biirbou ajuste votre voyage : une envie, une question, un imprévu, il trouve où et quand le caser. Rien ne change sans votre accord.",
         "during": "Vous êtes en voyage : Biirbou connaît votre journée. Pluie, fatigue, retard ou lieu fermé, il réorganise le programme avec vous.",
