@@ -12,6 +12,8 @@ import {
 } from "@/schemas/trip-expense.schema";
 import {
   answerTripSuggestionSchema,
+  suggestionVoteSchema,
+  tripPreferencesSchema,
   createTripItemSchema,
   createTripSchema,
   createTripTaskSchema,
@@ -1140,6 +1142,32 @@ export function buildOpenApiDocument() {
           params: ["id", "suggestionId"],
           body: answerTripSuggestionSchema,
           description: "Acceptée : l'activité est ajoutée au planning. 404 si la proposition a déjà reçu une réponse.",
+        }),
+      },
+      "/trips/{id}/suggestions/{suggestionId}/vote": {
+        put: tripRoute("Voter sur une proposition de Biirbou (voyage de groupe)", {
+          params: ["id", "suggestionId"],
+          body: suggestionVoteSchema,
+          description:
+            "Voix consultative d'un membre, lecteur compris (true : pour, false : contre) ; remplace sa voix précédente. Rien ne " +
+            "s'applique tout seul : un éditeur ou le propriétaire accepte ou refuse. Réponse : dernière page de la discussion, " +
+            "chaque proposition avec votes { in_favor, against, mine } (membres actuels seulement). 404 si la proposition " +
+            "n'est pas de ce voyage ou a déjà reçu une réponse.",
+        }),
+        delete: tripRoute("Retirer sa voix sur une proposition", {
+          params: ["id", "suggestionId"],
+          description: "Sans effet si le membre n'avait pas voté. Réponse : dernière page de la discussion.",
+        }),
+      },
+      "/trips/{id}/preferences": {
+        put: tripRoute("Mes préférences dans un voyage de groupe", {
+          body: tripPreferencesSchema,
+          ok: { 200: json("Voyage à jour", tripDetail) },
+          description:
+            "Curseurs du membre connecté, lecteur compris (mêmes réglages qu'à la création : -2 à +2 ; absent : peu importe). " +
+            "group de GET /trips/{id} : mine et synthèse anonyme (nombres de voyageurs, jamais qui a choisi quoi) ; dès deux " +
+            "réponses, Biirbou reçoit cette synthèse (phrases fixes) à la place des curseurs de la création et propose des " +
+            "compromis sur les désaccords.",
         }),
       },
       "/trips/{id}/items": {

@@ -854,6 +854,12 @@
       "suggestionWhen": "Day {number} · {date} · {time}",
       "yes": "Yes",
       "no": "No",
+      "vote": {
+        "label": "Travelers' opinions",
+        "inFavor": "For · {count}",
+        "against": "Against · {count}",
+        "hint": "The group's opinion: an editor decides."
+      },
       "rejected": "Declined",
       "actions": {
         "add": "Addition",
@@ -1227,6 +1233,20 @@
       "duplicate": "Already on the schedule: “{title}”, day {number} at {time}.",
       "maybeDuplicate": "Possible duplicate of “{title}”, day {number} at {time}.",
       "sameTime": "At the same time as “{title}”."
+    },
+    "group": {
+      "title": "Group wishes",
+      "answered": "{answered, plural, =0 {Nobody has shared their preferences yet} one {# traveler out of {members} has shared their preferences} other {# travelers out of {members} have shared their preferences}}.",
+      "waiting": "As soon as two travelers have answered, Biirbou takes the whole group's wishes into account.",
+      "agree": "The group agrees",
+      "split": "To reconcile",
+      "sides": "{low} {lowLabel} · {high} {highLabel}",
+      "compromise": "Biirbou suggests compromises: alternating activities, or everyone does their own thing for one activity.",
+      "give": "Share my preferences",
+      "edit": "Edit my preferences",
+      "save": "Save",
+      "close": "Close",
+      "privacy": "Biirbou only gets an anonymous summary: never who chose what."
     },
     "weatherRisk": {
       "rain": "Rain expected during this outdoor activity.",

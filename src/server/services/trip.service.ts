@@ -19,6 +19,8 @@ import { logError } from "@/server/logger";
 import { isDuringTrip, localDateTime, PARIS_TIME } from "@/server/tripDays";
 import { dayMapsUrls, liveDay, stepPlace, tripDayAreas, tripForecast, tripLocalNow, tripMap } from "@/server/services/trip-map.service";
 import { blockedBy } from "@/server/aiGuard";
+import { findGroupPreferences } from "@/server/repositories/trip-group.repository";
+import { GROUP_MIN_ANSWERS, groupSynthesis, type GroupSynthesis } from "@/lib/tripGroup";
 import { recordAiFilterBlock } from "@/server/repositories/ai-filter.repository";
 
 export class TripError extends Error {
@@ -99,7 +101,7 @@ export async function getCurrentTrip(userId: string, day: string) {
 // pass : état du pass voyage ; mapsUrls (itinéraire de chaque jour) seulement avec le pass.
 export async function getTrip(userId: string, tripId: number) {
   const { trip, role } = await findTripFor(userId, tripId, "viewer");
-  const [items, tasks, pass, change, spending, impacts, lodgings, journal, feedback, story] = await Promise.all([
+  const [items, tasks, pass, change, spending, impacts, lodgings, journal, feedback, story, group] = await Promise.all([
     findTripItems(tripId),
     findTripTasks(tripId),
     getTripPassStatus(tripId, userId),
@@ -111,6 +113,7 @@ export async function getTrip(userId: string, tripId: number) {
     findTripJournal(tripId, userId),
     findTripFeedback(tripId, userId),
     findTripStory(tripId, userId),
+    tripGroup(tripId, userId),
   ]);
   const lock = planLock(trip, items);
   const undo = change && !undoLocked(lock, change.created_at) ? change : null;
@@ -139,6 +142,8 @@ export async function getTrip(userId: string, tripId: number) {
     feedback,
     // « Raconter mon voyage » du lecteur : moments forts, message, mise en page (null : pas commencé).
     story,
+    // Voyage de groupe (#44, #45) : préférences du lecteur et synthèse anonyme ; null : voyage à un seul membre.
+    group,
     // Voyage en cours (« Que faire maintenant ? ») : jour local à la destination. Lecteur : ne peut pas écrire à Biirbou.
     live: liveDay(role === "viewer" ? null : tripLocalNow(trip, items)),
     // Copilote (« Biirbou sait que… ») : total dépensé, en unités mineures de la devise du voyage.
@@ -332,6 +337,26 @@ export async function deleteTripTask(userId: string, tripId: number, taskId: num
 export async function getTripWeather(userId: string, tripId: number): Promise<ForecastResult> {
   const { trip } = await findTripFor(userId, tripId, "viewer");
   return tripForecast(trip, await findTripItems(tripId));
+}
+
+// Voyage de groupe (#44, #45) : préférences du lecteur (null : pas encore données) et synthèse anonyme de celles des
+// membres actuels. null : voyage à un seul membre.
+async function tripGroup(tripId: number, userId: string) {
+  const rows = await findGroupPreferences(tripId);
+  if (rows.length < 2) return null;
+  const answers = rows.flatMap((row) => (row.preferences ? [row.preferences] : []));
+  return {
+    members: rows.length,
+    mine: rows.find((row) => row.user_id === userId)?.preferences ?? null,
+    synthesis: groupSynthesis(answers),
+  };
+}
+
+// Préférences du groupe pour Biirbou (#46) : synthèse anonyme dès que deux membres au moins ont répondu, sinon null
+// (les préférences choisies à la création du voyage restent seules).
+export async function groupForPrompt(tripId: number): Promise<GroupSynthesis | null> {
+  const answers = (await findGroupPreferences(tripId)).flatMap((row) => (row.preferences ? [row.preferences] : []));
+  return answers.length >= GROUP_MIN_ANSWERS ? groupSynthesis(answers) : null;
 }
 
 // tripId : appel sur un voyage existant (plafond du pass voyage s'il est actif).

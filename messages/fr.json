@@ -852,6 +852,12 @@
       "suggestionWhen": "Jour {number} · {date} · {time}",
       "yes": "Oui",
       "no": "Non",
+      "vote": {
+        "label": "Avis des voyageurs",
+        "inFavor": "Pour · {count}",
+        "against": "Contre · {count}",
+        "hint": "Avis du groupe : un éditeur décide."
+      },
       "rejected": "Refusée",
       "older": "Voir les messages précédents",
       "loadingOlder": "Chargement…",
@@ -1227,6 +1233,20 @@
       "duplicate": "Déjà au programme : « {title} », jour {number} à {time}.",
       "maybeDuplicate": "Doublon possible avec « {title} », jour {number} à {time}.",
       "sameTime": "En même temps que « {title} »."
+    },
+    "group": {
+      "title": "Envies du groupe",
+      "answered": "{answered, plural, =0 {Personne n'a encore donné ses préférences} one {# voyageur sur {members} a donné ses préférences} other {# voyageurs sur {members} ont donné leurs préférences}}.",
+      "waiting": "Dès que deux voyageurs ont répondu, Biirbou tient compte des envies de tout le groupe.",
+      "agree": "Le groupe s'accorde",
+      "split": "À concilier",
+      "sides": "{low} {lowLabel} · {high} {highLabel}",
+      "compromise": "Biirbou propose des compromis : activités en alternance, ou chacun la sienne le temps d'une activité.",
+      "give": "Donner mes préférences",
+      "edit": "Modifier mes préférences",
+      "save": "Enregistrer",
+      "close": "Fermer",
+      "privacy": "Biirbou ne reçoit qu'un résumé anonyme : jamais qui a choisi quoi."
     },
     "weatherRisk": {
       "rain": "Pluie prévue pendant cette activité en extérieur.",

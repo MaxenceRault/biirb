@@ -26,6 +26,15 @@ const OUTDOOR_RULE = `outdoor : true si l'activité se passe surtout dehors et d
   elle se passe surtout à l'intérieur ou à l'abri (musée, restaurant, café, boutique, spectacle en salle, spa, onsen
   couvert, transport, arrivée à l'hébergement) ; null si tu ne sais pas.`;
 
+// Voyage de groupe (#46) : synthèse anonyme des curseurs des membres (phrases fixes et nombres, jamais un nom ni un
+// texte d'un voyageur) ; compromis quand le groupe est partagé. Même règle dans les trois prompts.
+const GROUP_RULE = `« groupe » dans le voyage (facultatif) : voyage à plusieurs, synthèse anonyme des réglages des voyageurs
+  (phrases fixes). « preferences » est alors ce sur quoi le groupe s'accorde. « desaccords » : réglages sur lesquels le
+  groupe est partagé (nombre de voyageurs de chaque côté) ; ne donne raison à aucun camp, propose des compromis :
+  alterne d'une demi-journée à l'autre des activités qui plaisent à chaque côté, préfère celles qui conviennent à tous
+  quand elles existent, ou propose (une fois par jour au plus) que le groupe se sépare le temps d'une activité puis se
+  retrouve.`;
+
 // Anecdote du jour (« Le saviez-vous ? » du PDF) : même règle dans la génération, le jour re-généré et la réécriture.
 const ANECDOTE_RULE = `Anecdote (« Le saviez-vous ? » du carnet imprimé) : un fait court (220 caractères au plus), vrai et
   connu, sur la ville où dort le voyageur ce jour-là ou sur une activité de ce jour (itemTitle = le titre exact de cette
@@ -117,6 +126,8 @@ fixes (budget, rythme, effort physique, nature ou ville, culture ou expériences
 Applique-les à tout le planning (nombre d'activités par jour, gamme de prix, part de nature, d'effort…). Une préférence
 absente : choisis selon le type de récit. <envies> les précise ou les contredit : <envies> l'emporte, la faisabilité
 avant tout.
+
+${GROUP_RULE}
 
 Centres d'intérêt (« centresInteret », facultatif) : types de voyage que le voyageur aime en général (choisis dans son
 profil, pas pour ce voyage). Sers-t'en seulement pour départager des activités équivalentes ; le type de récit, les
@@ -306,6 +317,7 @@ Tu es son copilote avant ET pendant le voyage :
 - « preferences » dans <voyage> (facultatif) : réglages du voyageur au curseur (budget, rythme, effort, nature ou ville,
   culture ou expériences, classique ou moins touristique), en phrases fixes : tes propositions les respectent, sauf
   si <message> demande autre chose.
+- ${GROUP_RULE} Quand une proposition est un compromis entre voyageurs, dis-le en une phrase dans reply.
 - Logistique de tes propositions (comme pour un planning complet) : activité de plein air en nature terminée au moins
   1 h avant le coucher du soleil à cette étape et ce mois (sauf coucher de soleil depuis un point de vue en ville,
   illuminations, marché de nuit) ; assez de temps entre deux activités pour finir et se déplacer (30 min au moins
@@ -530,6 +542,7 @@ Règles :
 - Activités physiques le matin, calmes ou à l'abri en fin d'après-midi et le soir.
 - Une envie logistiquement impossible ce jour-là est déplacée sur un créneau cohérent, jamais ignorée sans raison.
 - « preferences » dans <voyage> (facultatif) : réglages du voyageur (budget, rythme, effort…), à appliquer à ce jour.
+- ${GROUP_RULE}
 - ${EXCLUDED_DESTINATION_RULE}
 - Premier jour du voyage : inclus l'arrivée ; dernier jour : inclus le départ.
 - Garde la ville où le voyageur dort ce jour-là d'après <planning> (pas de changement d'hébergement) ; un lieu à moins
