@@ -322,7 +322,7 @@
     },
     "errors": {
       "USERNAME_TAKEN": "This username is already taken.",
-      "CREATOR_REQUIRED": "Bio and links are for creators only (5 visible stories).",
+      "CREATOR_REQUIRED": "Bio and links are for creators only.",
       "CONTENT_REJECTED": "Your bio doesn't follow the community rules.",
       "INVALID_INPUT": "Check the form fields.",
       "UNAUTHORIZED": "Your session has expired. Log in again.",
@@ -1858,6 +1858,7 @@
       "tickets": "Kanban",
       "posts": "Stories",
       "users": "Users",
+      "creators": "Creators",
       "archetypes": "Story types",
       "bannedWords": "Banned words",
       "tripPasses": "Trip passes",
@@ -2077,6 +2078,28 @@
       "EMAIL_MISMATCH": "This email isn't the one used for this payment: linking refused.",
       "USER_NOT_FOUND": "No active account with this username.",
       "CAMPAIGN_OVERLAP": "Another campaign already covers part of these dates: only one campaign at a time."
+    },
+    "creators": {
+      "loading": "Loading…",
+      "requestsTitle": "Pending requests ({count})",
+      "noRequests": "No pending requests.",
+      "requestMeta": "{stories, plural, one {# visible story} other {# visible stories}} · requested on {date}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "creatorsTitle": "Creators ({count})",
+      "noCreators": "No creators yet.",
+      "creatorMeta": "{stories, plural, one {# visible story} other {# visible stories}} · creator since {date}",
+      "revoke": "Remove status",
+      "rejectConfirm": {
+        "title": "Reject {name}'s request?",
+        "message": "The status isn't granted; they can send a new request.",
+        "action": "Reject"
+      },
+      "revokeConfirm": {
+        "title": "Remove {name}'s creator status?",
+        "message": "Their bio, links and stats are no longer shown (they stay saved). They can request the status again.",
+        "action": "Remove"
+      }
     },
     "campaigns": {
       "title": "Sign-up campaigns",
@@ -2948,15 +2971,25 @@
     "badge": "Creator",
     "linksLabel": "Links",
     "favorites": "Favorite destinations: {countries}",
-    "progress": "Publish {remaining, plural, one {# more story} other {# more stories}} to become a creator ({min} visible stories): bio, links and stats for your stories.",
+    "progress": "Publish {remaining, plural, one {# more story} other {# more stories}} to be able to request creator status ({min} visible stories): bio, links and stats for your stories.",
     "statsTitle": "Views of your stories",
     "loading": "Loading stats…",
     "views": "{last30, plural, =0 {No views} one {# view} other {# views}} in the last 30 days · {total, plural, =0 {none} one {# view} other {# views}} in total",
     "storyViews": "{last30} in 30 days · {total} total",
     "privacy": "Anonymous counters: we never know who read. Your own visits don't count.",
+    "eligible": "You have enough stories to request creator status: bio, links and stats for your stories. An admin approves the request.",
+    "request": "Request creator status",
+    "requestPending": "Request sent: an admin will review it.",
+    "requestRejected": "Your last request wasn't accepted. You can send a new one.",
+    "errors": {
+      "NOT_ELIGIBLE": "You need 5 visible stories to request the status.",
+      "REQUEST_PENDING": "A request is already pending.",
+      "ALREADY_CREATOR": "You're already a creator.",
+      "INTERNAL_ERROR": "Something went wrong, please try again."
+    },
     "form": {
       "title": "Creator profile",
-      "locked": "For creators only: publish {min} visible stories to show your bio and links.",
+      "locked": "For creators only: request the status once you have {min} visible stories to show your bio and links.",
       "bio": "Bio",
       "links": "Links",
       "link": "Link {number}",

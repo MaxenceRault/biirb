@@ -4,6 +4,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { AdminKanban } from "@/components/AdminKanban";
+import { AdminCreators } from "@/components/AdminCreators";
 import { RoleBadge } from "@/components/RoleBadge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -158,7 +159,7 @@ function adminError(code: string): AdminErrorCode {
   return (ADMIN_ERRORS as readonly string[]).find((known) => known === code) as AdminErrorCode ?? "INTERNAL_ERROR";
 }
 
-const TABS = ["dashboard", "reports", "tickets", "posts", "users", "tripPasses", "archetypes", "bannedWords", "ai", "journal"] as const;
+const TABS = ["dashboard", "reports", "tickets", "posts", "users", "creators", "tripPasses", "archetypes", "bannedWords", "ai", "journal"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_ICONS: Record<Tab, IconName> = {
@@ -167,6 +168,7 @@ const TAB_ICONS: Record<Tab, IconName> = {
   tickets: "kanban",
   posts: "book",
   users: "settings",
+  creators: "group",
   tripPasses: "ticket",
   archetypes: "explore",
   bannedWords: "block",
@@ -283,6 +285,7 @@ export function AdminView() {
             {tab === "tickets" && <AdminKanban call={call} currentUserId={currentUserId} />}
             {tab === "posts" && <PostsTab call={call} />}
             {tab === "users" && <UsersTab call={call} currentUserId={currentUserId} />}
+            {tab === "creators" && <AdminCreators call={call} />}
             {tab === "tripPasses" && <TripPassesTab call={call} />}
             {tab === "archetypes" && <ArchetypesTab call={call} />}
             {tab === "bannedWords" && <BannedWordsTab call={call} />}

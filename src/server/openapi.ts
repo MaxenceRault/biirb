@@ -37,6 +37,7 @@ import {
   adminCloseReportsSchema,
   adminCreateBannedWordSchema,
   adminCreateCampaignSchema,
+  adminCreatorDecisionSchema,
   adminGiftWalletPassesSchema,
   adminGrantTripPassSchema,
   adminUpdatePostSchema,
@@ -1842,12 +1843,39 @@ export function buildOpenApiDocument() {
               }), 401: unauthorized, 404: error("Récit absent de la collection", ["NOT_FOUND"]), 429: tooManyRequests, 500: internalError },
         },
       },
+      "/users/me/creator-request": {
+        post: {
+          tags: ["Utilisateurs"],
+          summary: "Demander le statut de créateur",
+          description:
+            "Dès 5 récits visibles (sinon 403 NOT_ELIGIBLE) ; une seule demande en attente (409 REQUEST_PENDING), jamais pour " +
+            "un créateur (409 ALREADY_CREATOR). Un admin accepte ou refuse ; accordé, le statut est gardé même sous 5 récits.",
+          security: [{ bearerAuth: [] }],
+          responses: {
+            201: json("Statut à jour (request : pending)", {
+              type: "object",
+              properties: {
+                creator: { type: "boolean" },
+                stories: { type: "integer" },
+                eligible: { type: "boolean" },
+                request: { type: "string", enum: ["pending", "approved", "rejected"], nullable: true },
+                min: { type: "integer" },
+              },
+            }),
+            401: unauthorized,
+            403: error("Moins de 5 récits visibles", ["NOT_ELIGIBLE"]),
+            409: error("Demande déjà en attente, ou déjà créateur", ["REQUEST_PENDING", "ALREADY_CREATOR"]),
+            429: tooManyRequests,
+            500: internalError,
+          },
+        },
+      },
       "/users/me/stats": {
         get: {
           tags: ["Utilisateurs"],
           summary: "Vues de mes récits (profil créateur)",
           description:
-            "Réservé aux créateurs (5 récits visibles ou plus, sinon 403 CREATOR_REQUIRED). Compteurs anonymes par jour : " +
+            "Réservé aux créateurs (statut accordé par un admin, sinon 403 CREATOR_REQUIRED). Compteurs anonymes par jour : " +
             "jamais qui a lu ; les vues de l'auteur ne comptent pas. stories : 10 récits les plus vus sur 30 jours.",
           security: [{ bearerAuth: [] }],
           responses: {
@@ -1936,7 +1964,7 @@ export function buildOpenApiDocument() {
           summary: "Modifier mon profil",
           description:
             "L'utilisateur modifié est toujours celui du token : impossible de modifier un autre compte. bio et links (profil " +
-            "créateur, publics) : réservés aux créateurs (5 récits visibles, sinon 403 CREATOR_REQUIRED ; les effacer reste " +
+            "créateur, publics) : réservés aux créateurs (statut accordé par un admin, sinon 403 CREATOR_REQUIRED ; les effacer reste " +
             "possible) ; bio passée au filtre de mots bannis (422 CONTENT_REJECTED) ; links : https, 4 au plus, réseaux connus " +
             "(src/lib/creator.ts) et un seul autre site, sinon 400.",
           security: [{ bearerAuth: [] }],
@@ -2209,6 +2237,26 @@ export function buildOpenApiDocument() {
             "Jours de Paris inclus. Pendant la période, chaque nouveau compte reçoit passCount pass dans « mes pass », à activer avant passExpiresOn (inclus) s'il est donné. " +
             "Commence aujourd'hui : à partir de maintenant. 409 CAMPAIGN_OVERLAP : une seule campagne à la fois. Inscrit au journal.",
           conflict: true,
+        }),
+      },
+      "/admin/creators": {
+        get: adminRoute("Statut créateur : demandes en attente et créateurs", {
+          description: "requests : demandes en attente (les plus anciennes d'abord, comptes bannis exclus) ; creators : comptes créateurs. stories : récits visibles.",
+        }),
+      },
+      "/admin/creators/requests/{id}": {
+        patch: adminRoute("Accepter ou refuser une demande de statut créateur", {
+          params: [numericIdParam("id")],
+          body: adminCreatorDecisionSchema,
+          ok: noContent,
+          description: "Acceptée : le compte devient créateur. Demande déjà traitée ou inconnue : 404. Inscrit au journal.",
+        }),
+      },
+      "/admin/creators/{userId}": {
+        delete: adminRoute("Retirer le statut créateur", {
+          params: [{ name: "userId", schema: { type: "string", format: "uuid" } }],
+          ok: noContent,
+          description: "Biographie et liens restent enregistrés mais ne sont plus montrés ; le compte peut redemander. Pas créateur : 404. Inscrit au journal.",
         }),
       },
       "/admin/campaigns/{id}": {

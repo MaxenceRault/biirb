@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { apiFetch } from "@/client/session";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { FormError } from "@/components/ui/FormError";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 
@@ -14,11 +16,33 @@ type CreatorStats = {
   stories: { id: number; title: string; slug: string; views_30d: number; views_total: number }[];
 };
 
-// Mon profil : statut créateur (calculé, dès 5 récits visibles) et, une fois créateur, vues de mes récits. Les vues sont
-// des compteurs anonymes (jamais qui a lu), visibles par moi seul.
-export function CreatorPanel({ creator }: { creator: { creator: boolean; stories: number; min: number } }) {
+export type CreatorState = {
+  creator: boolean;
+  stories: number;
+  eligible: boolean;
+  request: "pending" | "approved" | "rejected" | null;
+  min: number;
+};
+
+// Mon profil : statut créateur (demandé dès 5 récits visibles, accordé par un admin) et, une fois créateur, vues de mes
+// récits. Les vues sont des compteurs anonymes (jamais qui a lu), visibles par moi seul.
+export function CreatorPanel({ creator }: { creator: CreatorState }) {
   const t = useTranslations("Creator");
   const [stats, setStats] = useState<CreatorStats | null>(null);
+  const [request, setRequest] = useState(creator.request);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function ask() {
+    setPending(true);
+    setError(null);
+    const result = await apiFetch("/api/v1/users/me/creator-request", { method: "POST" });
+    setPending(false);
+    if ("error" in result) {
+      return setError(t(`errors.${["NOT_ELIGIBLE", "REQUEST_PENDING", "ALREADY_CREATOR"].includes(result.error) ? result.error : "INTERNAL_ERROR"}`));
+    }
+    setRequest("pending");
+  }
 
   useEffect(() => {
     if (!creator.creator) return;
@@ -33,9 +57,23 @@ export function CreatorPanel({ creator }: { creator: { creator: boolean; stories
 
   if (!creator.creator) {
     return (
-      <Card className="flex items-start gap-3 p-5">
-        <Icon name="sparkles" className="mt-0.5 size-5 shrink-0 text-ink-soft" />
-        <p className="text-body-md text-ink-soft">{t("progress", { remaining: creator.min - creator.stories, min: creator.min })}</p>
+      <Card className="flex flex-col gap-3 p-5">
+        <div className="flex items-start gap-3">
+          <Icon name="sparkles" className="mt-0.5 size-5 shrink-0 text-ink-soft" />
+          <p className="text-body-md text-ink-soft">
+            {!creator.eligible
+              ? t("progress", { remaining: creator.min - creator.stories, min: creator.min })
+              : request === "pending"
+                ? t("requestPending")
+                : t(request === "rejected" ? "requestRejected" : "eligible")}
+          </p>
+        </div>
+        {creator.eligible && request !== "pending" && (
+          <Button size="sm" onClick={() => void ask()} disabled={pending} className="self-start">
+            {t("request")}
+          </Button>
+        )}
+        <FormError>{error}</FormError>
       </Card>
     );
   }

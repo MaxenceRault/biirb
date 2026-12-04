@@ -1,6 +1,6 @@
 "use client";
 
-import { CreatorPanel } from "@/components/CreatorPanel";
+import { CreatorPanel, type CreatorState } from "@/components/CreatorPanel";
 import { SavedCollections, type SavedCollection } from "@/components/SavedCollections";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -41,7 +41,7 @@ type ProfileData = {
   storyCount: number;
   saved: StoryCardData[];
   collections: SavedCollection[];
-  creator: { creator: boolean; stories: number; min: number };
+  creator: CreatorState;
   world: WorldMap;
 };
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { decideCreatorRequest, findCreators, findPendingCreatorRequests, revokeCreator } from "@/server/repositories/creator.repository";
 import {
   findAdminActions,
   findDashboardCounts,
@@ -512,6 +513,24 @@ export async function stopCampaign(adminId: string, id: number) {
   const deleted = await deleteFutureCampaign(id);
   if (deleted === null) throw new AdminError("NOT_FOUND");
   await log(adminId, "campaign.delete", "campaign", id, { name: deleted });
+}
+
+// Statut créateur : demandes en attente (les plus anciennes d'abord) et créateurs actuels.
+export async function listCreators() {
+  const [requests, creators] = await Promise.all([findPendingCreatorRequests(), findCreators()]);
+  return { requests, creators };
+}
+
+export async function decideCreator(adminId: string, requestId: number, approved: boolean) {
+  const decided = await decideCreatorRequest(requestId, adminId, approved);
+  if (!decided) throw new AdminError("NOT_FOUND");
+  await log(adminId, approved ? "creator.approve" : "creator.reject", "user", decided.user_id, { requestId });
+}
+
+// Biographie et liens restent en base, ne sont plus montrés ; le contributeur peut redemander.
+export async function removeCreator(adminId: string, userId: string) {
+  if (!(await revokeCreator(userId))) throw new AdminError("NOT_FOUND");
+  await log(adminId, "creator.revoke", "user", userId);
 }
 
 const TRIP_PASSES_LIMIT = 100;

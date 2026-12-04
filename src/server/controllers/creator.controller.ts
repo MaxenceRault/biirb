@@ -4,7 +4,7 @@ import { getUserIdFromRequest } from "@/server/jwt";
 import { clientIp, isRateLimited } from "@/server/rateLimit";
 import { logError } from "@/server/logger";
 import { postIdSchema } from "@/schemas/post.schema";
-import { countPostView, CreatorError, getMyCreatorStats } from "@/server/services/creator.service";
+import { countPostView, CreatorError, getMyCreatorStats, requestCreatorStatus } from "@/server/services/creator.service";
 
 // Une vue par appareil (IP, jamais enregistrée) et par récit sur 24 h : recharger la page ne gonfle pas le compteur.
 const VIEW_DEDUPE_MS = 24 * 60 * 60 * 1000;
@@ -36,6 +36,21 @@ export async function getMyStatsController(request: Request) {
   } catch (error) {
     if (error instanceof CreatorError) return errorResponse(403, error.code);
     logError("creator-stats", error);
+    return errorResponse(500, "INTERNAL_ERROR");
+  }
+}
+
+// POST /api/v1/users/me/creator-request : demande du statut créateur (dès 5 récits visibles), validée par un admin
+export async function requestCreatorController(request: Request) {
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+  const { max, windowMs } = getConfig().rateLimits.profileUpdate;
+  if (isRateLimited(`users:creator:${userId}`, max, windowMs)) return errorResponse(429, "TOO_MANY_REQUESTS");
+  try {
+    return Response.json(await requestCreatorStatus(userId), { status: 201 });
+  } catch (error) {
+    if (error instanceof CreatorError) return errorResponse(error.code === "NOT_ELIGIBLE" ? 403 : 409, error.code);
+    logError("creator-request", error);
     return errorResponse(500, "INTERNAL_ERROR");
   }
 }

@@ -66,8 +66,8 @@ export type MyProfile = {
   saved: (PostSummaryWithAuthor & { destination_name: string | null })[];
   // Collections (privées) et ids de leurs récits : filtre de l'onglet des enregistrés.
   collections: { id: number; name: string; post_ids: number[] }[];
-  // Statut créateur : stories = récits visibles, min = seuil (5).
-  creator: { creator: boolean; stories: number; min: number };
+  // Statut créateur (sur demande, validé par un admin) : stories = récits visibles, min = seuil pour demander (5).
+  creator: { creator: boolean; stories: number; eligible: boolean; request: "pending" | "approved" | "rejected" | null; min: number };
   world: WorldMap;
 };
 
@@ -132,7 +132,7 @@ export type PublicProfile =
       saved: (PostSummaryWithAuthor & { destination_name: string | null })[] | null;
       // Pays visités seulement : les villes restent sur le profil de leur titulaire.
       countries: string[];
-      // Profil créateur (5 récits visibles ou plus) : biographie, liens, pays les plus racontés ; null sinon.
+      // Profil créateur (statut accordé par un admin) : biographie, liens, pays les plus racontés ; null sinon.
       creator: { bio: string | null; links: string[]; favoriteCountries: string[] } | null;
     };
 

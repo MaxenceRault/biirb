@@ -2,12 +2,33 @@ import "server-only";
 import { CREATOR_MIN_STORIES } from "@/lib/creator";
 import { countVisiblePostsByAuthor, findTopCountriesByAuthor } from "@/server/repositories/post.repository";
 import { findAuthorViews, recordPostView } from "@/server/repositories/post-view.repository";
+import { CreatorRequestPendingError, findCreatorState, insertCreatorRequest } from "@/server/repositories/creator.repository";
 
-// Statut créateur : calculé à chaque lecture (5 récits visibles ou plus), jamais accordé à la main ; un créateur qui
-// repasse sous le seuil garde sa biographie et ses liens, mais ils ne sont plus montrés.
+export class CreatorError extends Error {
+  constructor(public readonly code: "CREATOR_REQUIRED" | "NOT_ELIGIBLE" | "REQUEST_PENDING" | "ALREADY_CREATOR") {
+    super(code);
+  }
+}
+
+// Statut créateur : demandé par le contributeur dès 5 récits visibles (eligible), accordé par un admin, puis gardé même
+// sous 5 récits (un admin peut le retirer). request : dernière demande (pending, approved, rejected) ou null.
 export async function creatorStatus(userId: string) {
-  const stories = await countVisiblePostsByAuthor(userId);
-  return { creator: stories >= CREATOR_MIN_STORIES, stories };
+  const [stories, state] = await Promise.all([countVisiblePostsByAuthor(userId), findCreatorState(userId)]);
+  return { creator: state.creator, stories, eligible: stories >= CREATOR_MIN_STORIES, request: state.request };
+}
+
+// Demande du statut : jamais pour un créateur, avant 5 récits visibles, ni en double.
+export async function requestCreatorStatus(userId: string) {
+  const status = await creatorStatus(userId);
+  if (status.creator) throw new CreatorError("ALREADY_CREATOR");
+  if (!status.eligible) throw new CreatorError("NOT_ELIGIBLE");
+  try {
+    await insertCreatorRequest(userId);
+  } catch (error) {
+    if (error instanceof CreatorRequestPendingError) throw new CreatorError("REQUEST_PENDING");
+    throw error;
+  }
+  return { ...status, request: "pending" as const, min: CREATOR_MIN_STORIES };
 }
 
 // Destinations favorites affichées sur le profil public d'un créateur : ses 3 pays les plus racontés.
@@ -20,16 +41,9 @@ export async function countPostView(postId: number, viewerId: string | null) {
   await recordPostView(postId, viewerId);
 }
 
-export class CreatorError extends Error {
-  constructor(public readonly code: "CREATOR_REQUIRED") {
-    super(code);
-  }
-}
-
 // Statistiques de consultation, réservées au créateur lui-même.
 export async function getMyCreatorStats(userId: string) {
-  const { creator } = await creatorStatus(userId);
-  if (!creator) throw new CreatorError("CREATOR_REQUIRED");
+  if (!(await findCreatorState(userId)).creator) throw new CreatorError("CREATOR_REQUIRED");
   const stories = await findAuthorViews(userId, 100);
   return {
     views30d: stories.reduce((sum, story) => sum + story.views_30d, 0),

@@ -89,3 +89,6 @@ export type AdminGiftWalletPassesInput = z.infer<typeof adminGiftWalletPassesSch
 export type AdminCreateBannedWordInput = z.infer<typeof adminCreateBannedWordSchema>;
 export type AdminUpdateUserInput = z.infer<typeof adminUpdateUserSchema>;
 export type AdminUpdateSettingsInput = z.infer<typeof adminUpdateSettingsSchema>;
+
+// PATCH /api/v1/admin/creators/requests/[id] : demande de statut créateur acceptée ou refusée.
+export const adminCreatorDecisionSchema = z.strictObject({ approved: z.boolean() });
