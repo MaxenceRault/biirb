@@ -23,6 +23,8 @@ test.describe("Voyage de démonstration (#92)", () => {
 
     // Alerte météo d'une activité en extérieur : « Adapter la journée » pose la question à Biirbou.
     await expect(page.getByText("Pluie prévue pendant cette activité en extérieur.")).toBeVisible();
+    // Rien n'est vérifié en direct : dit clairement, comme dans le vrai planning (#74).
+    await expect(page.getByText("Programme proposé par Biirbou : horaires, prix et accès à vérifier avant d'y aller.")).toBeVisible();
     await page.getByRole("button", { name: "Adapter la journée" }).click();
     await expect(page.getByText(/Remplacez la balade au bord du Tage par le MAAT/)).toBeVisible();
 

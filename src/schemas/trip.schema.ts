@@ -88,6 +88,9 @@ export const tripPreferencesSchema = z.strictObject({
 });
 export type TripPreferences = z.infer<typeof tripPreferencesSchema>;
 
+// PUT /api/v1/trips/[id]/suggestions/[suggestionId]/vote : voix consultative d'un membre (#47) ; true pour, false contre.
+export const suggestionVoteSchema = z.strictObject({ vote: z.boolean() });
+
 // PUT /api/v1/trips/[id]/days/[day]/lodging : logement de la nuit (titre obligatoire, adresse et lien facultatifs).
 // Lien en https uniquement (même contrainte qu'en base) : jamais javascript:, data: ni http:.
 export const tripLodgingSchema = z.strictObject({

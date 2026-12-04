@@ -15,8 +15,11 @@ import { IMPORT_MAX_BYTES } from "@/server/tripImport";
 import { resolveTripId, TripAccessError } from "@/server/services/trip-access.service";
 import { reopenTripJournal, saveTripFeedback, saveTripJournal, saveTripStory, suggestedPreferences } from "@/server/services/trip-journal.service";
 import { activateTripPassFromWallet, startTripPassCheckout, TripPassError } from "@/server/services/trip-pass.service";
+import { setMyTripPreferences, voteOnSuggestion } from "@/server/services/trip-group.service";
 import {
   answerTripSuggestionSchema,
+  suggestionVoteSchema,
+  tripPreferencesSchema,
   createTripItemSchema,
   createTripSchema,
   createTripTaskSchema,
@@ -330,6 +333,27 @@ export function answerTripSuggestionController(request: Request, { params }: { p
     const body = await parseBody(request, answerTripSuggestionSchema);
     if (!suggestionId.success || !body) return errorResponse(400, "INVALID_INPUT");
     return json(await answerTripSuggestion(userId, tripId, suggestionId.data, body.accepted));
+  });
+}
+
+// PUT /api/v1/trips/[id]/preferences : préférences du membre connecté (voyage de groupe, #44)
+export function setMyTripPreferencesController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId) => {
+    const body = await parseBody(request, tripPreferencesSchema);
+    if (!body) return errorResponse(400, "INVALID_INPUT");
+    return json(await setMyTripPreferences(userId, tripId, body));
+  });
+}
+
+// PUT / DELETE /api/v1/trips/[id]/suggestions/[suggestionId]/vote : voix consultative d'un membre (#47)
+export function voteSuggestionController(request: Request, { params }: { params: Params }) {
+  return withTrip(request, params, async (userId, tripId, routeParams) => {
+    const suggestionId = idParamSchema.safeParse(routeParams.suggestionId);
+    if (!suggestionId.success) return errorResponse(400, "INVALID_INPUT");
+    if (request.method === "DELETE") return json(await voteOnSuggestion(userId, tripId, suggestionId.data, null));
+    const body = await parseBody(request, suggestionVoteSchema);
+    if (!body) return errorResponse(400, "INVALID_INPUT");
+    return json(await voteOnSuggestion(userId, tripId, suggestionId.data, body.vote));
   });
 }
 

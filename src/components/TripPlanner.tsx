@@ -41,6 +41,7 @@ import { useDayTravel } from "@/client/hooks/useDayTravel";
 import { useTripWeather } from "@/client/hooks/useTripWeather";
 import { DayWeatherLine } from "@/components/TripWeather";
 import { LodgingBlock, type TripLodging } from "@/components/TripLodging";
+import { TripGroupCard, type TripGroupData } from "@/components/TripGroupPreferences";
 import { currentPhase, TripPhaseTimeline, type TripPhase } from "@/components/TripPhases";
 import {
   TRIP_PDF_TEMPLATES,
@@ -160,6 +161,8 @@ export type TripDetail = {
   journal: TripJournalData | null;
   feedback: TripFeedbackData | null;
   story: TripStoryData | null;
+  // Voyage de groupe : mes préférences et synthèse anonyme ; null : un seul membre.
+  group: TripGroupData | null;
 };
 
 
@@ -657,6 +660,11 @@ export function TripPlanner({ tripId }: { tripId: string }) {
             <TransportLinksCard
               countries={[...new Set([trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)])]}
             />
+            {view === "plan" && state.data.group && (
+              <OnlineOnly>
+                <TripGroupCard group={state.data.group} mutate={mutate} />
+              </OnlineOnly>
+            )}
             {view === "plan" && (
               <OnlineOnly>
                 <BudgetCard trip={trip} mutate={mutate} canEdit={canEdit} onAsk={() => openCopilot({ kind: "chat", draft: t("copilot.prefill.budget") })} />

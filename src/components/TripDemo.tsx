@@ -188,55 +188,62 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
           ) : view === "table" ? (
             <TripTableView trip={trip} items={items} canEdit={false} onColor={async () => false} />
           ) : (
-            days.map((day, index) => (
-              <Card key={day} className="flex flex-col gap-3 p-5">
-                <h2 className="font-display text-headline-sm text-ink">
-                  {t("day", { number: index + 1 })}
-                  <span className="ml-2 text-body-sm font-normal text-ink-soft">{format.dateTime(parseDay(day), { weekday: "long", day: "numeric", month: "long" })}</span>
-                </h2>
-                <ul className="flex flex-col divide-y divide-line">
-                  {items
-                    .filter((item) => item.day === day)
-                    .map((item) => {
-                      const rain = demoItems[item.id - 1].rain === true;
-                      const fromBiirbou = added.some(({ day: addedDay, time }) => days[addedDay] === item.day && time === item.start_time);
-                      return (
-                        <li key={item.id} className="flex items-start gap-3 py-2.5">
-                          <span className="w-28 shrink-0 pt-0.5 font-display text-label-md text-ink-soft tabular-nums">
-                            {timeLabel(item.start_time, item.duration_minutes)}
-                          </span>
-                          <Icon name={CATEGORY_ICONS[item.category]} className="mt-0.5 size-4.5 shrink-0 text-ink-soft" />
-                          <div className="flex flex-1 flex-col gap-1">
-                            <span className="flex flex-wrap items-center gap-2 text-body-md text-ink">
-                              {item.title}
-                              {fromBiirbou && (
-                                <Badge tone="accent">
-                                  <Icon name="sparkles" className="size-3.5" />
-                                  {t("addedByBiirbou")}
-                                </Badge>
-                              )}
+            <>
+              {/* Comme sous chaque activité de Biirbou du vrai planning : rien n'est vérifié en direct (#69, #74). */}
+              <p className="flex items-center gap-1.5 text-label-sm text-ink-soft">
+                <Icon name="info" className="size-3.5 shrink-0" />
+                {t("toVerify")}
+              </p>
+              {days.map((day, index) => (
+                <Card key={day} className="flex flex-col gap-3 p-5">
+                  <h2 className="font-display text-headline-sm text-ink">
+                    {t("day", { number: index + 1 })}
+                    <span className="ml-2 text-body-sm font-normal text-ink-soft">{format.dateTime(parseDay(day), { weekday: "long", day: "numeric", month: "long" })}</span>
+                  </h2>
+                  <ul className="flex flex-col divide-y divide-line">
+                    {items
+                      .filter((item) => item.day === day)
+                      .map((item) => {
+                        const rain = demoItems[item.id - 1].rain === true;
+                        const fromBiirbou = added.some(({ day: addedDay, time }) => days[addedDay] === item.day && time === item.start_time);
+                        return (
+                          <li key={item.id} className="flex items-start gap-3 py-2.5">
+                            <span className="w-28 shrink-0 pt-0.5 font-display text-label-md text-ink-soft tabular-nums">
+                              {timeLabel(item.start_time, item.duration_minutes)}
                             </span>
-                            {/* Même alerte que le planning (activité en extérieur sous la pluie), prévision d'exemple. */}
-                            {rain && (
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink">
-                                <p className="flex items-start gap-1.5">
-                                  <Icon name="warning" className="mt-0.5 size-4 shrink-0 text-accent" />
-                                  {tp("weatherRisk.rain")}
-                                </p>
-                                {!copilot.asked("rain") && (
-                                  <button type="button" onClick={adaptDay} disabled={copilot.thinking} className="font-medium text-accent hover:underline disabled:opacity-50">
-                                    {tp("weatherRisk.adapt")}
-                                  </button>
+                            <Icon name={CATEGORY_ICONS[item.category]} className="mt-0.5 size-4.5 shrink-0 text-ink-soft" />
+                            <div className="flex flex-1 flex-col gap-1">
+                              <span className="flex flex-wrap items-center gap-2 text-body-md text-ink">
+                                {item.title}
+                                {fromBiirbou && (
+                                  <Badge tone="accent">
+                                    <Icon name="sparkles" className="size-3.5" />
+                                    {t("addedByBiirbou")}
+                                  </Badge>
                                 )}
-                              </div>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
-                </ul>
-              </Card>
-            ))
+                              </span>
+                              {/* Même alerte que le planning (activité en extérieur sous la pluie), prévision d'exemple. */}
+                              {rain && (
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink">
+                                  <p className="flex items-start gap-1.5">
+                                    <Icon name="warning" className="mt-0.5 size-4 shrink-0 text-accent" />
+                                    {tp("weatherRisk.rain")}
+                                  </p>
+                                  {!copilot.asked("rain") && (
+                                    <button type="button" onClick={adaptDay} disabled={copilot.thinking} className="font-medium text-accent hover:underline disabled:opacity-50">
+                                      {tp("weatherRisk.adapt")}
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </Card>
+              ))}
+            </>
           )}
           <TripMap map={map} />
         </div>
