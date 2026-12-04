@@ -1,4 +1,5 @@
 import "server-only";
+import { serverLocale } from "@/server/locale";
 import { trackServerEvent } from "@/server/services/analytics.service";
 import { detectImage } from "@/server/images";
 import { randomUUID } from "node:crypto";
@@ -388,5 +389,5 @@ export async function getTrendingDestinations(): Promise<TrendingDestination[]> 
 }
 
 function countryLabel(code: string) {
-  return new Intl.DisplayNames(["fr"], { type: "region" }).of(code) ?? code;
+  return new Intl.DisplayNames([serverLocale()], { type: "region" }).of(code) ?? code;
 }

@@ -75,8 +75,10 @@ import { findActiveUserIdByUsername } from "@/server/repositories/trip-share.rep
 import { payerEmailHash } from "@/server/services/trip-pass.service";
 import type { CreateArchetypeInput, UpdateArchetypeInput } from "@/schemas/archetype.schema";
 import { ARCHETYPE_SLUG_PATTERN } from "@/schemas/archetype.schema";
+import { deleteFutureCampaign, endCampaignNow, findCampaigns, insertCampaign } from "@/server/repositories/campaign.repository";
 import type {
   AdminCreateBannedWordInput,
+  AdminCreateCampaignInput,
   AdminGiftWalletPassesInput,
   AdminGrantTripPassInput,
   AdminSalesQuery,
@@ -98,7 +100,9 @@ export class AdminError extends Error {
       | "TRIP_NOT_FOUND"
       | "PASS_ALREADY_ACTIVE"
       | "EMAIL_MISMATCH"
-      | "USER_NOT_FOUND",
+      | "USER_NOT_FOUND"
+      // Campagnes d'inscription.
+      | "CAMPAIGN_OVERLAP",
   ) {
     super(code);
   }
@@ -248,7 +252,13 @@ export async function createArchetype(adminId: string, input: CreateArchetypeInp
   if (!ARCHETYPE_SLUG_PATTERN.test(slug)) throw new AdminError("INVALID_INPUT");
 
   try {
-    const archetype = await insertArchetype({ slug, label: input.label, description: input.description ?? null });
+    const archetype = await insertArchetype({
+      slug,
+      label: input.label,
+      description: input.description ?? null,
+      label_en: input.labelEn ?? null,
+      description_en: input.descriptionEn ?? null,
+    });
     await log(adminId, "archetype.create", "archetype", archetype.id, { slug, label: input.label });
     return archetype;
   } catch (error) {
@@ -262,6 +272,8 @@ export async function editArchetype(adminId: string, id: number, input: UpdateAr
     const archetype = await updateArchetype(id, {
       label: input.label,
       description: input.description,
+      label_en: input.labelEn,
+      description_en: input.descriptionEn,
       is_active: input.isActive,
     });
     if (!archetype) throw new AdminError("NOT_FOUND");
@@ -474,6 +486,32 @@ function parisMidnight(day: string) {
 // Transactions d'un compte (#109), pour le support : pass (voyage concerné, état) et dons, références Buy Me a Coffee.
 export async function listUserTransactions(userId: string) {
   return { transactions: await findUserTransactions(userId) };
+}
+
+// Campagnes d'inscription : état calculé à la lecture (à venir, en cours, terminée).
+export async function listCampaigns() {
+  const now = Date.now();
+  const campaigns = (await findCampaigns()).map((campaign) => ({
+    ...campaign,
+    status: Date.parse(campaign.starts_at) > now ? "upcoming" : Date.parse(campaign.ends_at) > now ? "active" : "ended",
+  }));
+  return { campaigns };
+}
+
+export async function createCampaign(adminId: string, input: AdminCreateCampaignInput) {
+  const result = await insertCampaign({ ...input, passExpiresOn: input.passExpiresOn ?? null, createdBy: adminId });
+  if (result === "overlap") throw new AdminError("CAMPAIGN_OVERLAP");
+  if (result === "invalid") throw new AdminError("INVALID_INPUT");
+  await log(adminId, "campaign.create", "campaign", result, { ...input });
+}
+
+// En cours : terminée maintenant ; pas encore commencée : supprimée. Les pass déjà donnés restent à leurs comptes.
+export async function stopCampaign(adminId: string, id: number) {
+  const ended = await endCampaignNow(id);
+  if (ended !== null) return log(adminId, "campaign.end", "campaign", id, { name: ended });
+  const deleted = await deleteFutureCampaign(id);
+  if (deleted === null) throw new AdminError("NOT_FOUND");
+  await log(adminId, "campaign.delete", "campaign", id, { name: deleted });
 }
 
 const TRIP_PASSES_LIMIT = 100;

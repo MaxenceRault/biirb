@@ -37,7 +37,7 @@ export async function findRecentUsers(limit: number): Promise<RecentUserRow[]> {
   return rows;
 }
 
-export type AdminActionTarget = "user" | "post" | "archetype" | "settings" | "ticket" | "trip" | "dev_ticket";
+export type AdminActionTarget = "user" | "post" | "archetype" | "settings" | "ticket" | "trip" | "dev_ticket" | "campaign";
 
 export type NewAdminAction = {
   admin_id: string;
@@ -113,7 +113,7 @@ export async function findSales(from: string, to: string): Promise<{ rows: Sales
     db.query<SalesCounts>(
       `select
          (select count(*)::int from trip_pass where bmc_payment_id is null and created_at >= $1 and created_at < $2) as gifts,
-         (select count(*)::int from trip_pass where trip_id is null and user_id is null and refunded_at is null and revoked_at is null) as unassigned,
+         (select count(*)::int from trip_pass where trip_id is null and user_id is null and bmc_payment_id is not null and refunded_at is null and revoked_at is null) as unassigned,
          (select count(*)::int from trip_pass_order where created_at > now() - interval '24 hours') as open_orders,
          (select count(*)::int from trip where created_at >= $1 and created_at < $2) as trips_created,
          (select count(distinct t.id)::int from trip t join trip_pass p on p.trip_id = t.id

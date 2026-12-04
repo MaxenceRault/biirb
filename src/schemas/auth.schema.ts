@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOCALES } from "@/lib/locales";
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
@@ -21,6 +22,8 @@ export const registerSchema = z.strictObject({
   password: newPassword,
   // Case des CGU cochée : sans elle, pas de compte.
   acceptTerms: z.literal(true),
+  // Langue de la page d'inscription ; absente : français.
+  locale: z.enum(LOCALES).optional(),
 });
 
 export const forgotPasswordSchema = z.strictObject({ email });

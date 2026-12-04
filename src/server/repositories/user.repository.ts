@@ -1,4 +1,5 @@
 import "server-only";
+import type { AppLocale } from "@/lib/locales";
 import { DatabaseError } from "pg";
 import { PHOTO_BUCKET } from "@/server/repositories/post.repository";
 import type { UserRole } from "@/lib/roles";
@@ -17,7 +18,7 @@ export type PublicUser = {
   badge: UserRole;
 };
 
-export type UserWithPassword = PublicUser & { password_hash: string | null; banned_at: string | null };
+export type UserWithPassword = PublicUser & { password_hash: string | null; banned_at: string | null; locale: AppLocale };
 
 type NewUser = {
   email: string;
@@ -26,6 +27,7 @@ type NewUser = {
   password_hash: string;
   // Version des CGU acceptées (src/lib/legal.ts), enregistrée avec la date.
   terms_version: string;
+  locale: AppLocale;
 };
 
 // Jamais d'email ni de hash.
@@ -55,7 +57,7 @@ const UNIQUE_VIOLATION = "23505";
 export async function findUserByEmail(email: string): Promise<UserWithPassword | null> {
   const db = await getDb();
   const { rows } = await db.query<UserWithPassword>(
-    `select ${PUBLIC_COLUMNS}, password_hash, banned_at from users where email = $1`,
+    `select ${PUBLIC_COLUMNS}, password_hash, banned_at, locale from users where email = $1`,
     [email],
   );
   return rows[0] ?? null;
@@ -64,10 +66,10 @@ export async function findUserByEmail(email: string): Promise<UserWithPassword |
 export async function createUser(user: NewUser): Promise<PublicUser> {
   const db = await getDb();
   const { rows } = await db.query<PublicUser>(
-    `insert into users (email, username, display_name, password_hash, terms_version, terms_accepted_at)
-     values ($1, $2, $3, $4, $5, now())
+    `insert into users (email, username, display_name, password_hash, terms_version, terms_accepted_at, locale)
+     values ($1, $2, $3, $4, $5, now(), $6)
      returning ${PUBLIC_COLUMNS}`,
-    [user.email, user.username, user.display_name, user.password_hash, user.terms_version],
+    [user.email, user.username, user.display_name, user.password_hash, user.terms_version, user.locale],
   );
   return rows[0];
 }
@@ -80,6 +82,19 @@ export async function findProfileByUsername(username: string): Promise<ProfileUs
     [username],
   );
   return rows[0] ?? null;
+}
+
+// Langue du compte (emails, notifications, exports, Biirbou). Compte inconnu : null.
+export async function findUserLocale(id: string): Promise<AppLocale | null> {
+  const db = await getDb();
+  const { rows } = await db.query<{ locale: AppLocale }>("select locale from users where id = $1", [id]);
+  return rows[0]?.locale ?? null;
+}
+
+export async function updateUserLocale(id: string, locale: AppLocale): Promise<boolean> {
+  const db = await getDb();
+  const { rowCount } = await db.query("update users set locale = $2 where id = $1", [id, locale]);
+  return rowCount === 1;
 }
 
 export async function findProfileById(id: string): Promise<ProfileUser | null> {
@@ -181,12 +196,12 @@ export async function updateDisplayedBadge(id: string, badge: UserRole | null) {
 }
 
 // Destinataires des alertes internes (ex. demande de pass voyage) : jamais renvoyé au client.
-export async function findActiveAdminEmails(): Promise<string[]> {
+export async function findActiveAdminEmails(): Promise<{ email: string; locale: AppLocale }[]> {
   const db = await getDb();
-  const { rows } = await db.query<{ email: string }>(
-    "select email from users where role = 'admin' and banned_at is null and email is not null",
+  const { rows } = await db.query<{ email: string; locale: AppLocale }>(
+    "select email, locale from users where role = 'admin' and banned_at is null and email is not null",
   );
-  return rows.map((row) => row.email);
+  return rows;
 }
 
 // Admins assignables à un ticket (Kanban) : jamais d'email.

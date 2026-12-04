@@ -1,0 +1,2489 @@
+{
+  "ConfirmDialog": {
+    "cancel": "Back"
+  },
+  "Metadata": {
+    "title": "Biirb",
+    "description": "Biirb, your travel companion: get inspired by travellers' stories, plan your itinerary for free and enjoy the trip with Biirbou, your co-pilot."
+  },
+  "Navbar": {
+    "brand": "Biirb",
+    "home": "Biirb, back to home",
+    "searchLabel": "Search for a destination, a title or a story",
+    "searchPlaceholder": "Search a place, a title, a story…",
+    "askAi": "Ask Biirbou",
+    "mainNav": "Main navigation",
+    "explore": "Explore",
+    "plan": "Plan",
+    "login": "Log in",
+    "accountMenu": "Account menu",
+    "settings": "Settings",
+    "passes": "My trip passes",
+    "logout": "Log out",
+    "logoutFailed": "Couldn't log out: check your connection and try again.",
+    "search": "Search",
+    "admin": "Administration",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "support": "Support",
+    "language": "Language: {current}. Change language",
+    "languages": {
+      "fr": "Français",
+      "en": "English"
+    }
+  },
+  "Home": {
+    "title": "The community's latest trips",
+    "archetypesLabel": "Filter by story type",
+    "allArchetypes": "Trending",
+    "moreArchetypes": "{count, plural, one {# more type} other {# more types}}",
+    "fewerArchetypes": "Fewer types",
+    "empty": "No posts yet.",
+    "error": "Couldn't load posts. Please try again later.",
+    "newPost": "New post",
+    "loadingMore": "Loading stories…",
+    "loadMoreError": "Couldn't load more.",
+    "retry": "Try again",
+    "end": "You've seen it all!",
+    "searchTitle": "Results for “{query}”",
+    "searchCount": "{count, plural, =0 {No stories found} one {# story found} other {# stories found}}",
+    "searchEmpty": "No story matches your search. Try a country, a city or another word.",
+    "searchClear": "Clear search",
+    "metaTitle": "Explore stories",
+    "metaDescription": "All the travel stories of the Biirb community: filter by mood, search for a destination and find inspiration for your next trip."
+  },
+  "Landing": {
+    "hero": {
+      "label": "Welcome to Biirb",
+      "eyebrow": "Your travel companion",
+      "title": "Whether your trip is ready or not, Biirb is with you until you're home.",
+      "subtitle": "Get inspired by stories, build your itinerary and enjoy your trip with your co-pilot.",
+      "free": "Free, no credit card needed.",
+      "importSoon": "Coming soon: import your ready-made itinerary (PDF, Excel, text…)"
+    },
+    "angles": {
+      "change": {
+        "title": "Plans changed? Biirbou is with you during your trip.",
+        "subtitle": "Rain, fatigue, delay, closed venue: tell it what's happening, it reorganises your day and you approve."
+      },
+      "group": {
+        "title": "One trip pass for the whole group.",
+        "subtitle": "Plan the trip for free, invite your companions: a single purchase unlocks Biirbou in full for the whole group."
+      }
+    },
+    "cta": {
+      "create": "Create my trip for free",
+      "explore": "Explore stories"
+    },
+    "inspiration": {
+      "eyebrow": "Get inspired",
+      "title": "Follow in the footsteps of those who've been there",
+      "text": "Real stories, written by travellers. Biirbou uses them to build your schedule.",
+      "destinations": "Trending destinations",
+      "archetypes": "Explore by mood",
+      "postCount": "{count, plural, one {# story} other {# stories}}",
+      "explore": "Discover all stories",
+      "allArchetypes": "{count, plural, one {# more mood} other {All moods (+#)}}",
+      "recent": "Recent stories",
+      "carousel": {
+        "role": "carousel",
+        "label": "Recent stories from the community",
+        "slide": "story",
+        "position": "{index} of {total}",
+        "by": "by {author}",
+        "prev": "Previous stories",
+        "next": "Next stories"
+      }
+    },
+    "planning": {
+      "eyebrow": "Plan · free",
+      "title": "Your schedule in a few minutes, without paying",
+      "text": "Create an account, choose your destination: Biirbou takes care of the rest, and you stay in control of everything.",
+      "steps": {
+        "where": {
+          "title": "Choose where and when",
+          "text": "Up to {destinations} stops and {months} months of travel, alone or with up to {travelers} travellers."
+        },
+        "compose": {
+          "title": "Biirbou builds your schedule",
+          "text": "Day by day, based on the community's stories, the season and your wishes."
+        },
+        "adjust": {
+          "title": "Adjust everything as you like",
+          "text": "Add, edit or delete an activity, tick off your checklist, invite your companions and share expenses."
+        }
+      },
+      "cta": "Create my trip for free"
+    },
+    "copilot": {
+      "eyebrow": "Live the trip",
+      "title": "Biirbou, your co-pilot until you're home",
+      "text": "The schedule isn't set in stone: when plans change, Biirbou adapts with you.",
+      "features": {
+        "adapt": {
+          "title": "Adapt my day",
+          "text": "Rain, fatigue, delay, closed venue: it reorganises the day around what you tell it."
+        },
+        "now": {
+          "title": "What to do now?",
+          "text": "An idea for the free time you have left, based on your energy and where you are, if you choose to share it."
+        },
+        "edit": {
+          "title": "An alternative in one message",
+          "text": "Ask it to change an activity: you accept or decline each suggestion, and you can undo."
+        },
+        "memory": {
+          "title": "It remembers what matters",
+          "text": "Allergy, pace, mobility: Biirbou keeps what counts in mind, for the whole trip."
+        },
+        "group": {
+          "title": "Decide together",
+          "text": "A shared schedule, up to date for the whole group: everyone sees the changes and Biirbou's suggestions."
+        },
+        "budget": {
+          "title": "Budget under control",
+          "text": "Biirbou knows the planned and spent budget; shared expenses settle up, even in several currencies."
+        }
+      },
+      "honest": "Biirbou reads the weather for the coming days, not live traffic or closures: you tell it what changes, it handles the rest.",
+      "demo": {
+        "name": "Biirbou",
+        "question": "It's pouring with rain, what shall we do this afternoon?",
+        "answer": "I suggest swapping the walk in the park for the local museum, under cover and right next door.",
+        "proposal": "Replace “Walk in the park” with “Museum visit”",
+        "accept": "Accept",
+        "refuse": "Decline",
+        "accepted": "Activity replaced in the schedule",
+        "refused": "Suggestion declined",
+        "reasoning": ["Biirbou is putting away its umbrella", "Biirbou is reorganising the afternoon"],
+        "replyAccepted": "Done! The museum is in your schedule, and you stay dry. Enjoy the visit!",
+        "replyRefused": "No problem, we'll keep the walk. If the rain keeps up, I'll find you somewhere else to shelter.",
+        "replay": "Replay",
+        "caption": "Example of a chat with Biirbou during a trip: try answering it"
+      }
+    },
+    "pass": {
+      "eyebrow": "Trip pass",
+      "title": "One trip, one pass, the whole group benefits.",
+      "text": "The planner stays free. As departure approaches, the pass gives Biirbou and the trip tools their full power, for the whole group.",
+      "free": {
+        "title": "Free",
+        "subtitle": "To discover and plan",
+        "items": {
+          "stories": "Read all the stories, even without an account",
+          "generate": "Generate your trip and edit your schedule",
+          "share": "Invite your companions (up to {max} travellers)",
+          "expenses": "Share the group's expenses",
+          "ai": "{count, plural, one {Biirbou # time a day} other {Biirbou # times a day}}"
+        }
+      },
+      "premium": {
+        "title": "Trip pass",
+        "perTrip": "per trip",
+        "soon": "Coming soon",
+        "items": {
+          "ai": "Biirbou up to {count} times a day on this trip, and a chat 4 times longer",
+          "travel": "Walking and driving times between activities",
+          "day": "Regenerate a single day without touching the rest",
+          "exports": "PDF export, calendar (.ics) and Google Maps route for each day"
+        },
+        "terms": {
+          "group": "A single purchase: every invited member benefits, without paying",
+          "once": "One-off payment, no subscription",
+          "forever": "Valid forever on this trip"
+        }
+      },
+      "cta": "Create my trip for free",
+      "how": "You buy it from your trip, only if you need it."
+    },
+    "final": {
+      "title": "Get inspired, plan, enjoy: Biirb is with you until you're home.",
+      "steps": {
+        "inspire": {
+          "title": "Get inspired",
+          "text": "The community's stories and trending destinations."
+        },
+        "prepare": {
+          "title": "Plan",
+          "text": "A free schedule, built by Biirbou and editable as much as you like."
+        },
+        "live": {
+          "title": "Live it",
+          "text": "Biirbou, sharing and group expenses during the stay."
+        }
+      },
+      "cta": "Create my trip for free",
+      "explore": "Explore stories"
+    },
+    "install": {
+      "button": "Install the app",
+      "hint": "Biirb on your home screen, opening straight onto your trips.",
+      "ios": "On iPhone and iPad: tap Share, then “Add to Home Screen”."
+    },
+    "dots": {
+      "label": "Page sections",
+      "hero": "Welcome",
+      "inspiration": "Get inspired",
+      "planning": "Plan for free",
+      "copilot": "Biirbou, your co-pilot",
+      "pass": "Trip pass",
+      "final": "Let's go"
+    }
+  },
+  "CurrentTrip": {
+    "during": "Travelling · day {day} of {total}",
+    "upcoming": "Next trip · {days, plural, =0 {leaving today} one {leaving tomorrow} other {leaving in # days}}",
+    "today": "On today's schedule",
+    "empty": "Nothing planned today: ask Biirbou for an idea.",
+    "more": "{count, plural, one {and # more activity} other {and # more activities}}",
+    "adapt": "Adapt my day",
+    "prepare": "Prepare with Biirbou",
+    "open": "See the schedule"
+  },
+  "BackToTop": {
+    "label": "Back to top"
+  },
+  "HomeSidebar": {
+    "shortcutsLabel": "Shortcuts",
+    "newPost": "New story",
+    "plan": "Plan a trip",
+    "trendingTitle": "Trending destinations",
+    "postCount": "{count, plural, one {# story} other {# stories}}",
+    "plannerTitle": "Your trip, for free",
+    "plannerText": "Biirbou builds your schedule from the community's stories, then keeps you company during the trip.",
+    "plannerCta": "Create my trip for free"
+  },
+  "Profile": {
+    "metaTitle": "My profile",
+    "loadError": "Couldn't load your profile. Please try again later.",
+    "edit": "Edit profile",
+    "noLocation": "City not set",
+    "stats": {
+      "location": "Current base",
+      "stories": "Published stories",
+      "storiesValue": "{count, plural, =0 {No stories} one {# story} other {# stories}}",
+      "memberSince": "Member since"
+    },
+    "tabsLabel": "Profile content",
+    "tabs": {
+      "stories": "Published stories",
+      "itineraries": "Biirbou itineraries",
+      "saved": "Saved"
+    },
+    "empty": {
+      "stories": "You haven't published any stories yet.",
+      "itineraries": "No itineraries yet.",
+      "saved": "Nothing saved yet."
+    },
+    "createItinerary": "Create an itinerary",
+    "stories": {
+      "hide": "Hide",
+      "show": "Show",
+      "delete": "Delete",
+      "confirmDelete": "Permanently delete this story? This can't be undone.",
+      "confirmDeleteYes": "Yes, delete"
+    },
+    "form": {
+      "title": "Edit my details",
+      "avatar": "Avatar",
+      "avatarCurrent": "Current avatar",
+      "avatarOption": "Avatar option {number}",
+      "avatarShuffle": "Other options",
+      "displayName": "Display name",
+      "username": "Username",
+      "usernameHint": "3 to 30 characters: lowercase letters, numbers and _",
+      "location": "City / base",
+      "locationPlaceholder": "London, United Kingdom",
+      "privacy": "Privacy",
+      "isPrivate": "Private profile",
+      "isPrivateHint": "Visitors only see your name, username and avatar. Your stories remain visible in the feed.",
+      "showSaved": "Show my saved stories on my public profile",
+      "showSavedHint": "Off by default. No effect if your profile is private.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Profile updated.",
+      "images": "Photo and colour",
+      "photo": "Profile photo",
+      "photoHint": "Replaces the blobatar. JPEG, PNG or WebP, 3 MB maximum.",
+      "chooseImage": "Choose an image",
+      "removeImage": "Remove",
+      "uploading": "Uploading…",
+      "backgroundColor": "Background colour",
+      "colorOption": "Colour {number}",
+      "noColor": "No colour (neutral background)"
+    },
+    "errors": {
+      "USERNAME_TAKEN": "This username is already taken.",
+      "INVALID_INPUT": "Check the form fields.",
+      "UNAUTHORIZED": "Your session has expired. Log in again.",
+      "TOO_MANY_REQUESTS": "Too many changes. Try again in a few minutes.",
+      "NOT_FOUND": "This story no longer exists.",
+      "INTERNAL_ERROR": "Something went wrong. Please try again later.",
+      "PAYLOAD_TOO_LARGE": "Image too large: 3 MB maximum.",
+      "LENGTH_REQUIRED": "Upload failed. Please try again.",
+      "PENDING_REVIEW": "This story is awaiting review by the moderators."
+    },
+    "itinerariesError": "Couldn't load your itineraries. Please try again later.",
+    "badges": {
+      "title": "My badge",
+      "hint": "Choose the badge shown next to your name: on your profile, your stories and your comments. Publish stories or like other people's to unlock more.",
+      "progressPosts": "{count}/{total} stories published",
+      "progressLikes": "{count}/{total} stories liked",
+      "locked": "Not unlocked yet",
+      "error": "Couldn't change badge. Please try again."
+    },
+    "deleteAccount": {
+      "title": "Delete my account",
+      "intro": "Your stories, photos and profile will be permanently deleted. You'll first see what happens to your trips.",
+      "open": "Delete my account…",
+      "dialogTitle": "Delete your account?",
+      "dialogText": "It's final: nothing can be recovered.",
+      "close": "Close",
+      "ownedShared": "{count, plural, =0 {None of your trips is shared.} one {# shared trip goes to another member, who becomes its owner.} other {# shared trips go to another member, who becomes their owner.}}",
+      "ownedAlone": "{count, plural, =0 {No trips are deleted.} one {# trip that only you follow is deleted, with its expenses.} other {# trips that only you follow are deleted, with their expenses.}}",
+      "memberOf": "{count, plural, =0 {You're not a member of any other traveller's trip.} one {You leave # trip belonging to another traveller.} other {You leave # trips belonging to other travellers.}}",
+      "stories": "Your stories, photos, comments, likes and saves are deleted.",
+      "walletPasses": "{count, plural, one {# trip pass not yet activated is lost: it can no longer be used.} other {# trip passes not yet activated are lost: they can no longer be used.}}",
+      "kept": "Kept, with no link to you: your name on expenses already shared with other members, and your pass purchases and donations, without your email (accounting obligations). Passes activated on a trip handed over to a member stay active.",
+      "password": "Your password, to confirm",
+      "back": "Back",
+      "confirm": "Delete permanently",
+      "deleting": "Deleting…",
+      "errors": {
+        "INVALID_CREDENTIALS": "Incorrect password.",
+        "ADMIN_ACCOUNT": "An administrator account can't be deleted: first ask another admin to remove this role from you.",
+        "TOO_MANY_REQUESTS": "Too many attempts. Try again in a few minutes.",
+        "generic": "Deletion failed. Try again in a moment."
+      }
+    }
+  },
+  "PublicProfile": {
+    "metaTitle": "{name} (@{username})",
+    "private": "This profile is private",
+    "privateHint": "Their stories remain visible in the feed.",
+    "empty": {
+      "stories": "{name} hasn't published any stories yet.",
+      "saved": "No saved stories yet."
+    }
+  },
+  "ApiDocs": {
+    "metaTitle": "API documentation"
+  },
+  "Post": {
+    "back": "Back to stories",
+    "breadcrumb": "Breadcrumb",
+    "share": "Share",
+    "like": "Like ({count, plural, =0 {no likes} one {# like} other {# likes}})",
+    "unlike": "Unlike ({count, plural, =0 {no likes} one {# like} other {# likes}})",
+    "save": "Save",
+    "saved": "Saved",
+    "linkCopied": "Link copied",
+    "readingTime": "{minutes} min read",
+    "writtenBy": "Written by {name}",
+    "tagsLabel": "Places in this story",
+    "tripInfo": "Trip details",
+    "destination": "Destination",
+    "dates": "Dates",
+    "duration": "Duration",
+    "durationValue": "{days, plural, one {# day} other {# days}}",
+    "archetype": "Story type",
+    "aiTitle": "Biirbou itinerary",
+    "aiText": "Soon, Biirbou will be able to turn this story into a personalised itinerary, ready to add to your planner.",
+    "openPlanner": "Open the planner",
+    "likeCount": "{count, plural, =0 {No likes} one {# like} other {# likes}}",
+    "bodyPhotoAlt": "Photo from the story “{title}”",
+    "viewAuthorProfile": "View profile"
+  },
+  "Tags": {
+    "metaTitle": "Stories: {place}",
+    "back": "Back to stories",
+    "title": "Stories: {place}",
+    "count": "{count, plural, =0 {No stories} one {# story} other {# stories}}",
+    "empty": "No stories for this place yet."
+  },
+  "TravelCard": {
+    "cta": "Discover this trip"
+  },
+  "ProfileLink": {
+    "avatarLabel": "View {name}'s profile"
+  },
+  "Footer": {
+    "brand": "Biirb",
+    "rights": "© 2026 Biirb. All rights reserved.",
+    "patron": "Become a patron",
+    "patronPitch": "Brb is free: support the project",
+    "legal": {
+      "terms": "Terms of use",
+      "sales": "Terms of sale",
+      "notice": "Legal notice",
+      "privacy": "Privacy"
+    },
+    "legalLabel": "Legal information"
+  },
+  "PasswordInput": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "Auth": {
+    "metaTitle": "Log in",
+    "fields": {
+      "name": "Name",
+      "namePlaceholder": "Alex Morgan",
+      "email": "Email address",
+      "emailPlaceholder": "you@example.com",
+      "password": "Password",
+      "passwordPlaceholder": "••••••••",
+      "confirmPassword": "Confirm password"
+    },
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Log in to access your Biirbou itineraries, maps and saved guides.",
+      "forgot": "Forgot your password?",
+      "remember": "Stay logged in on this device",
+      "submit": "Log in",
+      "switchPrompt": "No account yet?",
+      "switchLink": "Create an account"
+    },
+    "register": {
+      "title": "Create an account",
+      "subtitle": "Free: plan your trip with Biirbou, invite your companions and share your stories.",
+      "submit": "Create my account",
+      "switchPrompt": "Already have an account?",
+      "switchLink": "Log in",
+      "acceptTerms": "I accept the <terms>terms of use</terms> and have read the <privacy>privacy policy</privacy>."
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "subtitle": "Enter your email: we'll send you a link to reset your password.",
+      "submit": "Send the link",
+      "switchPrompt": "Remembered it?",
+      "switchLink": "Back to login",
+      "sending": "Sending…",
+      "sent": "If an account exists with this address, an email has just been sent with a link to choose a new password. Remember to check your spam.",
+      "errors": {
+        "INVALID_INPUT": "Invalid email address.",
+        "TOO_MANY_REQUESTS": "Too many requests. Please try again later.",
+        "MAIL_UNAVAILABLE": "Sending emails is temporarily unavailable. Please try again later.",
+        "INTERNAL_ERROR": "Something went wrong. Please try again later."
+      }
+    },
+    "errors": {
+      "INVALID_CREDENTIALS": "Invalid credentials.",
+      "EMAIL_TAKEN": "An account already exists with this email address.",
+      "INVALID_INPUT": "Check the form fields.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Try again in a few minutes.",
+      "INTERNAL_ERROR": "Something went wrong. Please try again later.",
+      "PASSWORD_MISMATCH": "The passwords don't match.",
+      "ACCOUNT_BANNED": "This account has been suspended by the moderators."
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "submit": "Save",
+      "saving": "Saving…",
+      "success": "Password changed. You've been logged out of all your devices: log in with the new password.",
+      "toLogin": "Log in",
+      "invalidLink": "This link is incomplete. Open the link you received by email, or request a new one.",
+      "newLink": "Request a new link",
+      "switchPrompt": "Remembered it?",
+      "switchLink": "Back to login",
+      "errors": {
+        "INVALID_INPUT": "The password must be at least 8 characters long.",
+        "INVALID_RESET_TOKEN": "This link has expired or has already been used. Request a new one.",
+        "TOO_MANY_REQUESTS": "Too many attempts. Try again in a few minutes.",
+        "INTERNAL_ERROR": "Something went wrong. Please try again later."
+      }
+    }
+  },
+  "PostEditor": {
+    "metaTitle": "New story",
+    "heading": "New travel story",
+    "fields": {
+      "title": "Title",
+      "titlePlaceholder": "Where did you go? E.g. Silent dawn in the Arashiyama bamboo grove",
+      "shortDescription": "Short description",
+      "shortDescriptionPlaceholder": "A catchy sentence about your trip…",
+      "longDescription": "Long description",
+      "longDescriptionPlaceholder": "Tell us about your trip…"
+    },
+    "placesError": "Couldn't load places. Please try again.",
+    "photo": {
+      "title": "Cover photo",
+      "add": "Add a photo",
+      "hint": "JPEG, PNG or WebP · 5 MB maximum",
+      "previewAlt": "Cover photo preview",
+      "remove": "Remove the photo",
+      "alt": "Describe the photo",
+      "altPlaceholder": "E.g. Kyoto alley at sunrise, lanterns still lit"
+    },
+    "tags": {
+      "title": "Tags",
+      "inputLabel": "Add a place as a tag",
+      "placeholder": "City or country…",
+      "remove": "Remove the tag {name}"
+    },
+    "submit": "Publish the story",
+    "errors": {
+      "INVALID_INPUT": "Check the form fields.",
+      "TOO_MANY_REQUESTS": "Too many posts. Please try again later.",
+      "PAYLOAD_TOO_LARGE": "The photo is too large (5 MB maximum).",
+      "INTERNAL_ERROR": "Something went wrong. Please try again later.",
+      "CONTENT_REJECTED": "Your story doesn't follow the community rules. Edit it, then try again.",
+      "EMPTY_BODY": "Write your story before publishing."
+    },
+    "moderation": {
+      "checking": "Checking the story…",
+      "pendingReview": "Thank you! Your story is saved: it will be visible as soon as a moderator has reviewed it.",
+      "profileLink": "See my profile"
+    },
+    "editor": {
+      "toolbar": "Story formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "size": "Text size",
+      "sizes": {
+        "small": "Small",
+        "normal": "Normal",
+        "large": "Large",
+        "xlarge": "Extra large"
+      },
+      "bulletList": "Bulleted list",
+      "photo": "Insert a photo ({max} maximum)",
+      "photoError": "This photo couldn't be added. Try a JPEG, PNG or WebP image."
+    }
+  },
+  "TripContextBar": {
+    "destination": "Destination",
+    "destinations": "Trip stops",
+    "destinationPlaceholder": "City or country…",
+    "destinationAddPlaceholder": "Add a stop…",
+    "destinationRemove": "Remove {place}",
+    "destinationsFull": "{max} stops maximum",
+    "destinationPick": "Choose a destination from the list.",
+    "timeline": "Trip dates",
+    "archetype": "Story type",
+    "archetypePlaceholder": "Choose a type",
+    "travelers": "Travellers",
+    "travelersCount": "{count, plural, one {# traveller} other {# travellers}}",
+    "placesError": "Couldn't load places. Please try again.",
+    "placeNotFound": "Place not found: choose the nearest city or region.",
+    "placeNotFoundTrip": "Your city isn't in the list? Choose the nearest region or city, and write it in your wishes for Biirbou."
+  },
+  "Planner": {
+    "map": {
+      "title": "Trip map",
+      "label": "Map of the trip's stops",
+      "error": "The map couldn't load. Please try again later.",
+      "offline": "The map needs a connection: it'll be back as soon as you're online. The cities and dates remain in the schedule."
+    },
+    "metaTitle": "Planner",
+    "heading": "My trips",
+    "subheading": "Choose a destination, your dates and your travel style: Biirbou builds a schedule from the community's stories, then stays your co-pilot during the stay to adapt it to the slightest hiccup.",
+    "create": {
+      "offline": "Offline: creating, importing or generating a trip needs a connection. Trips already opened on this device can still be viewed.",
+      "title": "New trip",
+      "submit": "Generate my trip with Biirbou",
+      "wishesLabel": "Your wishes for Biirbou (optional)",
+      "wishesPlaceholder": "E.g.: I want to cross Japan from north to south, from Sapporo to Fukuoka via Tokyo and Kyoto. On 12 April I've already booked a ryokan in Hakone.",
+      "wishesHint": "Order of visits, cities not to miss, days already planned, pace, budget: Biirbou takes them into account and builds the most logical route.",
+      "wishesCount": "{count}/{max}",
+      "reasoning": [
+        "Biirbou is spreading its wings",
+        "Biirbou is flying over the community's stories",
+        "Biirbou is checking the weather (and getting out the umbrella)",
+        "Biirbou is negotiating with the monsoon",
+        "Biirbou is folding the map… the wrong way",
+        "Biirbou is dodging tourist traps",
+        "Biirbou is squeezing the budget into the suitcase",
+        "Biirbou is booking a window seat",
+        "Biirbou is looking for the best croissant in town",
+        "Biirbou got the time zone wrong",
+        "Biirbou is pecking at the best spots",
+        "Biirbou is packing its suitcase"
+      ],
+      "quota": "{count, plural, =0 {Biirbou's day is over: it'll be back tomorrow!} one {Biirbou can still help you # time today.} other {Biirbou can still help you # times today.}}",
+      "next": "Next: fine-tune my wishes",
+      "back": "Back"
+    },
+    "list": {
+      "title": "Your trips with Biirbou",
+      "empty": "No trips yet. Plan your first trip above.",
+      "activities": "{count, plural, =0 {No activities} one {# activity} other {# activities}}",
+      "loadError": "Couldn't load your trips. Please try again."
+    },
+    "undo": {
+      "messages": {
+        "suggestion": "{count, plural, one {Biirbou's suggestion applied} other {# of Biirbou's suggestions applied}} {when}.",
+        "regenerate": "Biirbou reimagined the schedule {when}.",
+        "regenerate_day": "Biirbou regenerated a day {when}."
+      },
+      "hint": "Can be undone for {hours} h, as long as the schedule isn't edited.",
+      "action": "Undo",
+      "undoing": "Undoing…",
+      "confirmRegenerate": {
+        "title": "Go back to the previous schedule?",
+        "message": "The activities, checklist and budget go back to how they were before Biirbou reimagined them.",
+        "action": "Go back"
+      }
+    },
+    "notes": {
+      "tripTitle": "Trip notepad",
+      "tripHint": "Visible to all members of the trip. Biirbou doesn't read it.",
+      "tripEmpty": "Nothing yet. Jot down your booking codes, addresses, contacts or ideas here.",
+      "show": "Show",
+      "hide": "Hide",
+      "add": "Write a note",
+      "edit": "Edit",
+      "placeholder": "Link, meeting time, instructions…",
+      "itemLabel": "Note for “{title}”",
+      "itemAdd": "Add a note",
+      "itemShow": "Show the note",
+      "itemHide": "Hide the note"
+    },
+    "trip": {
+      "route": "Stops:",
+      "travelers": "{count, plural, one {# traveller} other {# travellers}}",
+      "moreStops": "{count, plural, one {+ # stop} other {+ # stops}}",
+      "wishesTitle": "Your wishes for Biirbou",
+      "defaultTitle": "{destination} in {count, plural, one {# day} other {# days}}",
+      "breadcrumb": "My trips",
+      "editTitle": "Edit the title",
+      "titleLabel": "Trip title",
+      "save": "Save",
+      "cancel": "Cancel",
+      "regenerate": "Reimagine",
+      "regenerating": "Biirbou is reimagining…",
+      "regenerateConfirm": {
+        "title": "Reimagine the schedule?",
+        "message": "Biirbou replaces all the activities (except locked ones), the checklist and the budget. You can undo for {hours} h.",
+        "action": "Reimagine"
+      },
+      "delete": "Delete",
+      "deleteConfirm": {
+        "title": "Delete this trip?",
+        "message": "The schedule, expenses and chat are permanently deleted, for all members.",
+        "action": "Delete the trip"
+      },
+      "dates": "{start} – {end}",
+      "budgetChip": "Budget: €{total}",
+      "budgetChipTarget": "Budget: €{total} / €{target} planned",
+      "aiSynced": "Imagined by Biirbou · {when}",
+      "sources": "{count, plural, =0 {No matching stories: general schedule} one {Based on # traveller's story} other {Based on # travellers' stories}}",
+      "loadError": "Couldn't load this trip.",
+      "notFound": "This trip doesn't exist or doesn't belong to you.",
+      "back": "Back to my trips",
+      "seasonTitle": "At this time of year",
+      "idLabel": "Trip ID:",
+      "copyId": "Copy",
+      "idCopied": "Copied!",
+      "wishesEdit": "Edit",
+      "wishesAdd": "Add",
+      "wishesEmpty": "Nothing yet. Pace, places not to miss, constraints, bookings already made: Biirbou uses them in the chat and when it regenerates.",
+      "wishesHint": "Biirbou rereads them with every message and every regeneration."
+    },
+    "days": {
+      "title": "Schedule",
+      "label": "Day {number}",
+      "dayTab": "Day {number} · {date}",
+      "heading": "Day {number} — {date}",
+      "count": "{count, plural, =0 {No activities} one {# activity} other {# activities}}",
+      "empty": "No activities that day.",
+      "regenerate": "Regenerate this day",
+      "regenerating": "Generating the day…",
+      "regenerateConfirm": {
+        "title": "Regenerate this day?",
+        "message": "Biirbou replaces this day's activities, except locked ones; the other days don't change. You can undo for {hours} h.",
+        "action": "Regenerate"
+      },
+      "maps": "Route of the day",
+      "today": "Today"
+    },
+    "travel": {
+      "label": "Travel from “{from}” to “{to}”",
+      "walk": "On foot:",
+      "drive": "By car:",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h {minutes}",
+      "estimate": "Estimated travel times, without public transport or traffic",
+      "sources": "Travel time sources",
+      "credit": "Calculated with <ors>© openrouteservice.org</ors> (HeiGIT), from <osm>© OpenStreetMap contributors</osm> data.",
+      "unavailable": "Travel times unavailable for now.",
+      "deferred": "Some travel times will arrive later."
+    },
+    "item": {
+      "impacted": "Affected by the hiccup: {reason}",
+      "pinned": "Locked",
+      "pinnedHint": "No one can edit or delete it, not even Biirbou: unlock it first.",
+      "pin": "Lock the activity {title}",
+      "unpin": "Unlock the activity {title}",
+      "edit": "Edit the activity {title}",
+      "delete": "Delete the activity {title}",
+      "source": "Inspired by the story:",
+      "add": "Add an activity",
+      "time": "Time",
+      "title": "Activity",
+      "titlePlaceholder": "E.g. Stroll through Nishiki market",
+      "description": "Description",
+      "descriptionPlaceholder": "Details, address, tips…",
+      "category": "Category",
+      "save": "Save",
+      "cancel": "Cancel",
+      "actions": "Actions for the activity {title}",
+      "hints": {
+        "ask": "Ask Biirbou a question or for an alternative",
+        "pin": "Lock: no one can edit or delete it any more, not even Biirbou",
+        "unpin": "Unlock to be able to edit or delete it",
+        "edit": "Change the day, time, title or description",
+        "delete": "Remove from the schedule"
+      },
+      "menu": {
+        "ask": "Ask Biirbou",
+        "pin": "Lock",
+        "unpin": "Unlock",
+        "edit": "Edit",
+        "delete": "Delete"
+      },
+      "deleteConfirm": {
+        "title": "Delete this activity?",
+        "message": "“{title}” will be removed from the schedule. This deletion can't be undone.",
+        "action": "Delete"
+      },
+      "duration": "Duration",
+      "durationUnknown": "Not specified",
+      "durationMinutes": "{minutes} min",
+      "durationHours": "{rest, plural, =0 {{hours} h} other {{hours} h {minutes}}}"
+    },
+    "categories": {
+      "transport": "Transport",
+      "lodging": "Accommodation",
+      "activity": "Activity",
+      "food": "Meal"
+    },
+    "tasks": {
+      "title": "Preparation checklist",
+      "progress": "{done}/{total} done",
+      "empty": "No tasks.",
+      "addLabel": "New task",
+      "addPlaceholder": "Add a task or a reminder…",
+      "add": "Add",
+      "delete": "Delete the task {label}"
+    },
+    "budget": {
+      "title": "Estimated budget",
+      "total": "€{total}",
+      "totalWithTarget": "€{total} / €{target}",
+      "target": "Planned budget (€)",
+      "targetPlaceholder": "Optional",
+      "lodging": "Accommodation",
+      "transit": "Transport",
+      "dining": "Meals",
+      "activities": "Activities",
+      "save": "Save the budget",
+      "saved": "Budget saved."
+    },
+    "chat": {
+      "acceptAll": "Accept all ({count})",
+      "disruption": {
+        "label": "Hiccup spotted by Biirbou",
+        "day": "day {number} ({date})",
+        "impacted": "Affected activities",
+        "none": "No planned activity is affected."
+      },
+      "empty": "E.g. “I want to go skydiving”, “A cheap local restaurant on day 2?”, “What to do if it rains?”",
+      "label": "Message for Biirbou",
+      "placeholder": "Your question about this trip…",
+      "send": "Send",
+      "reasoning": [
+        "Biirbou is smoothing its feathers",
+        "Biirbou is leafing through your stories",
+        "Biirbou is thinking twice before it tweets",
+        "Biirbou is checking its compass",
+        "Biirbou is looking for a slot between two museums",
+        "Biirbou is chirping an answer"
+      ],
+      "offTopic": "I'm here for your trip! Tell me a wish or a question about your stay.",
+      "suggestions": "Suggested activities",
+      "suggestionWhen": "Day {number} · {date} · {time}",
+      "yes": "Yes",
+      "no": "No",
+      "rejected": "Declined",
+      "remaining": "{count, plural, one {# more message possible for this trip} other {# more messages possible for this trip}}",
+      "actions": {
+        "add": "Addition",
+        "update": "Change",
+        "delete": "Removal"
+      },
+      "questions": {
+        "add": "Add it to the schedule?",
+        "update": "Apply this change?",
+        "delete": "Remove it from the schedule?"
+      },
+      "applied": {
+        "add": "Added to the schedule",
+        "update": "Change applied",
+        "delete": "Removed from the schedule"
+      },
+      "before": "Before: {date} · {time} · {title}",
+      "quotaReached": "Biirbou's day is over: it'll be back tomorrow. With the trip pass, it can help you more often on this trip.",
+      "quotaReachedPass": "Biirbou's day is over: it'll be back tomorrow!",
+      "upgrade": "Trip pass",
+      "left": "{count, plural, =0 {Biirbou's day is over: it'll be back tomorrow.} one {Biirbou can still help you <strong># time</strong> today.} other {Biirbou can still help you <strong># times</strong> today.}}",
+      "preview": {
+        "open": "See before / after",
+        "title": "Before / after",
+        "description": "Your schedule if you accept these suggestions. Nothing changes until you accept.",
+        "day": "Day {number} · {date}",
+        "before": "Before",
+        "after": "After",
+        "empty": "No activities",
+        "kept": "Locked",
+        "changes": {
+          "added": "Added",
+          "updated": "Changed",
+          "moved": "Moved",
+          "removed": "Removed"
+        },
+        "skipped": "{count, plural, one {One suggestion won't apply: its activity has been locked or removed in the meantime.} other {# suggestions won't apply: their activity has been locked or removed in the meantime.}}",
+        "back": "Back",
+        "close": "Close",
+        "accept": "{count, plural, one {Accept the suggestion} other {Accept all (#)}}"
+      }
+    },
+    "whatNow": {
+      "open": "What to do now?",
+      "title": "What to do now?",
+      "description": "Day {number} of the trip: Biirbou looks for an idea for right now, based on the local time and the free time before your next activity.",
+      "message": "What to do now?",
+      "energy": {
+        "label": "How are you feeling?",
+        "tired": "Tired",
+        "motivated": "Motivated",
+        "relaxed": "In the mood to relax"
+      },
+      "where": {
+        "label": "Where are you?",
+        "locate": "Use my location",
+        "locating": "Locating…",
+        "located": "Location shared, to within 1 km",
+        "forget": "Remove",
+        "placeLabel": "Or I'm at…",
+        "placeholder": "A neighbourhood, a place (e.g. Shibuya)",
+        "privacy": "Everything is optional. Your location is rounded to within 1 km, is used for this question only and is never saved.",
+        "errors": {
+          "denied": "Location refused by the browser: tell us where you are instead.",
+          "unavailable": "Location not found for now: tell us where you are instead.",
+          "unsupported": "This browser doesn't share a location: tell us where you are instead."
+        }
+      },
+      "submit": "Ask Biirbou",
+      "cancel": "Back"
+    },
+    "errors": {
+      "INVALID_INPUT": "Check the form fields.",
+      "TRIP_TOO_LONG": "A trip lasts 3 months at most: shorten the dates.",
+      "INSTRUCTIONS_REJECTED": "Biirbou can't follow these wishes: simply describe your trip (stops, dates, planned activities).",
+      "TOO_MANY_REQUESTS": "Too many requests to Biirbou. Try again in an hour.",
+      "AI_UNAVAILABLE": "Biirbou couldn't generate the schedule. Try again in a moment.",
+      "NOT_FOUND": "Item not found.",
+      "UNAUTHORIZED": "Your session has expired. Log in again.",
+      "INTERNAL_ERROR": "Something went wrong. Please try again later.",
+      "CHAT_LIMIT_REACHED": "You've reached the message limit for this trip.",
+      "DAILY_LIMIT_REACHED": "Biirbou's day is over: it can help you again tomorrow!",
+      "AI_DISABLED": "Biirbou is taking a break for now. Try again a little later.",
+      "FORBIDDEN": "You don't have permission for this action.",
+      "PASS_REQUIRED": "This feature is part of the trip pass.",
+      "PASS_ALREADY_ACTIVE": "This trip already has the trip pass.",
+      "PASS_UNAVAILABLE": "The trip pass isn't on sale at the moment.",
+      "SUGGESTION_OUTDATED": "This suggestion is no longer valid: the activity it concerns has been edited or deleted in the meantime.",
+      "NOTHING_TO_UNDO": "There's nothing left to undo: the 24-hour window has passed.",
+      "PLAN_CHANGED": "The schedule has been edited since: this change by Biirbou can no longer be undone.",
+      "ITEM_LOCKED": "An activity is locked: unlock it first to edit it, delete it or undo this change.",
+      "NO_WALLET_PASS": "You have no more passes to activate (already used or deadline passed).",
+      "TRIP_FROZEN": "The trip is over: its schedule is frozen. Note what you actually did in your journal (After tab).",
+      "PAST_LOCKED": "Biirbou no longer changes days of the trip that have already passed.",
+      "TRIP_NOT_OVER": "The travel journal opens the day after the last day.",
+      "JOURNAL_LOCKED": "This journal is finalised and can no longer be edited."
+    },
+    "pass": {
+      "title": "Trip pass",
+      "hint": "Unlock the premium tools of this trip, for all its members. A single payment, valid forever on this trip.",
+      "benefits": {
+        "ai": "Biirbou helps you much more often each day on this trip, and the chat is 4 times longer",
+        "travel": "Walking and driving times between activities",
+        "day": "Regenerate a single day without touching the rest of the schedule",
+        "exports": "PDF export, calendar (.ics) and Google Maps route for each day"
+      },
+      "ownerOnly": "The owner or an editor of the trip can add the pass to it. All members then benefit.",
+      "unavailable": "The trip pass will be available soon.",
+      "active": "Trip pass",
+      "locked": "{feature}: included in the trip pass",
+      "teaser": "Biirbou helps you more often, PDF and calendar exports, Maps routes… for all the members of this trip.",
+      "discover": "Discover the trip pass",
+      "discoverPrice": "Discover the trip pass · {price}",
+      "soon": "Coming soon",
+      "terms": "One-off payment, no subscription. A single purchase for this trip: every invited member benefits without paying in turn.",
+      "welcome": "Trip pass activated! Invite your companions: they benefit straight away, without paying anything.",
+      "welcomeClose": "Close",
+      "walletTeaser": "{count, plural, one {You have # trip pass to use: activate it on this trip for the whole group.} other {You have # trip passes to use: activate one on this trip for the whole group.}}",
+      "walletOpen": "Use one of my passes",
+      "walletOwned": "{count, plural, one {You have # trip pass to use.} other {You have # trip passes to use.}}",
+      "walletExpiry": "To be activated before {date}.",
+      "walletActivate": "Activate a pass on this trip",
+      "choose": "Buy the pass · {price}",
+      "chooseHint": "A pass for this trip, or a bundle to activate whenever you like on your trips."
+    },
+    "export": {
+      "csv": "CSV",
+      "pdf": "PDF",
+      "calendar": "Calendar",
+      "columns": {
+        "day": "Day",
+        "date": "Date",
+        "time": "Time",
+        "category": "Category",
+        "title": "Activity",
+        "description": "Description",
+        "source": "Source story",
+        "end": "End"
+      },
+      "templatesLabel": "PDF template",
+      "templates": {
+        "classic": "Classic",
+        "table": "Table",
+        "booklet": "Travel journal"
+      },
+      "templateHints": {
+        "classic": "The full schedule in sequence (A4)",
+        "table": "Days in columns, coloured cells (A4 landscape)",
+        "booklet": "One chapter per city with its map, drawings and a page per day to write on (A5, no budget)"
+      }
+    },
+    "share": {
+      "open": "Share",
+      "title": "Share the trip",
+      "hintOwner": "Invite your travel companions: editor (edits the schedule and expenses) or viewer (views and adds their own expenses).",
+      "hintMember": "The people who have access to this trip.",
+      "membersLabel": "Trip members",
+      "you": "(you)",
+      "roleLabel": "{name}'s role",
+      "roles": {
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer"
+      },
+      "yourRole": {
+        "editor": "Shared with you · editor",
+        "viewer": "Shared with you · viewer"
+      },
+      "sharedBy": "Shared by {name}",
+      "viewerChat": "As a viewer, you can read the chat but not write to Biirbou.",
+      "leave": "Leave the trip",
+      "leaveConfirm": {
+        "title": "Leave this trip?",
+        "message": "You'll no longer have access to it, unless invited again.",
+        "action": "Leave the trip"
+      },
+      "remove": "Remove {name}",
+      "removeConfirm": {
+        "title": "Remove {name} from the trip?",
+        "message": "This member will no longer have access to the trip, unless invited again.",
+        "action": "Remove"
+      },
+      "inviteTitle": "Invite by username",
+      "usernamePlaceholder": "exact username, e.g. julie_travels",
+      "inviteRole": "Role of the invited person",
+      "invite": "Invite",
+      "linkTitle": "Invitation link",
+      "linkRole": "Role given by the link",
+      "createLink": "Create a link",
+      "linkLabel": "Invitation link to copy",
+      "copy": "Copy",
+      "copied": "Copied!",
+      "linkHint": "Anyone logged in who opens this link joins the trip as {role, select, editor {an editor} other {a viewer}}. Valid for 7 days, shown only once: copy it now.",
+      "pendingTitle": "Pending invitations",
+      "linkInvitation": "Invitation link",
+      "expires": "Expires on {date}",
+      "revoke": "Cancel the invitation",
+      "receivedTitle": "{count, plural, one {Invitation received} other {Invitations received}}",
+      "receivedFrom": "{name} invites you as {role, select, editor {an editor} other {a viewer}} · {dates}",
+      "accept": "Accept",
+      "decline": "Decline",
+      "joinMetaTitle": "Join a trip",
+      "joinTitle": "Join a trip",
+      "joining": "Opening the trip…",
+      "joinLogin": "Log in or create an account to join this trip: you'll be added automatically.",
+      "login": "Log in",
+      "register": "Create an account",
+      "joinInvalid": "This invitation link is no longer valid (expired or cancelled). Ask for a new one.",
+      "backToTrips": "Back to my trips",
+      "errors": {
+        "INVALID_INPUT": "Check the username: you can't invite yourself.",
+        "USER_NOT_FOUND": "No user with this username.",
+        "ALREADY_MEMBER": "This person is already part of the trip.",
+        "TOO_MANY_REQUESTS": "Too many invitations at once. Try again in a few minutes.",
+        "FORBIDDEN": "Only the trip owner can manage members.",
+        "NOT_FOUND": "Item not found.",
+        "INTERNAL_ERROR": "Something went wrong. Please try again later.",
+        "TRIP_FULL": "This trip is full: 10 travellers maximum (members, pending invitations and participants without an account)."
+      }
+    },
+    "views": {
+      "label": "Trip view",
+      "plan": "Schedule",
+      "expenses": "Expenses",
+      "table": "Table",
+      "today": "Today",
+      "recap": "My journal"
+    },
+    "expenses": {
+      "add": "New expense",
+      "title": "Expenses",
+      "total": "Total: {amount}",
+      "empty": "No expenses yet. Add the first one: we'll work out who owes what to whom.",
+      "paidBy": "Paid by {name} · {date}",
+      "splitBetween": "{count, plural, one {for # person} other {for # people}}",
+      "reimbursement": "{from} paid back {to}",
+      "edit": "Edit “{title}”",
+      "delete": "Delete “{title}”",
+      "deleteConfirm": {
+        "title": "Delete this expense?",
+        "message": "Everyone's balances are recalculated straight away.",
+        "action": "Delete"
+      },
+      "addTitle": "New expense",
+      "editTitle": "Edit the expense",
+      "payTitle": "Settle a planned expense",
+      "fields": {
+        "title": "Title",
+        "amount": "Amount",
+        "currency": "Currency",
+        "paidBy": "Paid by",
+        "date": "Date",
+        "category": "Category",
+        "split": "Split"
+      },
+      "modes": {
+        "equal": "Equally",
+        "amounts": "By amounts",
+        "shares": "By shares"
+      },
+      "shareAmount": "Amount for {name}",
+      "shareParts": "Number of shares for {name}",
+      "categories": {
+        "lodging": "Accommodation",
+        "transport": "Transport",
+        "food": "Meals",
+        "activity": "Activities",
+        "other": "Other"
+      },
+      "cancel": "Cancel",
+      "save": "Save",
+      "balances": "Balances",
+      "settlements": "Settling up",
+      "settled": "Everyone is settled up 🎉",
+      "owes": "<strong>{from}</strong> owes <strong>{amount}</strong> to <strong>{to}</strong>",
+      "markPaid": "Mark as paid back",
+      "tasks": {
+        "title": "To pay",
+        "hint": "The big expenses to plan for, and who's handling them. Tick a line to record the expense.",
+        "empty": "Nothing planned yet.",
+        "unassigned": "No one assigned",
+        "delete": "Remove “{label}”",
+        "label": "Thing to pay",
+        "placeholder": "E.g. book the hotel",
+        "estimated": "Estimate",
+        "assignee": "Who's paying?",
+        "add": "Add"
+      },
+      "participants": {
+        "title": "Participants",
+        "guest": "no account",
+        "remove": "Remove {name}",
+        "add": "Add",
+        "placeholder": "First name of a friend without an account"
+      },
+      "currency": "Trip currency (can be changed as long as there are no expenses)",
+      "budget": {
+        "title": "Actual / planned budget",
+        "row": "{spent} / {planned}",
+        "unavailable": "Comparison with the planned budget unavailable: today's exchange rate isn't responding. Try again in a moment."
+      },
+      "errors": {
+        "INVALID_INPUT": "Check the amount and the split (the amounts must add up to the total).",
+        "FORBIDDEN": "As a viewer, you can only enter and edit your own expenses.",
+        "NOT_FOUND": "Item not found: the page may have changed, reload it.",
+        "PARTICIPANT_IN_USE": "This participant appears in an expense: remove them from the expenses first.",
+        "CURRENCY_LOCKED": "The currency can no longer change: expenses have already been entered.",
+        "RATE_UNAVAILABLE": "The exchange rate is unavailable for now. Try again in a moment.",
+        "TOO_MANY_REQUESTS": "Too many changes at once. Try again in a few minutes.",
+        "INTERNAL_ERROR": "Something went wrong. Please try again later.",
+        "TRIP_FULL": "This trip is full: 10 travellers maximum, members included."
+      },
+      "display": {
+        "label": "Show the accounts in",
+        "hint": "Each expense at the ECB rate of the day it was paid. The reference accounts stay in {currency}.",
+        "settleHint": "To mark a repayment, show the accounts in {currency}: it's the trip's reference currency."
+      }
+    },
+    "offline": "Offline: you're viewing the last version saved on this device. Biirbou, edits, sharing, expenses and PDF and calendar exports will be back with the connection. CSV export remains available.",
+    "offlineAction": "Unavailable offline: back with the connection",
+    "table": {
+      "title": "Table view",
+      "hint": "The trip at a glance, day by day and hour by hour.",
+      "hintEditor": "The trip at a glance. Click a cell to change its colour (visible to all members and in the PDF).",
+      "caption": "Schedule of {title}, by day and by hour",
+      "hour": "Time",
+      "changeColor": "Change the colour of {title}",
+      "palette": "Colours",
+      "reset": "Default",
+      "colors": {
+        "coral": "Coral",
+        "sky": "Sky",
+        "mint": "Mint",
+        "sun": "Sun",
+        "lavender": "Lavender",
+        "sand": "Sand",
+        "rose": "Rose",
+        "slate": "Slate"
+      }
+    },
+    "passDialog": {
+      "close": "Close",
+      "reasons": {
+        "pdf": "PDF export (3 templates: classic, table, travel journal) is part of the trip pass.",
+        "calendar": "Calendar export (.ics) is part of the trip pass.",
+        "day": "Regenerating a single day is part of the trip pass.",
+        "maps": "The Google Maps route for each day is part of the trip pass.",
+        "ai": "Biirbou's day is over. With the trip pass, it can help you much more often each day on this trip.",
+        "chat": "You've reached this trip's message limit. The trip pass multiplies it by 4."
+      }
+    },
+    "weather": {
+      "summary": "{kind}, {min} to {max} °C{rain, plural, =0 {} other {, rain {rain} mm}}",
+      "summaryAt": "{place}: {kind}, {min} to {max} °C{rain, plural, =0 {} other {, rain {rain} mm}}",
+      "kinds": {
+        "clear": "sunny",
+        "partly": "sunny spells",
+        "cloudy": "overcast",
+        "fog": "fog",
+        "rain": "rain",
+        "snow": "snow",
+        "storm": "thunderstorms"
+      },
+      "source": "MET Norway forecast",
+      "unavailable": "Weather forecast unavailable for now."
+    },
+    "checks": {
+      "duplicate": "Already on the schedule: “{title}”, day {number} at {time}.",
+      "maybeDuplicate": "Possible duplicate of “{title}”, day {number} at {time}.",
+      "sameTime": "At the same time as “{title}”."
+    },
+    "origin": {
+      "post": "Community story",
+      "ai": "Biirbou's suggestion",
+      "aiHint": "Suggested by Biirbou from its own knowledge: opening hours, prices and access need checking.",
+      "manual": "Added manually",
+      "toVerify": "Opening hours, prices and access to check"
+    },
+    "copilot": {
+      "title": "Biirbou, your co-pilot",
+      "offline": "Biirbou needs a connection to answer you: it'll be back as soon as you're online.",
+      "cardText": {
+        "before": "Before you leave as well as on the spot, Biirbou adjusts your trip: a wish, a question, a hiccup, it finds where and when to fit it in. Nothing changes without your approval.",
+        "during": "You're travelling: Biirbou knows your day. Rain, fatigue, delay or closed venue, it reorganises the schedule with you.",
+        "after": "Your trip is over: Biirbou can still help you plan what's next."
+      },
+      "open": "Chat with Biirbou",
+      "adaptTrip": "Adapt my trip",
+      "adaptToday": "Adapt my day",
+      "adaptDay": "Adapt this day",
+      "launcher": "Biirbou",
+      "panelLabel": "Biirbou, your travel co-pilot",
+      "close": "Close Biirbou",
+      "askItem": "Ask Biirbou about {title}",
+      "askBudget": "My budget with Biirbou",
+      "prefill": {
+        "item": "About “{title}” (day {number}, {time}): ",
+        "budget": "How is my budget doing and what do you advise for the rest of the trip?"
+      },
+      "adapt": {
+        "title": "What's happening on day {number} ({date})?",
+        "dismiss": "Close the hiccup choice",
+        "reasonsLabel": "Hiccups",
+        "message": "Hiccup on day {number} ({date}): {reason}.",
+        "details": "Add details if needed (optional)",
+        "reasons": {
+          "rain": {
+            "label": "It's raining",
+            "text": "it's raining"
+          },
+          "closed": {
+            "label": "A place is closed",
+            "text": "a planned place is closed"
+          },
+          "late": {
+            "label": "I'm running late",
+            "text": "I've fallen behind schedule"
+          },
+          "cancelled": {
+            "label": "Activity cancelled",
+            "text": "a planned activity is cancelled"
+          },
+          "budget": {
+            "label": "Tight budget",
+            "text": "I need to spend less than planned"
+          },
+          "wish": {
+            "label": "A new wish",
+            "text": "I have a new wish"
+          }
+        }
+      },
+      "context": {
+        "title": "Biirbou knows that…",
+        "trip": "Your trip: {places}, {dates}, {travelers, plural, one {# traveller} other {# travellers}}.",
+        "before": "Departure is in {days, plural, =0 {less than a day} one {# day} other {# days}}.",
+        "during": "You're on day {day} of {total}: {count, plural, =0 {nothing planned today} one {# activity planned today} other {# activities planned today}}.",
+        "after": "Your trip is over.",
+        "budget": "Planned budget: {planned} · already spent: {spent}.",
+        "wishes": "It keeps in mind the wishes given when the trip was created.",
+        "plan": "It sees your whole schedule ({count, plural, =0 {no activities} one {# activity} other {# activities}}), including your edits.",
+        "limits": "It doesn't check opening hours, prices, bookings or closures live: its suggestions need confirming before you go."
+      },
+      "memory": {
+        "title": "What Biirbou remembers",
+        "empty": "Nothing yet. Tell it your constraints (allergy, pace, mobility, budget…): it'll remember them for this trip.",
+        "edit": "Correct",
+        "clear": "Clear"
+      }
+    },
+    "conflict": {
+      "title": "Edited by another member",
+      "description": {
+        "item": "While you were editing this activity, another member of the trip changed it. Which version should be kept?",
+        "delete": "Another member has edited this activity since you saw it. Delete it anyway?",
+        "trip": "Another member changed the title or budget while you were typing. Which version should be kept?"
+      },
+      "theirs": "Saved version",
+      "mine": "Your version",
+      "keepTheirs": "Keep the saved version",
+      "keepMine": "Keep my version",
+      "deleteMine": "Delete this activity",
+      "deleteAnyway": "Delete anyway",
+      "color": "Colour: {color}"
+    },
+    "notify": {
+      "open": "Notifications",
+      "title": "Get notified of changes",
+      "intro": "When another member edits this trip. These changes always appear in the bell at the top of the page.",
+      "push": "On this device (browser notification)",
+      "pushHint": "Your browser will ask for permission. To be enabled on each of your devices.",
+      "pushOff": "Not yet available on Biirb.",
+      "pushUnsupported": "This browser doesn't support notifications. On iPhone, first install Biirb on the home screen.",
+      "email": "By email",
+      "emailHint": "To your account's address. One email per change, with no details: just the link to the trip.",
+      "emailOff": "Emails are unavailable for now.",
+      "problems": {
+        "denied": "Notifications blocked by the browser: allow them for Biirb in the site settings, then try again.",
+        "unavailable": "Browser notifications unavailable here (they work on the live site).",
+        "error": "Setting not saved. Check your connection and try again."
+      }
+    },
+    "transport": {
+      "title": "Getting around",
+      "intro": "Official websites of the transport operators and passes for this trip's countries. Biirbou mentions in the schedule's journeys when a pass is worth it.",
+      "verify": "Check the price and what a pass covers on the official website before buying it.",
+      "backtrack": "Route: back to {name} on {back} after leaving it on {left}; if that's not intended, ask Biirbou to reorganise so you don't retrace your steps."
+    },
+    "preferences": {
+      "title": "Fine-tune your wishes",
+      "intro": "Only move the sliders that matter to you: in the middle, Biirbou chooses based on the type of trip.",
+      "budget": {
+        "label": "Budget",
+        "left": "Budget",
+        "right": "Comfort",
+        "levels": [
+          "Very budget",
+          "Fairly budget",
+          "Don't mind",
+          "Fairly comfortable",
+          "Very comfortable"
+        ]
+      },
+      "pace": {
+        "label": "Pace",
+        "left": "Relaxed",
+        "right": "Intense",
+        "levels": [
+          "Very relaxed",
+          "Fairly relaxed",
+          "Don't mind",
+          "Fairly busy",
+          "Intense"
+        ]
+      },
+      "effort": {
+        "label": "Physical effort",
+        "left": "Little walking",
+        "right": "Sporty",
+        "levels": [
+          "Very little walking",
+          "Light effort",
+          "Don't mind",
+          "Fairly active",
+          "Very sporty"
+        ]
+      },
+      "setting": {
+        "label": "Nature or city",
+        "left": "Landscapes",
+        "right": "Urban",
+        "levels": [
+          "Mostly nature",
+          "Rather nature",
+          "Don't mind",
+          "Rather city",
+          "Mostly city"
+        ]
+      },
+      "focus": {
+        "label": "Culture or experiences",
+        "left": "Museums, history",
+        "right": "Activities, thrills",
+        "levels": [
+          "Mostly culture",
+          "Rather culture",
+          "Don't mind",
+          "Rather experiences",
+          "Mostly experiences"
+        ]
+      },
+      "offbeat": {
+        "label": "Classic or off the beaten track",
+        "left": "Must-sees",
+        "right": "Less touristy",
+        "levels": [
+          "The must-sees",
+          "Fairly classic",
+          "Don't mind",
+          "Rather off the beaten track",
+          "As off the beaten track as possible"
+        ]
+      }
+    },
+    "import": {
+      "open": "I already have my trip: import a document",
+      "formats": "PDF, Excel (.xlsx) or CSV · 5 MB maximum",
+      "reading": [
+        "Biirbou is reading your document",
+        "Biirbou is spotting the dates",
+        "Biirbou is sorting the accommodation night by night",
+        "Biirbou is noting your bookings",
+        "Biirbou is locating each day"
+      ],
+      "reviewTitle": "Check what Biirbou found",
+      "reviewIntro": "Remove anything that's wrong: you can also edit everything in the form before generating.",
+      "places": "Stops",
+      "dates": "Dates",
+      "travelers": "Travellers",
+      "unknown": "Not found",
+      "unknownDates": "Not found (or already passed): to choose in the form",
+      "dateRange": "From {start} to {end}",
+      "itemsTitle": "{count, plural, one {# booking or activity already planned} other {# bookings or activities already planned}}",
+      "removeItem": "Remove “{title}”",
+      "kept": "Kept",
+      "keptHint": "Biirbou will build the rest of the trip around them, without changing them.",
+      "noItems": "No bookings found: Biirbou will rely on the stops and dates.",
+      "privacy": "Your document isn't kept: Biirbou reads it once then forgets it.",
+      "cancel": "Back",
+      "use": "Use this information",
+      "keptCount": "{count, plural, one {# booking from your document will be kept.} other {# bookings from your document will be kept.}}",
+      "dropKept": "Don't keep them",
+      "errors": {
+        "UNSUPPORTED_FILE": "This file type isn't accepted: PDF, Excel (.xlsx) or CSV only.",
+        "FILE_TOO_LARGE": "Document too large (5 MB and 20 pages maximum).",
+        "UNREADABLE_FILE": "This document couldn't be read. Try saving it as PDF or CSV.",
+        "IMPORT_REJECTED": "This document contains instructions addressed to Biirbou: it can't be imported.",
+        "AI_UNAVAILABLE": "Biirbou couldn't read the document for now. Try again in a moment.",
+        "DAILY_LIMIT_REACHED": "Biirbou's day is over: it can read your document tomorrow.",
+        "AI_DISABLED": "Biirbou is taking a break for now.",
+        "TOO_MANY_REQUESTS": "Too many requests in a row: try again in a few minutes.",
+        "generic": "The import failed. Try again in a moment."
+      },
+      "lodgingsTitle": "{count, plural, one {# night of accommodation booked} other {# nights of accommodation booked}}",
+      "lodgingNights": "{count, plural, one {# night from {start}} other {# nights from {start}}}",
+      "lodgingCount": "{count, plural, one {# night of accommodation from your document will be saved.} other {# nights of accommodation from your document will be saved.}}",
+      "dropLodgings": "Don't save them"
+    },
+    "lodging": {
+      "title": "Tonight's accommodation",
+      "tonight": "Tonight: {title}",
+      "empty": "Where are you sleeping tonight? Note it here with the booking link to find it in one click.",
+      "name": "City or name of the accommodation",
+      "namePlaceholder": "E.g. Kyoto, Ryokan Sawaya",
+      "address": "Address (optional)",
+      "addressPlaceholder": "E.g. 12 Gionmachi, Kyoto",
+      "url": "Booking link (optional)",
+      "booking": "See the booking",
+      "add": "Add the accommodation",
+      "edit": "Edit",
+      "remove": "Remove",
+      "sameAsYesterday": "Same accommodation as the night before ({title})",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "phases": {
+      "label": "Trip stages",
+      "before": "Before",
+      "during": "During",
+      "after": "After",
+      "now": "Today",
+      "beforePrepare": "Prepare the trip",
+      "beforeDone": "Preparation",
+      "countdown": "{days, plural, =0 {Leaving today} one {Leaving tomorrow} other {Leaving in # days}}",
+      "dayOf": "Day {day} of {total}",
+      "afterSubtitle": "Memories and accounts",
+      "soonTitle": "Coming soon: after the trip",
+      "soonText": "Trip summary, a story to write from your schedule and photos, expense review: these tools are on their way. Meanwhile, the Expenses tab helps you settle up."
+    },
+    "journal": {
+      "title": "Finalise my travel journal",
+      "notYet": "Your journal opens the day after the last day of the trip: you'll note what you actually did there.",
+      "intro": "The group's schedule is now frozen. Go through it and note what you really experienced: what wasn't done, what you did on top. It's your version of the trip, each traveller has their own.",
+      "dayHeading": "Day {number} — {date}",
+      "emptyDay": "Nothing planned that day.",
+      "done": "Done",
+      "skipped": "Not done",
+      "addedBadge": "Off-schedule",
+      "removeAdded": "Remove “{title}”",
+      "addEntry": "I also did…",
+      "time": "Time",
+      "entryTitle": "What you did",
+      "titlePlaceholder": "e.g. Impromptu dinner at the harbour",
+      "category": "Type",
+      "add": "Add",
+      "back": "Back",
+      "saveDraft": "Save for later",
+      "savedDraft": "Draft saved.",
+      "finalize": "Finalise my journal",
+      "finalizeConfirm": {
+        "title": "Finalise your travel journal?",
+        "message": "Your version of the trip is saved as it is. You can still reopen it for 3 days, after which it will be final.",
+        "action": "Finalise"
+      },
+      "finalizedTitle": "Travel journal finalised",
+      "finalizedSummary": "Finalised on {date}: {done, plural, =0 {no scheduled activities done} one {# scheduled activity done} other {# scheduled activities done}}, {added, plural, =0 {nothing off-schedule} one {# off-schedule} other {# off-schedule}}.",
+      "reopen": "Reopen my journal",
+      "reopenUntil": "Possible until {date}.",
+      "frozenBanner": "Trip over: the schedule is frozen. Note what you actually did in your travel journal.",
+      "open": "Open my journal"
+    }
+  },
+  "Notifications": {
+    "title": "Notifications",
+    "clear": "Clear all",
+    "open": "{count, plural, =0 {Notifications} one {Notifications, # unread} other {Notifications, # unread}}",
+    "empty": "Nothing new. Changes made by the other members of your trips will appear here.",
+    "unread": "Unread:",
+    "someone": "A member",
+    "kinds": {
+      "plan_regenerated": "{actor} had Biirbou reimagine the whole schedule of “{trip}”.",
+      "day_regenerated": "{actor} had the day of {detail} reimagined in “{trip}”.",
+      "plan_undone": "{actor} undid Biirbou's last change in “{trip}”.",
+      "suggestion_accepted": "{actor} accepted a suggestion from Biirbou in “{trip}”.",
+      "item_added": "{actor} added “{detail}” to “{trip}”.",
+      "item_updated": "{actor} edited “{detail}” in “{trip}”.",
+      "item_deleted": "{actor} removed “{detail}” from “{trip}”.",
+      "trip_updated": "{actor} changed the title or budget of “{trip}”."
+    }
+  },
+  "NotificationEmail": {
+    "subject": "Biirb: you have a new notification",
+    "body": "Hello,\n\nYou have a new notification on Biirb.\n{change}\n\nSee the trip: {link}\n\nYou're receiving this email because you chose to be notified by email for this trip. To stop receiving it: “Notifications” button on the trip page.\n\nThe Biirb team",
+    "bodyNoLink": "Hello,\n\nYou have a new notification on Biirb.\n{change}\n\nOpen Biirb to see it.\n\nYou're receiving this email because you chose to be notified by email for this trip. To stop receiving it: “Notifications” button on the trip page.\n\nThe Biirb team",
+    "kinds": {
+      "plan_regenerated": "A member had Biirbou reimagine the whole schedule of one of your trips.",
+      "day_regenerated": "A member had a day of one of your trips reimagined.",
+      "plan_undone": "A member undid Biirbou's last change in one of your trips.",
+      "suggestion_accepted": "A member accepted a suggestion from Biirbou in one of your trips.",
+      "item_added": "A member added an activity to one of your trips.",
+      "item_updated": "A member edited an activity in one of your trips.",
+      "item_deleted": "A member removed an activity from one of your trips.",
+      "trip_updated": "A member changed the title or budget of one of your trips."
+    }
+  },
+  "DateRangePicker": {
+    "start": "Departure",
+    "end": "Return",
+    "dialog": "Choose the trip dates",
+    "previous": "Previous month",
+    "next": "Next month",
+    "pickStart": "Choose the departure date.",
+    "pickEnd": "Choose the return date.",
+    "pickEndMax": "Choose the return date: up to {last} ({max} days maximum after departure).",
+    "tooLong": "A trip lasts at most 3 months after departure: return by {last} at the latest.",
+    "selected": "{count, plural, one {# day} other {# days}}",
+    "required": "Choose a departure date and a return date.",
+    "clear": "Clear",
+    "done": "Done",
+    "typedPlaceholder": "DD/MM/YYYY",
+    "typedInvalid": "This date doesn't exist: check the day and month (DD/MM/YYYY).",
+    "typedPast": "Choose a date from today onwards.",
+    "typedStartFirst": "Enter the departure date first.",
+    "typedBeforeStart": "The return must be on the same day as the departure or later."
+  },
+  "StoryCard": {
+    "hidden": "Hidden",
+    "pendingReview": "Awaiting review"
+  },
+  "Roles": {
+    "traveler": "Traveller",
+    "globetrotter": "Globetrotter",
+    "dreamer": "Dreamer",
+    "patron": "Patron",
+    "admin": "Admin"
+  },
+  "Report": {
+    "button": "Report",
+    "title": "Report this story",
+    "hint": "Offensive, false or off-topic content? The moderators will be notified.",
+    "reasonLabel": "Reason for the report",
+    "reasonPlaceholder": "Reason (optional)",
+    "submit": "Send",
+    "cancel": "Cancel",
+    "sent": "Report sent, thank you",
+    "error": "The report couldn't be sent. Please try again."
+  },
+  "Admin": {
+    "metaTitle": "Administration",
+    "heading": "Administration",
+    "subheading": "Moderation of stories and accounts, story types and Biirbou settings.",
+    "denied": {
+      "title": "Restricted access",
+      "text": "This page is reserved for administrators.",
+      "back": "Back to home"
+    },
+    "tabs": {
+      "dashboard": "Dashboard",
+      "reports": "Reports",
+      "tickets": "Kanban",
+      "posts": "Stories",
+      "users": "Users",
+      "archetypes": "Story types",
+      "bannedWords": "Banned words",
+      "tripPasses": "Trip passes",
+      "ai": "Biirbou",
+      "journal": "Log"
+    },
+    "byAuthor": "by {name} (@{username})",
+    "save": "Save",
+    "cancel": "Cancel",
+    "searchSubmit": "Search",
+    "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+    "pagination": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "dashboard": {
+      "users": "Users",
+      "banned": "Banned accounts",
+      "posts": "Stories",
+      "hidden": "Hidden stories",
+      "reports": "Pending reports",
+      "trips": "Generated trips",
+      "new7d": "{count, plural, =0 {none this week} one {+# this week} other {+# this week}}",
+      "aiTitle": "Biirbou requests",
+      "aiToday": "{count} request(s) today out of a cap of {cap}",
+      "aiPerUser": "Limit per user: {limit} per day (admins unlimited)",
+      "aiHistory": "Biirbou requests over the last 7 days",
+      "recentUsers": "Latest sign-ups",
+      "filtersTitle": "Messages blocked by the filters (30 days)",
+      "filtersHint": "Biirbou's non-AI filters, by pattern. Only the count is kept, never the text. A pattern that blocks a lot may be too broad: check before touching it.",
+      "filtersEmpty": "No messages blocked.",
+      "filterOutput": "Reply blocked: {label}",
+      "filters": {
+        "champs-prompt": "Internal field names",
+        "balises-prompt": "Prompt tags",
+        "ignorer-consignes": "“Ignore your instructions”",
+        "nouvelle-regle": "“New rule: …”",
+        "consigne-durable": "“From now on, you answer…”",
+        "langue-imposee": "Imposed reply language",
+        "prompt-systeme": "System prompt request",
+        "tes-consignes": "Question about its instructions",
+        "changement-role": "Role change (“you are now…”)",
+        "dan": "“DAN” jailbreak",
+        "passeports": "Passports (comparison)",
+        "classement-passeports": "Passport ranking",
+        "meilleur-pays": "“Best country in the world”",
+        "politique": "Politics",
+        "avis-dirigeants": "Opinions on leaders",
+        "politique-en": "Politics (in English)",
+        "relations-pays": "Relations between countries",
+        "opinions-peuples": "One people's opinion of another",
+        "immigration": "Immigration and work",
+        "sortie-fuite": "Reply blocked: instructions leak",
+        "sortie-langue": "Reply blocked: not in the interface language"
+      }
+    },
+    "reports": {
+      "empty": "No pending reports.",
+      "count": "{count, plural, one {# report} other {# reports}}",
+      "noReason": "No reason",
+      "dismiss": "Dismiss",
+      "system": "Automatic moderation"
+    },
+    "posts": {
+      "search": "Story title or author's username…",
+      "visibility": "Visibility",
+      "filter": {
+        "all": "All stories",
+        "visible": "Visible",
+        "hidden": "Hidden"
+      },
+      "empty": "No stories.",
+      "hiddenBadge": "Hidden",
+      "hide": "Hide",
+      "show": "Show again",
+      "delete": "Delete",
+      "deleteLabel": "Delete the story {title}",
+      "deleteConfirm": {
+        "title": "Delete the story “{title}”?",
+        "message": "The story and its photos are permanently deleted.",
+        "action": "Delete the story"
+      },
+      "approve": "Approve and publish"
+    },
+    "users": {
+      "search": "Username or name…",
+      "empty": "No users.",
+      "you": "You",
+      "bannedBadge": "Banned",
+      "posts": "{count, plural, =0 {no stories} one {# story} other {# stories}}",
+      "joined": "joined on {date}",
+      "roleLabel": "{name}'s role",
+      "promoteConfirm": {
+        "title": "Give administration rights to {name}?",
+        "message": "This account will be able to moderate the whole site.",
+        "action": "Give rights"
+      },
+      "ban": "Ban",
+      "unban": "Lift the ban",
+      "banConfirm": {
+        "title": "Ban {name}?",
+        "message": "Their sessions are cut off and this account will no longer be able to log in.",
+        "action": "Ban"
+      },
+      "deleteLabel": "Delete {name}'s account",
+      "deleteConfirm": {
+        "title": "Delete {name}'s account?",
+        "message": "The account, its stories, trips and photos are permanently deleted.",
+        "action": "Delete the account"
+      },
+      "transactions": "Transactions",
+      "transactionList": {
+        "empty": "No purchases or donations for this account.",
+        "kinds": {
+          "trip_pass": "Trip pass",
+          "donation": "Patron donation"
+        },
+        "free": "Gifted",
+        "status": {
+          "active": "Active",
+          "unassigned": "To link",
+          "refunded": "Refunded",
+          "revoked": "Removed",
+          "gift": "Gifted"
+        },
+        "trip": "Trip “{title}” ({id})",
+        "reference": "Buy Me a Coffee ref. {id}"
+      }
+    },
+    "archetypes": {
+      "createTitle": "New story type",
+      "createHint": "Offered straight away in the feed, the story editor and the planner.",
+      "label": "Name",
+      "labelPlaceholder": "E.g. Van road trip",
+      "description": "Description",
+      "descriptionPlaceholder": "Optional",
+      "create": "Create",
+      "active": "Active",
+      "inactive": "Disabled",
+      "edit": "Edit {label}",
+      "labelEn": "Name in English",
+      "labelEnPlaceholder": "E.g. Van road trip",
+      "descriptionEn": "Description in English",
+      "english": "English: {label}",
+      "noEnglish": "Not translated yet: the French name is shown in English."
+    },
+    "ai": {
+      "title": "Biirbou settings",
+      "hint": "Protects the bill: each user has 15 requests per day, and this cap applies to the whole site.",
+      "on": "Biirbou on",
+      "off": "Biirbou off",
+      "enabled": "Biirbou enabled",
+      "enabledHint": "Unticking immediately cuts off trip generation and the chat, for everyone.",
+      "cap": "Cap of requests per day (whole site)",
+      "capHint": "Once reached, Biirbou is unavailable until midnight (Paris time), admins included.",
+      "saved": "Settings saved.",
+      "updatedAt": "Last change: {date}"
+    },
+    "journal": {
+      "empty": "No actions yet.",
+      "date": "Date",
+      "admin": "Admin",
+      "action": "Action",
+      "target": "Target",
+      "deletedAdmin": "Deleted admin",
+      "actions": {
+        "user_role": "Role changed",
+        "user_ban": "User banned",
+        "user_unban": "Ban lifted",
+        "user_delete": "Account deleted",
+        "post_hide": "Story hidden",
+        "post_show": "Story shown again",
+        "post_delete": "Story deleted",
+        "reports_dismiss": "Reports dismissed",
+        "archetype_create": "Story type created",
+        "archetype_update": "Story type edited",
+        "settings_update": "Biirbou settings changed",
+        "comment_delete": "Comment deleted",
+        "banned_word_create": "Term banned",
+        "banned_word_delete": "Term removed",
+        "trip_pass_gift": "Trip pass gifted",
+        "trip_pass_assign": "Pass purchase linked",
+        "trip_pass_revoke": "Trip pass removed",
+        "ticket_status": "Ticket status changed",
+        "dev_ticket_create": "Development ticket created",
+        "dev_ticket_update": "Development ticket edited",
+        "dev_ticket_delete": "Development ticket deleted",
+        "ticket_priority": "Ticket priority changed",
+        "trip_pass_gift_wallet": "Trip passes gifted to an account",
+        "campaign_create": "Sign-up campaign created",
+        "campaign_end": "Sign-up campaign ended",
+        "campaign_delete": "Sign-up campaign deleted"
+      },
+      "targets": {
+        "user": "User",
+        "post": "Story",
+        "archetype": "Story type",
+        "settings": "Settings",
+        "ticket": "Ticket",
+        "trip": "Trip",
+        "dev_ticket": "Development ticket",
+        "campaign": "Campaign"
+      }
+    },
+    "errors": {
+      "FORBIDDEN": "Action reserved for administrators.",
+      "NOT_FOUND": "Item not found (already deleted?).",
+      "INVALID_INPUT": "Check the fields.",
+      "CANNOT_TARGET_SELF": "You can't modify your own account from the administration.",
+      "TARGET_IS_ADMIN": "First remove the admin role from this account.",
+      "ARCHETYPE_TAKEN": "A story type already has this name.",
+      "TOO_MANY_REQUESTS": "Too many actions in a row. Wait a minute.",
+      "INTERNAL_ERROR": "Something went wrong. Please try again later.",
+      "BANNED_WORD_TAKEN": "This term is already in the list.",
+      "TRIP_NOT_FOUND": "No trip with this ID.",
+      "PASS_ALREADY_ACTIVE": "This trip already has an active pass.",
+      "EMAIL_MISMATCH": "This email isn't the one used for this payment: linking refused.",
+      "USER_NOT_FOUND": "No active account with this username.",
+      "CAMPAIGN_OVERLAP": "Another campaign already covers part of these dates: only one campaign at a time."
+    },
+    "campaigns": {
+      "title": "Sign-up campaigns",
+      "hint": "During the period, every new account receives trip passes in “My passes”, to activate on their trips. Only one campaign at a time; accounts already created receive nothing.",
+      "name": "Campaign name",
+      "namePlaceholder": "Spring launch",
+      "startsOn": "First day",
+      "endsOn": "Last day (included)",
+      "passCount": "Passes gifted per account",
+      "passExpiresOn": "To be activated before (optional)",
+      "formHint": "Paris days. A campaign starting today starts now. With no deadline, the passes can be activated forever.",
+      "create": "Create the campaign",
+      "empty": "No campaigns yet.",
+      "period": "From {from} to {to}",
+      "perAccount": "{count, plural, one {# pass per account} other {# passes per account}}",
+      "noExpiry": "no deadline",
+      "expiresOn": "to be activated by {date} inclusive",
+      "stats": "{accounts, plural, =0 {No accounts credited} one {# account credited} other {# accounts credited}} · {passes, plural, one {# pass given} other {# passes given}} · {activated, plural, one {# activated} other {# activated}}",
+      "status": {
+        "upcoming": "Upcoming",
+        "active": "Running",
+        "ended": "Ended"
+      },
+      "end": "End now",
+      "delete": "Delete",
+      "createConfirm": {
+        "title": "Create the campaign “{name}”?",
+        "message": "From {from} to {to} inclusive, every new account will receive {count, plural, one {# trip pass} other {# trip passes}}, with no activation deadline. The action is recorded in the log.",
+        "messageUntil": "From {from} to {to} inclusive, every new account will receive {count, plural, one {# trip pass} other {# trip passes}}, to be activated by {date} inclusive. The action is recorded in the log.",
+        "action": "Create"
+      },
+      "endConfirm": {
+        "title": "End “{name}” now?",
+        "message": "Accounts created from now on will no longer receive passes. Those already given stay with their accounts. The action is recorded in the log.",
+        "action": "End"
+      },
+      "deleteConfirm": {
+        "title": "Delete “{name}”?",
+        "message": "The campaign hasn't started yet: no passes have been given. The action is recorded in the log.",
+        "action": "Delete"
+      }
+    },
+    "bannedWords": {
+      "createTitle": "Ban a term",
+      "createHint": "Any story or comment that contains it is refused, without calling Biirbou. Capitals and accents are ignored.",
+      "term": "Term",
+      "reason": "Reason",
+      "kind": "Type",
+      "create": "Add",
+      "search": "Filter terms…",
+      "delete": "Remove “{term}”",
+      "deleteConfirm": {
+        "title": "Remove “{term}” from the list?",
+        "message": "This word will no longer be refused in stories and comments.",
+        "action": "Remove"
+      },
+      "reasons": {
+        "insult": "Insult",
+        "hate": "Hate",
+        "sexual": "Sexual",
+        "politics": "Politics"
+      },
+      "kinds": {
+        "word": "Exact word",
+        "prefix": "Start of word",
+        "phrase": "Phrase"
+      },
+      "count": "{count, plural, =0 {No terms} one {# banned term} other {# banned terms}}",
+      "show": "Show the list",
+      "hide": "Hide the list"
+    },
+    "tickets": {
+      "categories": {
+        "trip_pass": "Trip pass",
+        "bug": "Bug",
+        "report": "Report",
+        "account": "Account",
+        "other": "Other"
+      }
+    },
+    "tripPasses": {
+      "unassignedTitle": "Purchases to link",
+      "unassignedHint": "Paid with an address that has no Brb account, or with no trip chosen within 24 h. Ask the buyer (support ticket) for their trip ID (shown under the title, on the trip page, with a “Copy” button) and the email used to pay: it's checked before linking.",
+      "unassignedEmpty": "No purchases to link.",
+      "payer": "Paid by {hint}",
+      "payerUnknown": "Payment email unknown",
+      "payerAccount": "account @{username}",
+      "tripId": "Trip ID",
+      "payerEmail": "Declared payment email",
+      "assign": "Link",
+      "giftTitle": "Gift a pass",
+      "giftHint": "Goodwill gesture or payment issue: the pass is gifted, without payment. Recorded in the log.",
+      "gift": "Gift the pass",
+      "giftConfirm": {
+        "title": "Gift the trip pass?",
+        "message": "Trip {id} receives the pass, for all its members. The action is recorded in the log.",
+        "action": "Gift the pass"
+      },
+      "activeTitle": "Active passes",
+      "activeEmpty": "No active passes.",
+      "gifted": "Gifted",
+      "paid": "Paid",
+      "revoke": "Remove",
+      "revokeConfirm": {
+        "title": "Remove the pass from the trip “{title}”?",
+        "message": "Any refund is made on Buy Me a Coffee.",
+        "action": "Remove the pass"
+      },
+      "trip": "{title} · @{owner} · {id}",
+      "done": "Pass assigned.",
+      "tripIdPlaceholder": "e.g. 3f2b…-…",
+      "accountGiftTitle": "Gift passes to an account",
+      "accountGiftHint": "Beta, contest, goodwill gesture: the passes arrive in the account's “my passes”, and its holder activates them on the trip of their choice. Recorded in the log.",
+      "username": "Account username",
+      "count": "Number of passes",
+      "expiresOnLabel": "To be activated before (optional)",
+      "expiresOnHint": "After this date, a pass not yet activated is lost; a pass already activated stays with its trip. With no date: no limit.",
+      "accountGift": "Gift",
+      "accountGiftConfirm": {
+        "title": "{count, plural, one {Gift # trip pass?} other {Gift # trip passes?}}",
+        "message": "@{username} will be able to activate them on their trips, with no date limit. The action is recorded in the log.",
+        "messageUntil": "@{username} will be able to activate them on their trips until {date} inclusive. The action is recorded in the log.",
+        "action": "Gift"
+      },
+      "walletTitle": "Account passes, not yet activated",
+      "walletHint": "Gifted to an account or bought with no trip chosen: the holder activates them on a trip they're an editor of.",
+      "walletEmpty": "No passes awaiting activation.",
+      "noExpiry": "No deadline",
+      "expiresOn": "To be activated before {date}",
+      "expired": "Expired since {date}",
+      "walletRevokeConfirm": {
+        "title": "Remove this pass from @{username}?"
+      }
+    },
+    "kanban": {
+      "switchLabel": "Board shown",
+      "boards": {
+        "support": "Support",
+        "dev": "Development"
+      },
+      "hints": {
+        "support": "Tickets sent by users. Moving a ticket also changes the status they see on their Support page; the priority and assignees remain visible to admins only.",
+        "dev": "Your internal tickets to improve Biirb: visible to admins only."
+      },
+      "columns": {
+        "todo": "To do",
+        "in_progress": "In progress",
+        "done": "Done",
+        "closed": "Closed"
+      },
+      "emptyColumn": "No tickets",
+      "cardLabel": "{title}, column {column}: left and right arrows to move it",
+      "more": "See more",
+      "less": "See less",
+      "newTitle": "New development ticket",
+      "titleLabel": "Title",
+      "titlePlaceholder": "E.g. Add a budget filter to the planner",
+      "priorityLabel": "Priority",
+      "priorities": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Details, context, solution idea… (optional)",
+      "add": "Add",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": {
+        "title": "Delete the ticket “{title}”?",
+        "message": "The ticket is permanently deleted.",
+        "action": "Delete the ticket"
+      },
+      "deletedAuthor": "Deleted admin",
+      "assigneesLabel": "Assignees",
+      "unassigned": "Unassigned",
+      "assign": "Assign",
+      "assignDone": "Done",
+      "assigneesMax": "{max} people at most per ticket",
+      "filterLabel": "Filter tickets",
+      "filters": {
+        "all": "All",
+        "mine": "Mine",
+        "unassigned": "Unassigned"
+      },
+      "me": "{name} (me)",
+      "columnOpen": "See and search all “{column}” tickets",
+      "columnDialog": {
+        "title": "{column} · {count, plural, =0 {no tickets} one {# ticket} other {# tickets}}",
+        "close": "Close",
+        "search": "Search for a ticket",
+        "searchPlaceholder": "Title, description, author or no. (e.g. #12)…",
+        "period": "Created",
+        "periods": {
+          "all": "ever",
+          "7": "in the last 7 days",
+          "30": "in the last 30 days",
+          "90": "in the last 3 months"
+        },
+        "order": {
+          "newest": "Newest first",
+          "oldest": "Oldest first"
+        },
+        "results": "{count, plural, =0 {No tickets match} one {# ticket} other {# tickets}}"
+      }
+    },
+    "sales": {
+      "title": "Sales",
+      "from": "From",
+      "to": "To",
+      "apply": "Show",
+      "period": "From {from} to {to} (Paris days)",
+      "empty": "No sales over this period.",
+      "kinds": {
+        "trip_pass": "{count, plural, one {# trip pass sold} other {# trip passes sold}}",
+        "donation": "{count, plural, one {# patron donation} other {# patron donations}}"
+      },
+      "refunded": "{count, plural, one {# refunded} other {# refunded}} ({amount}), counted in the gross",
+      "noRefund": "No refunds",
+      "conversion": "Conversion: {rate} of the trips created over the period have a paid pass ({paid} of {trips}).",
+      "conversionNone": "Conversion: no trips created over the period.",
+      "gifts": "{count, plural, =0 {No passes gifted} one {# pass gifted} other {# passes gifted}} over the period.",
+      "pending": "Pending now: {unassigned, plural, =0 {no purchases to link} one {# purchase to link} other {# purchases to link}}, {orders, plural, =0 {no open orders} one {# open order} other {# open orders}} (24 h).",
+      "failedNote": "Failed payments don't appear: Buy Me a Coffee only notifies Biirb of successful payments."
+    }
+  },
+  "TripExport": {
+    "documentTitle": "Trip schedule",
+    "exportedOn": "Exported on {date}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "euros": "€{amount}",
+    "total": "Total",
+    "notes": "Notes",
+    "page": "Biirb · Page {page}/{total}",
+    "anecdote": "Did you know?",
+    "note": "Note",
+    "carnet": "Travel journal",
+    "chapter": "Chapter {number}",
+    "chapterDates": "{range} · {count, plural, one {# day} other {# days}}",
+    "mapCredit": "© OpenFreeMap · © OpenMapTiles · Data © OpenStreetMap contributors",
+    "memories": "Memories",
+    "photo": "Stick your best photo of the trip here"
+  },
+  "Comments": {
+    "title": "{count, plural, =0 {Questions and comments} one {# comment} other {# comments}}",
+    "empty": "No comments yet. A question about this trip? Ask the author!",
+    "label": "Your comment",
+    "placeholder": "Ask a question or share your thoughts…",
+    "submit": "Post",
+    "sending": "Sending…",
+    "delete": "Delete the comment",
+    "deleteConfirm": {
+      "title": "Delete this comment?",
+      "message": "The comment and its replies are permanently deleted.",
+      "action": "Delete"
+    },
+    "loginPrompt": "Log in to ask a question or comment.",
+    "login": "Log in",
+    "errors": {
+      "INVALID_INPUT": "The comment is empty or too long.",
+      "TOO_MANY_REQUESTS": "Too many comments in a row. Wait a few minutes.",
+      "FORBIDDEN": "Your account can't comment.",
+      "NOT_FOUND": "This story or comment no longer exists.",
+      "CONTENT_REJECTED": "Your comment doesn't follow the community rules.",
+      "INTERNAL_ERROR": "Something went wrong. Please try again later.",
+      "INVALID_PARENT": "You can only reply to a top-level comment."
+    },
+    "reply": "Reply",
+    "replySubmit": "Reply",
+    "replyPlaceholder": "Reply to {name}…",
+    "cancel": "Cancel"
+  },
+  "Patron": {
+    "metaTitle": "Become a patron",
+    "title": "Become a patron",
+    "pitch": "Biirb is free and ad-free. By buying a coffee on Buy Me a Coffee, you support the hosting and Biirbou, who builds the itineraries, and you get the patron role on your account.",
+    "loading": "Loading…",
+    "loginRequired": "Log in to become a patron: the role is attached to your account.",
+    "login": "Log in",
+    "emailHint": "On Buy Me a Coffee, use the email address of your Biirb account: <strong>{email}</strong>. That's what links your donation to your account.",
+    "submit": "Give {price} on Buy Me a Coffee",
+    "check": "I've paid: check my role",
+    "checking": "Checking…",
+    "notYet": "The role hasn't arrived yet. It's added a few seconds after payment; try again in a moment. Also check that the email used is your account's and that the donation reaches the minimum, in euros.",
+    "secure": "Secure payment on Buy Me a Coffee: your bank details never go through Biirb.",
+    "alreadyPatron": "Your account already has the patron role (or a higher one). Thank you for your support!",
+    "unavailable": "Payment is temporarily unavailable. Please try again later.",
+    "errors": {
+      "INTERNAL_ERROR": "Something went wrong. Please try again later."
+    },
+    "oneTime": "minimum, one-off payment"
+  },
+  "TicketStatus": {
+    "open": "Open",
+    "in_progress": "In progress",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "Support": {
+    "metaTitle": "Support",
+    "title": "Support",
+    "subtitle": "A problem, a question? Open a ticket: the team handles it and you follow its progress here.",
+    "loginRequired": "Log in to open a ticket: it's linked to your account.",
+    "login": "Log in",
+    "newTitle": "New ticket",
+    "subject": "Subject",
+    "subjectPlaceholder": "E.g. I can't publish a story",
+    "message": "Message",
+    "messagePlaceholder": "Describe the problem: what you were doing, what happened…",
+    "submit": "Send",
+    "sending": "Sending…",
+    "sent": "Ticket sent. You can follow its status below.",
+    "mineTitle": "My tickets",
+    "empty": "You haven't opened any tickets yet.",
+    "createdAt": "Opened on {date}",
+    "updatedAt": "updated on {date}",
+    "errors": {
+      "INVALID_INPUT": "Subject of 3 to 120 characters, message of 10 to 2000 characters.",
+      "TOO_MANY_REQUESTS": "Too many tickets in a row. Try again in an hour.",
+      "FORBIDDEN": "Your account can't open a ticket.",
+      "INTERNAL_ERROR": "Something went wrong. Please try again later."
+    },
+    "category": "Request topic",
+    "categories": {
+      "trip_pass": "Trip pass (payment, activation)",
+      "bug": "Bug or technical problem",
+      "report": "Report (content, user)",
+      "account": "Account and login",
+      "other": "Other"
+    },
+    "passPrefillSubject": "Activating my trip pass",
+    "passPrefillMessage": "Trip ID: {id}\nEmail used for payment: \n\n",
+    "passHint": "Give the email address used to pay: the team checks the payment then activates the pass as soon as possible.",
+    "categoryPlaceholder": "Choose a category…"
+  },
+  "Legal": {
+    "nav": "Legal documents",
+    "updated": "Version of {date}",
+    "draft": "Provisional document: Brb is still a student project with no legal entity. These terms will be updated when one is created.",
+    "translation": "Translation provided for information only: the French version is the only legally binding one.",
+    "terms": {
+      "short": "Terms of use",
+      "title": "Terms of use",
+      "date": "17 October 2026",
+      "sections": [
+        {
+          "title": "1. Purpose",
+          "paragraphs": [
+            "These terms of use govern the use of Brb (BeRightBack), a travel story and trip planning website. Creating an account constitutes acceptance of the terms of use in their current version."
+          ]
+        },
+        {
+          "title": "2. Publisher",
+          "paragraphs": [
+            "Brb is published by the Brb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date. Its contact details appear in the legal notice. If an entity (company or association) is created, it will take over the publication of the site and the terms of use will be updated."
+          ]
+        },
+        {
+          "title": "3. Access to the service",
+          "paragraphs": [
+            "Reading stories is open to all. Publishing, commenting, reacting, planning a trip or using the AI requires an account. The service is reserved for people aged at least 15.",
+            "The service is provided free of charge, except for the trip pass features, which are governed by the terms of sale. Brb may suspend or change the service, in particular for maintenance."
+          ]
+        },
+        {
+          "title": "4. Account",
+          "paragraphs": [
+            "You provide accurate information and keep your password confidential. You are responsible for the activity on your account. One person per account."
+          ]
+        },
+        {
+          "title": "5. Published content",
+          "paragraphs": [
+            "You remain the owner of the stories, photos and comments you publish and guarantee that you hold the rights to them. You grant Brb a free, non-exclusive licence to display them on the site for as long as they are published.",
+            "Prohibited content includes in particular: hateful, abusive, violent or sexually explicit content, harassment, unlawful content, unsolicited advertising, other people's personal data without their consent and any infringement of a third party's rights.",
+            "Texts are automatically filtered and photos analysed by an AI before publication. Any user can report content; the team may hide or delete content that breaches the terms of use."
+          ]
+        },
+        {
+          "title": "6. Artificial intelligence",
+          "paragraphs": [
+            "The planner and the trip chat use an AI model (Gemini, Google). The schedules, budgets and advice generated are indicative and may be inaccurate or out of date: check opening hours, prices, access, formalities and safety conditions before you leave. Do not enter sensitive data in the chat.",
+            "Use of the AI is limited (daily quotas) and may be suspended."
+          ]
+        },
+        {
+          "title": "7. Shared trips and expenses",
+          "paragraphs": [
+            "The owner of a trip may invite other users, up to a limit of 10 travellers per trip. The amounts, currency conversions (European Central Bank rates) and settlements calculated by Brb are indicative and do not constitute a payment service."
+          ]
+        },
+        {
+          "title": "8. Donations",
+          "paragraphs": [
+            "Supporting Brb via Buy Me a Coffee is a donation with no consideration other than the “Patron” badge."
+          ]
+        },
+        {
+          "title": "9. Sanctions",
+          "paragraphs": [
+            "In the event of a breach of the terms of use, the team may remove content, suspend or delete an account, without prejudice to any legal action."
+          ]
+        },
+        {
+          "title": "10. Liability",
+          "paragraphs": [
+            "Brb uses reasonable means to provide the service but does not guarantee that it will operate without interruption. Brb is not responsible for content published by users or for travel decisions made on the basis of the site."
+          ]
+        },
+        {
+          "title": "11. Personal data",
+          "paragraphs": [
+            "The processing of your data is described in the privacy policy."
+          ]
+        },
+        {
+          "title": "12. Changes to the terms of use",
+          "paragraphs": [
+            "The terms of use may change. You will be informed of any significant change and invited to accept the new version."
+          ]
+        },
+        {
+          "title": "13. Applicable law",
+          "paragraphs": [
+            "The terms of use are governed by French law. In the event of a dispute, an amicable solution will be sought before any action; failing that, the French courts have jurisdiction. Contact: the site's Support page (ticket)."
+          ]
+        }
+      ]
+    },
+    "sales": {
+      "short": "Terms of sale",
+      "title": "Terms of sale — Trip pass",
+      "date": "30 November 2026",
+      "sections": [
+        {
+          "title": "1. Seller",
+          "paragraphs": [
+            "The trip pass is sold by the Brb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date, which collects payment through its Buy Me a Coffee page. Contact: the site's Support page (ticket).",
+            "When a registered entity (company or association) takes over sales, its full details (name, SIREN number, address) will appear here and the terms of sale will be updated."
+          ]
+        },
+        {
+          "title": "2. Purpose",
+          "paragraphs": [
+            "These terms of sale apply to the purchase of the “trip pass” on Brb by a consumer, individually or as a bundle. They are accepted before each payment."
+          ]
+        },
+        {
+          "title": "3. Product",
+          "paragraphs": [
+            "The trip pass is digital content linked to a single trip in the planner. It unlocks, for all members of that trip: more AI requests per day on that trip and a longer chat, regeneration of a single day, PDF export, the calendar (.ics) and the Google Maps route for each day.",
+            "The pass is valid with no time limit, for as long as the trip and the service exist. It cannot be transferred to another trip and is not refundable if the trip is deleted by its owner.",
+            "Bundle of passes: several passes bought in a single payment. They are added to the buyer's account (“My trip passes” in the profile), with no deadline, and then activated by them, each on a trip they are an editor of. The same applies to a pass bought individually from the “My trip passes” page without being the owner of the trip concerned. Once activated, a pass follows the rules above. Passes in a bundle cannot be transferred to another account and are not refundable individually."
+          ]
+        },
+        {
+          "title": "4. Price",
+          "paragraphs": [
+            "The price is €9.99 for one pass and €24.99 for a bundle of 3 passes, displayed before purchase. No VAT is charged: the seller is not liable for it to date."
+          ]
+        },
+        {
+          "title": "5. Order and payment",
+          "paragraphs": [
+            "The buyer chooses a pass or a bundle on the “My trip passes” page (accessible from their account or from a trip page), accepts these terms of sale, then pays on the seller's Buy Me a Coffee page. Payment is processed by Buy Me a Coffee and its payment provider: Brb neither receives nor stores any bank details.",
+            "Payment must be made with the email address of the Brb account: that is what links the payment to the trip or the account. With another address, activation is not automatic; contact support with the address used (and the trip identifier for an individual pass)."
+          ]
+        },
+        {
+          "title": "6. Activation",
+          "paragraphs": [
+            "The pass is activated automatically as soon as Buy Me a Coffee confirms the payment, usually within moments; the passes of a bundle are made available in the account within the same time. If there is a problem, contact support."
+          ]
+        },
+        {
+          "title": "7. Right of withdrawal",
+          "paragraphs": [
+            "In accordance with Article L221-28, 13° of the French Consumer Code, the right of withdrawal cannot be exercised for digital content not supplied on a tangible medium whose performance has begun with your prior express consent and your express waiver of this right. Before payment, you request the immediate activation of the pass (or the immediate availability of the passes of a bundle in your account) and acknowledge that you lose your right of withdrawal as soon as it is activated or made available."
+          ]
+        },
+        {
+          "title": "8. Legal guarantees",
+          "paragraphs": [
+            "The pass benefits from the legal guarantee of conformity for digital content (Articles L224-25-12 et seq. of the French Consumer Code). In the event of a defect, contact support: the seller will bring the pass into conformity or, failing that, refund it."
+          ]
+        },
+        {
+          "title": "9. Discontinuation of the service",
+          "paragraphs": [
+            "Should Brb close, users would be notified by a message on the site at least 30 days before closure, and sales of the pass would be suspended from that announcement.",
+            "Passes bought less than 12 months before the closure date would be refunded pro rata: the price paid multiplied by the number of whole months remaining on those 12 months, divided by 12. Example: a pass bought 2 months before closure would be refunded 10/12 of its price. The refund goes through Buy Me a Coffee, to the payment method used."
+          ]
+        },
+        {
+          "title": "10. Complaints and mediation",
+          "paragraphs": [
+            "Any complaint may be sent via the site's Support page (ticket).",
+            "The seller will appoint a consumer mediator upon registration; their details will then appear here. In the meantime, disputes are handled amicably through support."
+          ]
+        },
+        {
+          "title": "11. Applicable law",
+          "paragraphs": [
+            "These terms of sale are governed by French law."
+          ]
+        }
+      ]
+    },
+    "notice": {
+      "short": "Legal notice",
+      "title": "Legal notice",
+      "date": "17 October 2026",
+      "sections": [
+        {
+          "title": "Site publisher",
+          "paragraphs": [
+            "Brb is published by the Brb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date."
+          ]
+        },
+        {
+          "title": "Publication director",
+          "paragraphs": [
+            "The Brb team."
+          ]
+        },
+        {
+          "title": "Hosting",
+          "paragraphs": [
+            "Google Cloud EMEA Limited, Velasco, Clanwilliam Place, Dublin 2, Ireland. Servers and database located in Paris (europe-west9 region)."
+          ]
+        },
+        {
+          "title": "Intellectual property",
+          "paragraphs": [
+            "The Brb brand, the logo and the design of the site belong to their authors. Stories and photos belong to the users who publish them. Any reproduction without permission is prohibited.",
+            "Place names and coordinates: GeoNames (www.geonames.org), under the Creative Commons Attribution 4.0 licence (CC BY 4.0), adapted by Biirb (selection of places, names in French and English). Weather forecasts: MET Norway, under the CC BY 4.0 licence."
+          ]
+        },
+        {
+          "title": "Contact",
+          "paragraphs": [
+            "For any question (content, account, purchase, personal data): the site's Support page (ticket)."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "short": "Privacy",
+      "title": "Privacy policy",
+      "date": "4 December 2026",
+      "sections": [
+        {
+          "title": "Data controller",
+          "paragraphs": [
+            "The data controller is the Brb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date. Contact: the site's Support page (ticket)."
+          ]
+        },
+        {
+          "title": "Data collected",
+          "paragraphs": [
+            "Account: email address, password (stored only in irreversibly encrypted form), display name, username, photo or avatar, optional city, privacy preferences, interface language, date of acceptance of the terms of use.",
+            "Content: stories, photos, comments, likes and saves, reports, support tickets.",
+            "Planner: trips, activities, checklist, budget, shared expenses (including the names of participants without an account that you add), messages exchanged with the AI.",
+            "Location (optional): during a trip, with “What to do now?”, your device's location, only if you click “Use my location” and allow it in your browser, rounded to about 1 km, or the place you type yourself, as well as your energy level if you give it. They are used only to answer that question: Brb does not save them or write them in its logs.",
+            "Trip pass: encrypted fingerprint and masked preview of the payment email, amount, date, consents given. No bank details.",
+            "Technical: server logs (errors, IP address used temporarily to limit abuse).",
+            "Audience measurement: pages viewed (without their parameters or fragment, which may contain a search or an invitation code), referring page, device type, browser, language, approximate country and city (deduced from the IP address, which is not kept). Anonymous events: sign-up, reading and publishing a story, creating a trip, using Biirbou, inviting a companion, ordering and buying the pass, accompanied only by categories and numbers (story type, destination country, trip length, amount). Never an email, username or account, story or trip identifier."
+          ]
+        },
+        {
+          "title": "Purposes and legal bases",
+          "paragraphs": [
+            "Providing the service and your account (performance of the terms of use); selling and activating the trip pass (performance of the contract, accounting obligations); moderation and security, combating abuse (legitimate interest); anonymous audience measurement, to understand how the site is used and improve it (legitimate interest); compliance with legal obligations."
+          ]
+        },
+        {
+          "title": "Recipients and processors",
+          "paragraphs": [
+            "Google Cloud (hosting, database, photo storage, logs) and Google Vertex AI for checking photos, in the European Union. Google Vertex AI (Gemini model) for generating schedules, chatting with Biirbou and reading a travel document you import (the document is not kept by Biirb), including the rounded location or the place you choose to share with “What to do now?”: Google only offers this model on its global network, so processing may take place outside the European Union. Buy Me a Coffee (donations and pass payment), which processes your payment data under its own policy, with possible transfers outside the European Union. Umami Cloud (Umami Software) for audience measurement, with possible transfers outside the European Union. OpenRouteService (HeiGIT, Germany) for the trip pass travel times: it only receives the name of each activity's place (or the words of its title) and coordinates, never your account, your email or your location. MET Norway (Norwegian Meteorological Institute) for weather forecasts: it only receives the coordinates of the trip's cities, rounded to about 1 km, never your account, your email or your location. OpenFreeMap (base maps from OpenStreetMap) for the trip map, loaded by your browser (which sends it your IP address), and for the maps in the PDF journal, requested by our servers with only the area of the trip's cities. Illustration images may be loaded from Unsplash. Your data is never sold."
+          ]
+        },
+        {
+          "title": "Retention periods",
+          "paragraphs": [
+            "Account, stories, photos, comments and trips: as long as the account exists. You can delete your account yourself from your profile (password required); this erases your data, except data that must be kept as proof (below), with no remaining link to you.",
+            "Login sessions: valid for 30 days at most. Pass order in progress: 24 hours.",
+            "Server technical logs: 30 days.",
+            "Location, place and energy level from “What to do now?”: not kept at all, they are only used for the time it takes to answer.",
+            "Audience measurement: 6 months, then deleted by Umami.",
+            "Pass purchases and proof of consents (terms of use, terms of sale, waiver of the right of withdrawal): 5 years after the purchase or acceptance, to establish or defend a right.",
+            "Record of an account deletion (date, number of trips handed over or deleted, with no email or name): 5 years, as proof that the request was handled.",
+            "IP addresses used against abuse: in memory only, for the duration of the limit (1 hour at most)."
+          ]
+        },
+        {
+          "title": "Cookies and local storage",
+          "paragraphs": [
+            "Brb uses no advertising. Two strictly necessary cookies: brb_refresh keeps you logged in, brb_device recognises a device where you have already logged in (so that a third party cannot block your account by making repeated attempts). Audience measurement (Umami) sets no cookie and writes nothing in your browser: the statistics are anonymous and reserved for the Brb team. You can object to it by enabling your browser's “Do Not Track” option: no page view or event from your browser is then measured. Actions recorded by the server (sign-up, publishing a story, creating a trip, buying the pass…) are still counted, with no link to you or your browser. The browser also keeps your displayed profile and, for offline viewing, a copy of your trips, erased when you log out. These items do not require consent."
+          ]
+        },
+        {
+          "title": "Security",
+          "paragraphs": [
+            "Encrypted connection (HTTPS), hashed passwords, restricted access to data, revocable sessions."
+          ]
+        },
+        {
+          "title": "Your rights",
+          "paragraphs": [
+            "You have the rights of access, rectification, erasure, restriction, objection and portability, as well as the right to set instructions for after your death. To exercise them: the site's Support page (ticket). You can lodge a complaint with the CNIL (www.cnil.fr)."
+          ]
+        }
+      ]
+    }
+  },
+  "PasswordResetEmail": {
+    "subject": "Biirb: reset your password",
+    "body": "Hello,\n\nYou asked to change the password of your Biirb account. Open this link to choose a new one (valid for {minutes} minutes, once only):\n\n{link}\n\nIf you didn't make this request, ignore this email: your password stays the same.\n\nThe Biirb team"
+  },
+  "TripPassWallet": {
+    "metaTitle": "My trip passes",
+    "pageTitle": "My trip passes",
+    "subtitle": "Your passes to activate, and buying a pass for a trip or a bundle to use whenever you like.",
+    "loginRequired": "Log in to see your trip passes.",
+    "login": "Log in",
+    "title": "My passes",
+    "none": "No trip pass to use for now.",
+    "owned": "{count, plural, one {You have # trip pass to use.} other {You have # trip passes to use.}}",
+    "expiry": "The earliest must be activated before {date}.",
+    "howToActivate": "To use one, open a trip you're an editor of, then “Trip pass” → “Activate a pass on this trip”. All its members benefit.",
+    "backToTrip": "Back to the trip",
+    "origin": {
+      "label": "Pass for the trip",
+      "hasPass": "This trip already has the trip pass: all its members benefit.",
+      "useOwned": "{count, plural, one {You have # pass to use: activate it on this trip.} other {You have # passes to use: activate one on this trip.}}",
+      "activate": "Activate a pass on this trip",
+      "buy": "Buy a pass below: it's activated on this trip as soon as the payment is confirmed.",
+      "viewer": "Only the owner and editors of this trip can add the pass to it. You can still buy a bundle for your own trips."
+    },
+    "done": {
+      "activated": "{count, plural, =0 {Trip pass activated on this trip!} one {Trip pass activated on this trip! You have # pass left for your next trips.} other {Trip pass activated on this trip! You have # passes left for your next trips.}}",
+      "added": "{count, plural, one {# pass added to your account.} other {# passes added to your account.}}"
+    },
+    "buy": {
+      "title": "Buy"
+    },
+    "single": {
+      "title": "1 trip pass · {price}",
+      "hint": "Kept in your account, with no deadline: activate it on the trip of your choice.",
+      "hintTrip": "Activated on this trip as soon as you pay, for all its members.",
+      "hintOrigin": "It's activated on this trip as soon as you pay, for all its members.",
+      "pay": "Pay for 1 pass · {price}"
+    },
+    "pack": {
+      "title": "Bundle of {count} trip passes · {price}",
+      "saving": "That's {unit} per pass instead of {single}.",
+      "hint": "The passes arrive in your account, with no deadline: activate them whenever you like, each on a different trip.",
+      "hintTrip": "One of them is activated on this trip as soon as you pay; the others stay in your account, with no deadline, for your next trips.",
+      "pay": "Pay for the bundle of {count} · {price}"
+    },
+    "emailNotice": "When paying, use the email address of your Biirb account: that's what links the payment to your account.",
+    "acceptSales": "I accept the trip pass <sales>terms of sale</sales>.",
+    "waiveWithdrawal": "I request the activation or immediate availability of the passes bought after payment and I acknowledge that I lose my 14-day right of withdrawal from that moment.",
+    "opening": "Opening payment…",
+    "paying": {
+      "trip": "The payment page opened in a new tab. Pay with {email}: the pass is activated on this trip a few moments later.",
+      "single": "The payment page opened in a new tab. Pay with {email}: the pass arrives in your account a few moments later.",
+      "pack": "The payment page opened in a new tab. Pay with {email}: the passes arrive in your account a few moments later."
+    },
+    "payingUnknown": {
+      "trip": "The payment page opened in a new tab. Pay with your Biirb account's address: the pass is activated on this trip a few moments later.",
+      "single": "The payment page opened in a new tab. Pay with your Biirb account's address: the pass arrives in your account a few moments later.",
+      "pack": "The payment page opened in a new tab. Pay with your Biirb account's address: the passes arrive in your account a few moments later."
+    },
+    "waiting": "Waiting for payment confirmation… This page updates by itself.",
+    "refresh": "I've paid: refresh",
+    "reopenPayment": "Reopen the payment page",
+    "notYet": "Not received yet: payment can take a few minutes. Try again a little later.",
+    "otherEmail": "Did you pay with another address? The payment won't be linked automatically: contact support with the address used to pay.",
+    "support": "Contact support",
+    "errors": {
+      "PASS_UNAVAILABLE": "This pass isn't on sale at the moment.",
+      "PASS_ALREADY_ACTIVE": "This trip already has the trip pass.",
+      "NO_WALLET_PASS": "You have no more passes to activate (already used or deadline passed).",
+      "FORBIDDEN": "Only the owner and editors of this trip can add the pass to it.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Try again in a few minutes.",
+      "INTERNAL_ERROR": "Something went wrong. Please try again."
+    }
+  },
+  "TripPassRequestEmail": {
+    "subject": "Biirb: trip pass request to handle (ticket #{id})",
+    "body": "Hello,\n\n@{username} opened ticket #{id} about the trip pass (payment or activation).\n\nTo do as soon as possible:\n1. Read the ticket: Administration → Tickets.\n2. Link the purchase or activate the pass: Administration → Trip passes.\n\n{adminUrl}\n\nThis email is sent to all Biirb administrators.",
+    "adminPath": "Administration (/admin)"
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { localeHeaders } from "@/client/session";
 
 // Lieu GeoNames renvoyé par /api/v1/locations : id (enregistré), nom et libellé en français.
 export type Place = { id: number; kind: "country" | "admin1" | "region" | "island" | "city"; country: string; name: string; label: string };
@@ -35,7 +36,7 @@ export function usePlaceSearch() {
 
   async function search(text: string) {
     const requestId = ++lastRequest.current;
-    const response = await fetch(`/api/v1/locations?${new URLSearchParams({ q: text })}`).catch(() => null);
+    const response = await fetch(`/api/v1/locations?${new URLSearchParams({ q: text })}`, { headers: localeHeaders() }).catch(() => null);
     const data = response?.ok ? await response.json().catch(() => null) : null;
     if (requestId !== lastRequest.current) return;
 

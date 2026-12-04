@@ -1,4 +1,5 @@
 import "server-only";
+import { serverLocale } from "@/server/locale";
 import { shortPlaceName, timeZoneAt, withPlaceName } from "@/server/services/location.service";
 import { AiQuotaError, consumeAiCall, getAiQuota } from "@/server/services/ai-quota.service";
 import { requireTripRole } from "@/server/services/trip-access.service";
@@ -11,7 +12,7 @@ import { getEuroRates } from "@/server/infra/exchangeRates";
 import { currencyDecimals } from "@/schemas/trip-expense.schema";
 import { countryName } from "@/lib/country";
 import { type TripAccessRole } from "@/schemas/trip-share.schema";
-import { deleteTrip as deleteTripRow, deleteTripItem as deleteTripItemRow, deleteTripLodging, deleteTripTask as deleteTripTaskRow, findRecentImpacts, findTripById, findTripInternalId, findTripItems, findTripItemTitle, findTripLodgings, findTripsByUser, findTripTasks, findUndoablePlanChange, insertTripItem, insertTripTask, type TripItemRow, type TripRow, undoLastPlanChange, updateTrip as updateTripRow, updateTripItem as updateTripItemRow, updateTripTask as updateTripTaskRow, upsertTripLodging } from "@/server/repositories/trip.repository";
+import { deleteTrip as deleteTripRow, deleteTripItem as deleteTripItemRow, deleteTripLodging, deleteTripTask as deleteTripTaskRow, findRecentImpacts, findTripById, findTripInternalId, findTripItems, findTripItemTitle, findTripLodgings, findTripsByUser, findTripTasks, findUndoablePlanChange, insertTripItem, insertTripTask, type TripItemRow, type TripRow, undoLastPlanChange, updateTrip as updateTripRow, updateTripItem as updateTripItemRow, updateTripItemNote as updateTripItemNoteRow, updateTripTask as updateTripTaskRow, upsertTripLodging } from "@/server/repositories/trip.repository";
 import { type CreateTripItemInput, type TripLodgingInput, type UpdateTripInput, type UpdateTripItemInput, type UpdateTripTaskInput } from "@/schemas/trip.schema";
 import { logError } from "@/server/logger";
 import { isDuringTrip, localDateTime, PARIS_TIME } from "@/server/tripDays";
@@ -209,6 +210,7 @@ export async function updateTrip(userId: string, tripId: number, input: UpdateTr
     title: input.title,
     memory: input.memory,
     instructions: input.instructions,
+    notes: input.notes,
     budget_target: input.budgetTarget,
     budget_lodging: input.budgetLodging,
     budget_transit: input.budgetTransit,
@@ -217,8 +219,8 @@ export async function updateTrip(userId: string, tripId: number, input: UpdateTr
   }, expectedVersion);
   if (result === "not_found") throw new TripError("NOT_FOUND");
   if (result === "conflict") throw new TripError("CONFLICT");
-  // Titre ou budget : la mémoire seule n'est pas un changement du programme.
-  if (Object.keys(input).some((key) => key !== "memory" && key !== "instructions")) await notifyTripMembers(tripId, userId, "trip_updated", input.title ?? null);
+  // Titre ou budget : la mémoire, les envies et le bloc-notes ne sont pas un changement du programme.
+  if (Object.keys(input).some((key) => key !== "memory" && key !== "instructions" && key !== "notes")) await notifyTripMembers(tripId, userId, "trip_updated", input.title ?? null);
   return getTrip(userId, tripId);
 }
 
@@ -282,6 +284,14 @@ export async function updateTripItem(userId: string, tripId: number, itemId: num
   return getTrip(userId, tripId);
 }
 
+// Note d'une activité (éditeurs) : texte du voyageur, affiché comme texte, jamais envoyé à Biirbou. Permise sur une activité
+// verrouillée et après le voyage : elle ne change pas le programme (ni notification, ni provenance « manuel »).
+export async function setTripItemNote(userId: string, tripId: number, itemId: number, note: string | null) {
+  await findTripFor(userId, tripId, "editor");
+  if (!(await updateTripItemNoteRow(tripId, itemId, note))) throw new TripError("NOT_FOUND");
+  return getTrip(userId, tripId);
+}
+
 export async function deleteTripItem(userId: string, tripId: number, itemId: number, expectedVersion?: number) {
   requireEditable((await findTripFor(userId, tripId, "editor")).trip);
   const title = await findTripItemTitle(tripId, itemId);
@@ -341,7 +351,7 @@ function publicTrip(trip: TripRow) {
   delete rest.user_id;
   return {
     ...withPlaceName(rest),
-    destinations: trip.destinations.map((step) => ({ ...step, name: stepPlace(step)?.name ?? countryName(step.country_code, "fr") })),
+    destinations: trip.destinations.map((step) => ({ ...step, name: stepPlace(step)?.name ?? countryName(step.country_code, serverLocale()) })),
   };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { analyticsAttributes } from "@/lib/analytics";
 import { getSessionSnapshot, subscribeSession } from "@/client/session";

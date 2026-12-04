@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { AdminKanban } from "@/components/AdminKanban";
@@ -18,7 +17,7 @@ import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/ConfirmDialog";
 import { USER_ROLES, type UserRole } from "@/lib/roles";
 import { apiFetch, getSessionSnapshot, parseSessionUser, subscribeSession, type ApiResult } from "@/client/session";
-import { TRIP_PASS_GIFT_MAX } from "@/schemas/trip.schema";
+import { CAMPAIGN_NAME_MAX, TRIP_PASS_GIFT_MAX } from "@/schemas/trip.schema";
 
 type Dashboard = {
   counts: {
@@ -83,9 +82,17 @@ type AdminArchetype = {
   slug: string;
   label: string;
   description: string | null;
+  label_en: string | null;
+  description_en: string | null;
   is_active: boolean;
   post_count: number;
 };
+
+// Champs du formulaire d'un type de récit (création, modification) : français et anglais.
+function archetypeBody(values: FormData) {
+  const text = (name: string) => String(values.get(name) ?? "");
+  return { label: text("label"), description: text("description"), labelEn: text("labelEn"), descriptionEn: text("descriptionEn") };
+}
 
 type Settings = { ai_enabled: boolean; ai_daily_cap: number; updated_at: string };
 
@@ -114,6 +121,19 @@ type UnassignedTripPass = {
 type ActiveTripPass = { id: number; trip: { id: string; title: string; owner: string }; gift: boolean; assigned_at: string };
 type WalletTripPass = { id: number; owner: string; gift: boolean; expires_at: string | null; created_at: string };
 
+type Campaign = {
+  id: number;
+  name: string;
+  starts_at: string;
+  ends_at: string;
+  pass_count: number;
+  pass_expires_at: string | null;
+  status: "upcoming" | "active" | "ended";
+  accounts: number;
+  passes: number;
+  activated: number;
+};
+
 type Paged<K extends string, T> = Record<K, T[]> & { total: number; page: number; pageSize: number };
 
 const ADMIN_ERRORS = [
@@ -128,6 +148,7 @@ const ADMIN_ERRORS = [
   "PASS_ALREADY_ACTIVE",
   "EMAIL_MISMATCH",
   "USER_NOT_FOUND",
+  "CAMPAIGN_OVERLAP",
   "TOO_MANY_REQUESTS",
   "INTERNAL_ERROR",
 ] as const;
@@ -657,6 +678,7 @@ function TripPassesTab({ call }: { call: Call }) {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex flex-col gap-6">
         <SalesCard call={call} />
+        <CampaignsCard call={call} />
         <Card className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
             <h2 className="font-display text-headline-sm text-ink">{t("tripPasses.unassignedTitle")}</h2>
@@ -796,6 +818,130 @@ function TripPassesTab({ call }: { call: Call }) {
         </Card>
       </div>
     </div>
+  );
+}
+
+// Jour AAAA-MM-JJ affiché à midi (aucun décalage de fuseau ne le fait changer de jour).
+const dayLabel = (format: ReturnType<typeof useFormatter>, day: string) => format.dateTime(new Date(`${day}T12:00:00`), { dateStyle: "long" });
+// Fin exclusive (minuit) → dernier jour inclus.
+const lastDay = (format: ReturnType<typeof useFormatter>, end: string) => format.dateTime(new Date(Date.parse(end) - 1), { dateStyle: "medium" });
+
+// Campagnes d'inscription : pendant la période, chaque nouveau compte reçoit des pass dans « mes pass ».
+function CampaignsCard({ call }: { call: Call }) {
+  const t = useTranslations("Admin.campaigns");
+  const confirm = useConfirm();
+  const format = useFormatter();
+  const { data, reload } = useResource<{ campaigns: Campaign[] }>(call, "/campaigns");
+  const today = new Date().toISOString().slice(0, 10);
+  const [startsOn, setStartsOn] = useState(today);
+  const [endsOn, setEndsOn] = useState("");
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const name = String(values.get("name") ?? "").trim();
+    const passCount = Number(values.get("passCount"));
+    const passExpiresOn = String(values.get("passExpiresOn") ?? "");
+    const confirmed = await confirm({
+      title: t("createConfirm.title", { name }),
+      message: t(passExpiresOn ? "createConfirm.messageUntil" : "createConfirm.message", {
+        count: passCount,
+        from: dayLabel(format, startsOn),
+        to: dayLabel(format, endsOn),
+        ...(passExpiresOn ? { date: dayLabel(format, passExpiresOn) } : {}),
+      }),
+      confirmLabel: t("createConfirm.action"),
+      icon: "sparkles",
+    });
+    if (!confirmed) return;
+    const body = { name, startsOn, endsOn, passCount, ...(passExpiresOn ? { passExpiresOn } : {}) };
+    if ((await call("/campaigns", { method: "POST", body })) === null) return;
+    form.reset();
+    setStartsOn(today);
+    setEndsOn("");
+    reload();
+  }
+
+  async function stop(campaign: Campaign) {
+    const key = campaign.status === "active" ? "endConfirm" : "deleteConfirm";
+    const confirmed = await confirm({
+      title: t(`${key}.title`, { name: campaign.name }),
+      message: t(`${key}.message`),
+      confirmLabel: t(`${key}.action`),
+      icon: campaign.status === "active" ? "block" : "delete",
+      danger: true,
+    });
+    if (confirmed && (await call(`/campaigns/${campaign.id}`, { method: "DELETE" })) !== null) reload();
+  }
+
+  return (
+    <Card className="flex flex-col gap-4 p-6">
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-headline-sm text-ink">{t("title")}</h2>
+        <p className="text-body-sm text-ink-soft">{t("hint")}</p>
+      </div>
+
+      <form onSubmit={(event) => void handleCreate(event)} className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <Field id="campaign-name" label={t("name")}>
+            <Input id="campaign-name" name="name" minLength={3} maxLength={CAMPAIGN_NAME_MAX} placeholder={t("namePlaceholder")} required />
+          </Field>
+        </div>
+        <Field id="campaign-starts" label={t("startsOn")}>
+          <Input id="campaign-starts" type="date" min={today} value={startsOn} onChange={(event) => setStartsOn(event.target.value)} required />
+        </Field>
+        <Field id="campaign-ends" label={t("endsOn")}>
+          <Input id="campaign-ends" type="date" min={startsOn || today} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} required />
+        </Field>
+        <Field id="campaign-count" label={t("passCount")}>
+          <Input id="campaign-count" name="passCount" type="number" min={1} max={TRIP_PASS_GIFT_MAX} defaultValue={1} required />
+        </Field>
+        <Field id="campaign-expires" label={t("passExpiresOn")}>
+          <Input id="campaign-expires" name="passExpiresOn" type="date" min={endsOn || startsOn || today} />
+        </Field>
+        <p className="text-label-sm text-ink-soft sm:col-span-2">{t("formHint")}</p>
+        <Button type="submit" className="gap-2 sm:col-span-2 sm:justify-self-start">
+          <Icon name="sparkles" className="size-4" />
+          {t("create")}
+        </Button>
+      </form>
+
+      {!data ? null : data.campaigns.length === 0 ? (
+        <p className="text-body-sm text-ink-soft">{t("empty")}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {data.campaigns.map((campaign) => (
+            <li key={campaign.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-muted px-4 py-3">
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex flex-wrap items-center gap-2 text-body-sm text-ink">
+                  <span className="font-display text-label-lg">{campaign.name}</span>
+                  <Badge tone={campaign.status === "active" ? "accent" : "neutral"}>{t(`status.${campaign.status}`)}</Badge>
+                </span>
+                <span className="text-label-sm text-ink-soft">
+                  {t("period", {
+                    from: format.dateTime(new Date(campaign.starts_at), { dateStyle: "medium" }),
+                    to: lastDay(format, campaign.ends_at),
+                  })}{" "}
+                  · {t("perAccount", { count: campaign.pass_count })} ·{" "}
+                  {campaign.pass_expires_at === null
+                    ? t("noExpiry")
+                    : t("expiresOn", { date: lastDay(format, campaign.pass_expires_at) })}
+                </span>
+                <span className="text-label-sm text-ink-soft">
+                  {t("stats", { accounts: campaign.accounts, passes: campaign.passes, activated: campaign.activated })}
+                </span>
+              </span>
+              {campaign.status !== "ended" && (
+                <Button variant="secondary" size="sm" onClick={() => void stop(campaign)}>
+                  {t(campaign.status === "active" ? "end" : "delete")}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -1094,7 +1240,7 @@ function ArchetypesTab({ call }: { call: Call }) {
     const values = new FormData(form);
     const created = await call("/archetypes", {
       method: "POST",
-      body: { label: String(values.get("label") ?? ""), description: String(values.get("description") ?? "") },
+      body: archetypeBody(values),
     });
     if (created !== null) {
       form.reset();
@@ -1116,6 +1262,12 @@ function ArchetypesTab({ call }: { call: Call }) {
           <Field id="archetype-description" label={t("archetypes.description")}>
             <Input id="archetype-description" name="description" maxLength={200} placeholder={t("archetypes.descriptionPlaceholder")} />
           </Field>
+          <Field id="archetype-label-en" label={t("archetypes.labelEn")}>
+            <Input id="archetype-label-en" name="labelEn" lang="en" maxLength={40} placeholder={t("archetypes.labelEnPlaceholder")} />
+          </Field>
+          <Field id="archetype-description-en" label={t("archetypes.descriptionEn")}>
+            <Input id="archetype-description-en" name="descriptionEn" lang="en" maxLength={200} placeholder={t("archetypes.descriptionPlaceholder")} />
+          </Field>
           <Button type="submit" className="gap-2">
             <Icon name="add" className="size-4" />
             {t("archetypes.create")}
@@ -1128,7 +1280,7 @@ function ArchetypesTab({ call }: { call: Call }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {data.archetypes.map((archetype) => (
-            <ArchetypeRow key={`${archetype.id}-${archetype.label}-${archetype.description}`} archetype={archetype} call={call} onSaved={reload} />
+            <ArchetypeRow key={`${archetype.id}-${archetype.label}-${archetype.description}-${archetype.label_en}-${archetype.description_en}`} archetype={archetype} call={call} onSaved={reload} />
           ))}
         </ul>
       )}
@@ -1150,7 +1302,7 @@ function ArchetypeRow({ archetype, call, onSaved }: { archetype: AdminArchetype;
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    await save({ label: String(values.get("label") ?? ""), description: String(values.get("description") ?? "") });
+    await save(archetypeBody(values));
   }
 
   return (
@@ -1164,6 +1316,12 @@ function ArchetypeRow({ archetype, call, onSaved }: { archetype: AdminArchetype;
               </Field>
               <Field id={`description-${archetype.id}`} label={t("archetypes.description")}>
                 <Input id={`description-${archetype.id}`} name="description" defaultValue={archetype.description ?? ""} maxLength={200} />
+              </Field>
+              <Field id={`label-en-${archetype.id}`} label={t("archetypes.labelEn")}>
+                <Input id={`label-en-${archetype.id}`} name="labelEn" lang="en" defaultValue={archetype.label_en ?? ""} maxLength={40} />
+              </Field>
+              <Field id={`description-en-${archetype.id}`} label={t("archetypes.descriptionEn")}>
+                <Input id={`description-en-${archetype.id}`} name="descriptionEn" lang="en" defaultValue={archetype.description_en ?? ""} maxLength={200} />
               </Field>
             </div>
             <div className="flex justify-end gap-2">
@@ -1183,6 +1341,9 @@ function ArchetypeRow({ archetype, call, onSaved }: { archetype: AdminArchetype;
                 {!archetype.is_active && <Badge>{t("archetypes.inactive")}</Badge>}
               </div>
               {archetype.description && <p className="text-body-sm text-ink-soft">{archetype.description}</p>}
+              <p className="text-body-sm text-ink-soft">
+                {archetype.label_en ? t("archetypes.english", { label: archetype.label_en }) : t("archetypes.noEnglish")}
+              </p>
               <span className="text-label-sm text-ink-soft">
                 {archetype.slug} · {t("users.posts", { count: archetype.post_count })}
               </span>

@@ -1,4 +1,5 @@
 import type { UserRole } from "@/lib/roles";
+import { LOCALE_HEADER } from "@/lib/locales";
 
 export type SessionUser = {
   id: string;
@@ -192,7 +193,9 @@ export function updateSessionUser(user: SessionUser) {
 export function nextPathAfterLogin(fallback = "/") {
   const next = new URLSearchParams(window.location.search).get("next");
   if (!next || !/^\/(?![/\\])/.test(next) || /\p{Cc}/u.test(next)) return fallback;
-  return new URL(next, window.location.origin).origin === window.location.origin ? next : fallback;
+  if (new URL(next, window.location.origin).origin !== window.location.origin) return fallback;
+  // Chemin sans langue : la navigation ajoute celle de la page (/en/en/… sinon).
+  return next.replace(/^\/(fr|en)(?=\/|$)/, "") || "/";
 }
 
 export type ApiResult<T> = { data: T } | { error: string };
@@ -206,7 +209,7 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<Api
   // Refresh impossible (hors ligne, serveur injoignable) : lecture sans token. Le serveur la refuse (401) ;
   // sans réseau, le service worker répond avec la dernière version en cache.
   if (!token && (init.method ?? "GET") === "GET" && getStoredUser()) {
-    const cached = await readResponse<T>(await fetch(path).catch(() => null));
+    const cached = await readResponse<T>(await fetch(path, { headers: localeHeaders() }).catch(() => null));
     if ("data" in cached) return cached;
   }
   if (!token) return { error: "UNAUTHORIZED" };
@@ -247,11 +250,17 @@ async function readResponse<T>(response: Response | null): Promise<ApiResult<T>>
   return { data: data as T };
 }
 
+// Langue de la page (attribut lang posé par le layout) : le serveur renvoie les noms de lieux dans cette langue.
+export function localeHeaders(): Record<string, string> {
+  return { [LOCALE_HEADER]: document.documentElement.lang };
+}
+
 function sendWithToken(path: string, init: ApiInit, token: string) {
   const isMultipart = init.body instanceof FormData;
   return fetch(path, {
     method: init.method ?? "GET",
     headers: {
+      ...localeHeaders(),
       Authorization: `Bearer ${token}`,
       // Multipart : le navigateur ajoute le Content-Type avec la frontière.
       ...(init.body === undefined || isMultipart ? {} : { "Content-Type": "application/json" }),

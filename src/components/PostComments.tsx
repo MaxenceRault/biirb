@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { ProfileAvatarLink, ProfileNameLink } from "@/components/ProfileLink";

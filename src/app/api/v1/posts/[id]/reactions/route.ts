@@ -1,3 +1,4 @@
+import { withLocale } from "@/server/locale";
 import { getReactionsController } from "@/server/controllers/reaction.controller";
 
-export const GET = getReactionsController;
+export const GET = withLocale(getReactionsController);

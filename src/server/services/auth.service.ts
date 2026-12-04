@@ -1,9 +1,12 @@
 import "server-only";
 import { trackServerEvent } from "@/server/services/analytics.service";
+import { DEFAULT_LOCALE, type AppLocale } from "@/lib/locales";
 import { LEGAL_VERSIONS } from "@/lib/legal";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { getConfig } from "@/server/config";
+import { logError, logInfo } from "@/server/logger";
+import { insertCampaignPasses } from "@/server/repositories/campaign.repository";
 import { signRefreshToken, signToken, verifyRefreshToken } from "@/server/jwt";
 import {
   findRefreshTokenByHash,
@@ -47,7 +50,7 @@ export async function login(email: string, password: string, remember: boolean):
   return createSession({ id, username, display_name, avatar_url, avatar_seed, avatar_background_color, role, badge }, remember);
 }
 
-export async function register(name: string, email: string, password: string): Promise<AuthResult> {
+export async function register(name: string, email: string, password: string, locale: AppLocale = DEFAULT_LOCALE): Promise<AuthResult> {
   if (await findUserByEmail(email)) throw new AuthError("EMAIL_TAKEN");
 
   const user = await createUser({
@@ -57,10 +60,23 @@ export async function register(name: string, email: string, password: string): P
     password_hash: await bcrypt.hash(password, getConfig().bcryptSaltRounds),
     // Le schéma exige la case cochée : on enregistre la version en vigueur.
     terms_version: LEGAL_VERSIONS.terms,
+    locale,
   });
 
+  await grantCampaignPasses(user.id);
   await trackServerEvent("sign_up");
   return createSession(user, false);
+}
+
+// Campagne d'inscription en cours : pass rangés dans « mes pass ». Jamais bloquant pour l'inscription ; un échec est
+// signalé (alerte ERROR) pour que l'équipe offre les pass à la main.
+async function grantCampaignPasses(userId: string) {
+  try {
+    const granted = await insertCampaignPasses(userId);
+    if (granted) logInfo("campaign", { event: "passes_granted", userId, ...granted });
+  } catch (error) {
+    logError("campaign", error);
+  }
 }
 
 // Rotation : l'ancien token devient inutilisable.

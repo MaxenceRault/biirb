@@ -1,19 +1,23 @@
 import "server-only";
+import { serverLocale } from "@/server/locale";
+import { INTL_LOCALES } from "@/lib/locales";
 import { Type } from "@google/genai";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { generateJson } from "@/server/infra/ai";
 import { requireTripPass } from "@/server/services/trip-pass.service";
 import { buildTripCalendar } from "@/server/tripCalendar";
-import { renderTripPdf } from "@/server/tripPdf";
+import { CARNET_MAP_SIZE, renderTripPdf, type TripPdfCarnet } from "@/server/tripPdf";
+import { getCityMap } from "@/server/infra/mapTiles";
+import { regionOf } from "@/server/pdfDrawings";
 import { countryName } from "@/lib/country";
 import { exportFileName } from "@/lib/fileName";
 import { findDayAnecdotes, findTripItems, findTripTasks, saveDayAnecdotes, type TripItemRow, type TripRow, type TripTaskRow } from "@/server/repositories/trip.repository";
 import { type TripItemCategory, type TripItemColor, type TripPdfTemplate } from "@/schemas/trip.schema";
 import { endTime } from "@/lib/tripDates";
 import { chargeAiCall, findTripFor, logAiError, TripError } from "@/server/services/trip.service";
-import { destinationLabel, stepPlace, tripDayAreas, tripDestinations } from "@/server/services/trip-map.service";
-import { ANECDOTE_SCHEMA, ANECDOTE_SYSTEM_PROMPT } from "@/server/tripPrompts";
+import { destinationLabel, stepPlace, tripDayAreas, tripDestinations, type DayArea } from "@/server/services/trip-map.service";
+import { ANECDOTE_SCHEMA, ANECDOTE_SYSTEM_PROMPT, inInterfaceLanguage } from "@/server/tripPrompts";
 import { aiAnecdotesSchema, checkedAnecdotes, type TripAnecdote } from "@/server/services/trip-plan.service";
 import { allTripDays, capitalize, utcDay } from "@/server/tripDays";
 
@@ -24,7 +28,7 @@ export async function exportTripPdf(userId: string, tripId: number, template: Tr
   const [items, tasks] = await Promise.all([findTripItems(tripId), findTripTasks(tripId)]);
   // Le modèle « tableau » n'a pas la place des anecdotes : pas d'appel à Biirbou pour lui.
   const anecdotes = template === "table" ? new Map<string, string>() : await pdfAnecdotes(userId, tripId, trip, items);
-  const content = await tripPdfContent(trip, items, tasks, anecdotes);
+  const content = await tripPdfContent(trip, items, tasks, anecdotes, template);
   return { fileName: `${exportFileName(trip.title)}.pdf`, bytes: await renderTripPdf(content, template) };
 }
 
@@ -80,14 +84,14 @@ async function pdfAnecdotes(userId: string, tripId: number, trip: TripRow, items
 
 async function generateAnecdotes(trip: TripRow, items: TripItemRow[], days: string[]): Promise<TripAnecdote[]> {
   const areaOf = tripDayAreas(trip, items);
-  const fallback = stepPlace(tripDestinations(trip)[0])?.name ?? countryName(trip.destination_country_code, "fr");
+  const fallback = stepPlace(tripDestinations(trip)[0])?.name ?? countryName(trip.destination_country_code, serverLocale());
   const lines = days.map((day) => {
     const area = areaOf(day);
     const titles = items.filter((item) => item.day === day).map((item) => item.title);
     return JSON.stringify({ jour: day, ville: area?.name ?? (area ? countryName(area.country, "fr") : fallback), activites: titles });
   });
   const raw = await generateJson({
-    system: ANECDOTE_SYSTEM_PROMPT,
+    system: inInterfaceLanguage(ANECDOTE_SYSTEM_PROMPT),
     prompt: `<jours>\n${lines.join("\n")}\n</jours>\n\nÉcris l'anecdote de chacun de ces jours.`,
     schema: { type: Type.OBJECT, required: ["anecdotes"], properties: { anecdotes: { type: Type.ARRAY, items: ANECDOTE_SCHEMA } } },
     thinking: "low",
@@ -101,31 +105,88 @@ async function generateAnecdotes(trip: TripRow, items: TripItemRow[], days: stri
 
 const ANECDOTE_TIMEOUT_MS = 45_000;
 
-async function tripPdfContent(trip: TripRow, items: TripItemRow[], tasks: TripTaskRow[], anecdotes: Map<string, string>) {
+// Au-delà, les chapitres suivants sortent sans carte (un grand dessin à la place) : le PDF reste rapide et léger.
+const CARNET_MAX_MAPS = 10;
+
+type Chapter = { area: DayArea | null; days: number[] };
+
+// Chapitres du carnet : jours consécutifs dans la même ville. Une journée seule entre deux séjours dans la même ville
+// est une excursion : elle reste dans ce chapitre.
+function carnetChapters(trip: TripRow, items: TripItemRow[], days: string[]): Chapter[] {
+  const areaOf = tripDayAreas(trip, items);
+  const key = (area: DayArea | null) => (area ? `${area.name ?? ""}|${area.country}` : "");
+  const chapters: Chapter[] = [];
+  days.forEach((day, index) => {
+    const area = areaOf(day);
+    const last = chapters.at(-1);
+    if (last && key(last.area) === key(area)) last.days.push(index);
+    else chapters.push({ area, days: [index] });
+  });
+  for (let index = 1; index < chapters.length - 1; index++) {
+    const [before, middle, after] = [chapters[index - 1], chapters[index], chapters[index + 1]];
+    if (middle.days.length === 1 && key(before.area) === key(after.area)) {
+      before.days.push(...middle.days, ...after.days);
+      chapters.splice(index, 2);
+      index--;
+    }
+  }
+  return chapters;
+}
+
+async function tripCarnet(trip: TripRow, items: TripItemRow[], days: string[], subtitle: string): Promise<TripPdfCarnet> {
+  const t = await getTranslations({ locale: serverLocale(), namespace: "TripExport" });
+  const range = new Intl.DateTimeFormat(INTL_LOCALES[serverLocale()], { day: "numeric", month: "long", timeZone: "UTC" });
+  const chapters = carnetChapters(trip, items, days);
+  const areaOf = tripDayAreas(trip, items);
+  const nameOf = (area: DayArea | null) => area?.name ?? countryName(area?.country ?? trip.destination_country_code, serverLocale());
+  const maps = await Promise.all(
+    chapters.map((chapter, index) =>
+      chapter.area && index < CARNET_MAX_MAPS ? getCityMap(chapter.area, CARNET_MAP_SIZE.width, CARNET_MAP_SIZE.height) : null,
+    ),
+  );
+  return {
+    label: t("carnet"),
+    subtitle,
+    region: regionOf(chapters[0]?.area?.country ?? trip.destination_country_code),
+    chapters: chapters.map((chapter, index) => ({
+      label: t("chapter", { number: index + 1 }),
+      name: nameOf(chapter.area),
+      dates: t("chapterDates", {
+        range: range.formatRange(utcDay(days[chapter.days[0]]), utcDay(days[chapter.days.at(-1) ?? chapter.days[0]])),
+        count: chapter.days.length,
+      }),
+      region: regionOf(chapter.area?.country ?? trip.destination_country_code),
+      map: maps[index],
+      days: [...chapter.days].sort((a, b) => a - b),
+    })),
+    mapCredit: t("mapCredit"),
+    dayPlaces: days.map((day) => areaOf(day)?.name ?? null),
+    memories: { title: t("memories"), photo: t("photo") },
+  };
+}
+
+async function tripPdfContent(trip: TripRow, items: TripItemRow[], tasks: TripTaskRow[], anecdotes: Map<string, string>, template: TripPdfTemplate) {
   const [t, tPlanner] = await Promise.all([
-    getTranslations({ locale: "fr", namespace: "TripExport" }),
-    getTranslations({ locale: "fr", namespace: "Planner" }),
+    getTranslations({ locale: serverLocale(), namespace: "TripExport" }),
+    getTranslations({ locale: serverLocale(), namespace: "Planner" }),
   ]);
-  const longDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
-  const dayDate = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-  const shortDate = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  const today = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
+  const longDate = new Intl.DateTimeFormat(INTL_LOCALES[serverLocale()], { dateStyle: "long", timeZone: "UTC" });
+  const dayDate = new Intl.DateTimeFormat(INTL_LOCALES[serverLocale()], { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const shortDate = new Intl.DateTimeFormat(INTL_LOCALES[serverLocale()], { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const today = new Intl.DateTimeFormat(INTL_LOCALES[serverLocale()], { dateStyle: "long", timeZone: "Europe/Paris" });
   const euros = (amount: number) => t("euros", { amount });
 
   const days = allTripDays(trip.start_date, trip.end_date);
   const stops = tripDestinations(trip);
   const destination =
-    stops.length === 1 ? destinationLabel(stops[0]) : stops.map((place) => stepPlace(place)?.name ?? countryName(place.country_code, "fr")).join(" · ");
+    stops.length === 1 ? destinationLabel(stops[0]) : stops.map((place) => stepPlace(place)?.name ?? countryName(place.country_code, serverLocale())).join(" · ");
   const total = trip.budget_lodging + trip.budget_transit + trip.budget_dining + trip.budget_activities;
+
+  const when = [longDate.formatRange(utcDay(trip.start_date), utcDay(trip.end_date)), t("days", { count: days.length }), trip.archetype.label];
 
   return {
     title: trip.title,
-    subtitle: [
-      destination,
-      longDate.formatRange(utcDay(trip.start_date), utcDay(trip.end_date)),
-      t("days", { count: days.length }),
-      trip.archetype.label,
-    ].join(" · "),
+    subtitle: [destination, ...when].join(" · "),
     header: { documentTitle: t("documentTitle"), exportedOn: t("exportedOn", { date: today.format(new Date()) }) },
     anecdoteTitle: t("anecdote"),
     note: trip.season_note ? { title: tPlanner("trip.seasonTitle"), text: trip.season_note } : null,
@@ -158,12 +219,17 @@ async function tripPdfContent(trip: TripRow, items: TripItemRow[], tasks: TripTa
             color: item.color ?? CATEGORY_COLORS[item.category],
             description: item.description,
             source: item.source_post ? `${tPlanner("item.source")} ${item.source_post.title}` : null,
+            // Le tableau n'a pas la place des notes.
+            note: template === "table" ? null : item.note,
           })),
         };
       }),
     },
     tasks: tasks.length > 0 ? { title: tPlanner("tasks.title"), list: tasks } : null,
+    notepad: template === "classic" && trip.notes ? { title: tPlanner("notes.tripTitle"), text: trip.notes } : null,
+    noteLabel: t("note"),
     notesTitle: t("notes"),
+    carnet: template === "booklet" ? await tripCarnet(trip, items, days, when.join(" · ")) : null,
     pageLabel: (page: number, count: number) => t("page", { page, total: count }),
   };
 }

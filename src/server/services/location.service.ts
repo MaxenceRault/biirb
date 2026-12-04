@@ -1,10 +1,13 @@
 import "server-only";
 import tzLookup from "@photostructure/tz-lookup";
 import placesFile from "@/server/places/places.json";
+import { serverLocale } from "@/server/locale";
+import { LOCALES, type AppLocale } from "@/lib/locales";
 
 // Lieux de GeoNames (CC BY 4.0, crédité dans l'app), préparés par scripts/build-places.mts : pays, régions
 // administratives, régions géographiques (Tōhoku), îles (Cyclades) et villes de 5 000 habitants ou plus. Un lieu est
-// identifié par son numéro GeoNames (placeId) ; il s'affiche en français, sinon sous son nom local.
+// identifié par son numéro GeoNames (placeId) ; il s'affiche dans la langue de la requête (serverLocale), sinon sous son
+// nom local.
 
 export type PlaceKind = "country" | "admin1" | "region" | "island" | "city";
 
@@ -21,14 +24,26 @@ export type Place = {
 export type PlacePoint = { latitude: number; longitude: number };
 
 type Row = [number, string, string, number | null, number, number, number, string, string | null, string | null];
-type Entry = Place & PlacePoint & { population: number; admin1Id: number | null; keys: string[]; localName: string; englishName: string | null };
+// name / label : en français (recherche, comparaisons) ; names : nom et libellé dans chaque langue de l'interface.
+type Entry = Place &
+  PlacePoint & {
+    population: number;
+    admin1Id: number | null;
+    keys: string[];
+    localName: string;
+    englishName: string | null;
+    names: Record<AppLocale, { name: string; label: string }>;
+  };
 
 const KINDS: Record<string, PlaceKind> = { p: "country", a: "admin1", r: "region", i: "island", c: "city" };
 // Pays d'abord, puis régions géographiques et îles, puis villes, puis régions administratives (« Kyoto » : la ville
 // avant la préfecture ; « Crète » : l'île).
 const KIND_RANK: Record<PlaceKind, number> = { country: 0, region: 1, island: 1, city: 2, admin1: 3 };
 const MAX_RESULTS = 8;
-const countryNames = new Intl.DisplayNames(["fr"], { type: "region" });
+const countryNames = Object.fromEntries(LOCALES.map((locale) => [locale, new Intl.DisplayNames([locale], { type: "region" })])) as Record<
+  AppLocale,
+  Intl.DisplayNames
+>;
 
 let entries: Map<number, Entry> | null = null;
 let countries: Map<string, Entry> | null = null;
@@ -43,15 +58,28 @@ function load() {
     for (const [id, kindCode, country, admin1Id, latitude, longitude, population, local, french, english] of rows) {
       if (!pass.includes(kindCode)) continue;
       const kind = KINDS[kindCode];
-      const name = kind === "country" ? (countryNames.of(country) ?? french ?? local) : (french ?? local);
-      const parents =
-        kind === "country" ? [] : [kind === "admin1" ? null : (admin1Id !== null ? entries.get(admin1Id)?.name : null), countries.get(country)?.name ?? country];
+      const own: Record<AppLocale, string | null> = { fr: french, en: english };
+      const names = Object.fromEntries(
+        LOCALES.map((locale) => {
+          const name = kind === "country" ? (countryNames[locale].of(country) ?? own[locale] ?? local) : (own[locale] ?? local);
+          const parents =
+            kind === "country"
+              ? []
+              : [
+                  kind === "admin1" || admin1Id === null ? null : (entries!.get(admin1Id)?.names[locale].name ?? null),
+                  countries!.get(country)?.names[locale].name ?? country,
+                ];
+          return [locale, { name, label: [name, ...parents].filter((part, index, all) => part && all.indexOf(part) === index).join(", ") }];
+        }),
+      ) as Entry["names"];
+      const name = names.fr.name;
       const entry: Entry = {
         id,
         kind,
         country,
         name,
-        label: [name, ...parents].filter((part, index, all) => part && all.indexOf(part) === index).join(", "),
+        label: names.fr.label,
+        names,
         latitude,
         longitude,
         population,
@@ -67,8 +95,13 @@ function load() {
   return { entries, countries };
 }
 
-function toPlace({ id, kind, country, name, label }: Entry): Place {
-  return { id, kind, country, name, label };
+function toPlace({ id, kind, country, names }: Entry): Place {
+  return { id, kind, country, ...names[serverLocale()] };
+}
+
+// Nom affiché d'un lieu dans la langue de la requête.
+function displayName(entry: Entry) {
+  return entry.names[serverLocale()].name;
 }
 
 // « kyoto » trouve « Kyōto », « mont saint » trouve « Le Mont-Saint-Michel ».
@@ -117,7 +150,7 @@ export function getPlace(id: number): Place | null {
 // Nom court affiché à côté du drapeau (cartes de récit et de voyage) : null pour un pays entier ou un lieu inconnu.
 export function shortPlaceName(id: number | null): string | null {
   const entry = id !== null ? load().entries.get(id) : undefined;
-  return entry && entry.kind !== "country" ? entry.name : null;
+  return entry && entry.kind !== "country" ? displayName(entry) : null;
 }
 
 // Ajoute le nom affiché du lieu enregistré (destination d'un récit ou d'un voyage) à une ligne lue en base.
@@ -166,8 +199,14 @@ export function describePlace(id: number): PlaceNames | null {
   const { entries: all, countries: byCode } = load();
   const entry = all.get(id);
   if (!entry) return null;
-  const region = entry.admin1Id !== null && entry.kind !== "admin1" && entry.kind !== "country" ? (all.get(entry.admin1Id)?.name ?? null) : null;
-  return { name: entry.name, region, country: byCode.get(entry.country)?.name ?? entry.country, kind: entry.kind };
+  const regionEntry = entry.admin1Id !== null && entry.kind !== "admin1" && entry.kind !== "country" ? all.get(entry.admin1Id) : undefined;
+  const country = byCode.get(entry.country);
+  return {
+    name: displayName(entry),
+    region: regionEntry ? displayName(regionEntry) : null,
+    country: country ? displayName(country) : entry.country,
+    kind: entry.kind,
+  };
 }
 
 // Fuseau horaire IANA d'un point (ex. « Asia/Tokyo »), calculé hors ligne : null si les coordonnées sont invalides.
@@ -194,7 +233,7 @@ export function nearestCity({ latitude, longitude }: PlacePoint) {
     const distance = Math.hypot(dLat, (entry.longitude - longitude) * scale);
     if (distance <= NEAREST_CITY_MAX_DEGREES && (!best || distance < best.distance)) best = { entry, distance };
   }
-  return best && { city: best.entry.name, country: countryNames.of(best.entry.country) ?? best.entry.country };
+  return best && { city: displayName(best.entry), country: countryNames[serverLocale()].of(best.entry.country) ?? best.entry.country };
 }
 
 // Nom comparable entre deux sources (accents, casse, suffixes administratifs « -shi », « City », « Prefecture »…).
@@ -247,7 +286,7 @@ const CITY_DENYLIST = new Set(["date", "sens", "tours", "orange", "marche", "pla
 // Noms les plus courts écartés (« Ami », « Ise »…) : trop de faux positifs.
 const CITY_MIN_LENGTH = 4;
 const CITY_MAX_WORDS = 4;
-const cityIndexes = new Map<string, Map<string, CityMatch>>();
+const cityIndexes = new Map<string, Map<string, Entry>>();
 
 // Villes d'un pays par nom (français, local, anglais), calculé une fois par pays. Homonymes : la plus peuplée.
 function cityIndex(country: string) {
@@ -258,7 +297,7 @@ function cityIndex(country: string) {
   for (const city of cities) {
     for (const key of city.keys.map(nameKey)) {
       if (key.length < CITY_MIN_LENGTH || CITY_DENYLIST.has(key) || index.has(key)) continue;
-      index.set(key, { id: city.id, name: city.name, country, latitude: city.latitude, longitude: city.longitude });
+      index.set(key, city);
     }
   }
   cityIndexes.set(country, index);
@@ -276,7 +315,7 @@ export function findCitiesInText(text: string, countryCodes: string[]): CityMatc
       const key = nameKey(words.slice(start, start + count).join(" "));
       const city = indexes.map((index) => index.get(key)).find(Boolean);
       if (city) {
-        found.push(city);
+        found.push({ id: city.id, name: displayName(city), country: city.country, latitude: city.latitude, longitude: city.longitude });
         start += count - 1;
         break;
       }

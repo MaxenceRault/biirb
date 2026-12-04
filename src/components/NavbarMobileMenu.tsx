@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/i18n/navigation";
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { NavbarLinks } from "@/components/NavbarLinks";

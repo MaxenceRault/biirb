@@ -1,4 +1,5 @@
+import { withLocale } from "@/server/locale";
 import { deleteParticipantController, updateParticipantController } from "@/server/controllers/trip-expense.controller";
 
-export const PATCH = updateParticipantController;
-export const DELETE = deleteParticipantController;
+export const PATCH = withLocale(updateParticipantController);
+export const DELETE = withLocale(deleteParticipantController);

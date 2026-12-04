@@ -1,5 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
+import { INTL_LOCALES, localePath, type AppLocale } from "@/lib/locales";
 import { getMailConfig, getPushConfig } from "@/server/config";
 import { sendTextMail } from "@/server/infra/mailer";
 import { sendWebPush } from "@/server/infra/webPush";
@@ -97,34 +98,35 @@ async function sendOutsideApp(tripId: number, actorId: string, kind: Notificatio
 
   const sends: Promise<unknown>[] = [];
 
-  if (pushConfig) {
-    const t = await getTranslations({ locale: "fr", namespace: "Notifications" });
-    const payload = {
-      title: context.trip_title,
-      body: t(`kinds.${kind}`, {
-        actor: context.actor_name ?? t("someone"),
-        detail: kind === "day_regenerated" && detail ? formatDay(detail) : (detail ?? ""),
-        trip: context.trip_title,
-      }),
-      // Chemin seulement : le service worker n'ouvre que des pages du planificateur.
-      url: `/planner/${context.trip_public_id}`,
-    };
-    for (const target of channels.flatMap((channel) => channel.subscriptions)) {
-      sends.push(
-        sendWebPush(pushConfig, target, payload).then((result) => (result === "gone" ? deleteGonePushSubscription(target.endpoint) : undefined)),
-      );
-    }
-  }
+  // Chaque destinataire dans la langue de son compte.
+  for (const channel of channels) {
+    const path = localePath(channel.locale, `/planner/${context.trip_public_id}`);
 
-  if (mailConfig) {
-    // Aucun texte saisi par un membre (titre, nom, activité) : un tiers y glisserait un faux lien (comme pour le mot de passe oublié).
-    const t = await getTranslations({ locale: "fr", namespace: "NotificationEmail" });
-    const change = t(`kinds.${kind}`);
-    const text = mailConfig.appUrl
-      ? t("body", { change, link: `${mailConfig.appUrl}/planner/${context.trip_public_id}` })
-      : t("bodyNoLink", { change });
-    for (const channel of channels) {
-      if (channel.email) sends.push(sendTextMail(mailConfig, { to: channel.email, subject: t("subject"), text }));
+    if (pushConfig && channel.subscriptions.length > 0) {
+      const t = await getTranslations({ locale: channel.locale, namespace: "Notifications" });
+      const payload = {
+        title: context.trip_title,
+        body: t(`kinds.${kind}`, {
+          actor: context.actor_name ?? t("someone"),
+          detail: kind === "day_regenerated" && detail ? formatDay(detail, channel.locale) : (detail ?? ""),
+          trip: context.trip_title,
+        }),
+        // Chemin seulement : le service worker n'ouvre que des pages du planificateur.
+        url: path,
+      };
+      for (const target of channel.subscriptions) {
+        sends.push(
+          sendWebPush(pushConfig, target, payload).then((result) => (result === "gone" ? deleteGonePushSubscription(target.endpoint) : undefined)),
+        );
+      }
+    }
+
+    if (mailConfig && channel.email) {
+      // Aucun texte saisi par un membre (titre, nom, activité) : un tiers y glisserait un faux lien (comme pour le mot de passe oublié).
+      const t = await getTranslations({ locale: channel.locale, namespace: "NotificationEmail" });
+      const change = t(`kinds.${kind}`);
+      const text = mailConfig.appUrl ? t("body", { change, link: `${mailConfig.appUrl}${path}` }) : t("bodyNoLink", { change });
+      sends.push(sendTextMail(mailConfig, { to: channel.email, subject: t("subject"), text }));
     }
   }
 
@@ -134,6 +136,6 @@ async function sendOutsideApp(tripId: number, actorId: string, kind: Notificatio
 }
 
 // Jour AAAA-MM-JJ → « jeudi 5 novembre » (midi UTC : la date ne glisse pas selon le fuseau).
-function formatDay(day: string) {
-  return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+function formatDay(day: string, locale: AppLocale) {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 }

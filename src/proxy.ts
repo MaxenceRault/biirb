@@ -1,30 +1,48 @@
 import { NextResponse, type NextRequest } from "next/server";
+import createMiddleware from "next-intl/middleware";
+import { routing } from "@/i18n/routing";
 import { getUserIdFromRequest } from "@/server/jwt";
 import { getPostSlug, legacyPlaceId } from "@/server/services/post.service";
 import { legacyPlaceQuerySchema, postIdSchema } from "@/schemas/post.schema";
 
+const intl = createMiddleware(routing);
+
+// Pages :
 // 1. Anciens liens /post/{id} : redirection 308 avant le rendu (depuis la page, rendue en streaming, ce serait 200).
 // 2. Anciens liens du feed sur l'accueil (/?q=, /?archetype=) : redirection 308 vers la page Explorer, mêmes paramètres.
 // 3. Anciens liens de lieu (/tags?country=FR&state=IDF&city=Paris, avant GeoNames) : 308 vers /tags?place=<numéro>.
-// 4. Routes API privées : refus immédiat sans token valide (chaque controller revérifie aussi).
+// 4. Langue : /en/… pour l'anglais, sans préfixe pour le français (réécrit vers le segment [locale]).
+// API : routes privées refusées sans token valide (chaque controller revérifie aussi).
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname.startsWith("/api/")) return api(request);
 
-  if (pathname.startsWith("/post/")) {
-    const id = postIdSchema.safeParse(pathname.slice("/post/".length));
+  const prefix = pathname === "/en" || pathname.startsWith("/en/") ? "/en" : "";
+  const path = pathname.slice(prefix.length) || "/";
+
+  if (path.startsWith("/post/")) {
+    const id = postIdSchema.safeParse(path.slice("/post/".length));
     const slug = id.success ? await getPostSlug(id.data) : null;
     // Sans révéler l'existence d'un post masqué.
-    return slug ? NextResponse.redirect(new URL(`/post/${slug}`, request.url), 308) : NextResponse.next();
+    if (slug) return NextResponse.redirect(new URL(`${prefix}/post/${slug}`, request.url), 308);
   }
 
-  if (pathname === "/") return NextResponse.redirect(new URL(`/explore${request.nextUrl.search}`, request.url), 308);
+  if (path === "/" && (searchParams.has("q") || searchParams.has("archetype"))) {
+    return NextResponse.redirect(new URL(`${prefix}/explore${request.nextUrl.search}`, request.url), 308);
+  }
 
-  if (pathname === "/tags") {
-    const legacy = legacyPlaceQuerySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
+  // Anciens liens de lieu seulement (la base de lieux n'est chargée que pour eux).
+  if (path === "/tags" && (searchParams.has("state") || searchParams.has("city"))) {
+    const legacy = legacyPlaceQuerySchema.safeParse(Object.fromEntries(searchParams));
     const placeId = legacy.success ? legacyPlaceId(legacy.data.country, legacy.data.city ?? null) : null;
-    return placeId ? NextResponse.redirect(new URL(`/tags?place=${placeId}`, request.url), 308) : NextResponse.next();
+    if (placeId) return NextResponse.redirect(new URL(`${prefix}/tags?place=${placeId}`, request.url), 308);
   }
 
+  return intl(request);
+}
+
+async function api(request: NextRequest) {
+  const { pathname } = request.nextUrl;
   // Le feed (GET /api/v1/posts) est public.
   if (request.method === "GET" && pathname === "/api/v1/posts") return NextResponse.next();
   // Le profil public d'un utilisateur (GET /api/v1/users/{pseudo}) se lit sans compte.
@@ -41,14 +59,9 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/post/:id(\\d+)",
-    // Seulement avec ces paramètres : l'accueil sans paramètre ne passe pas par le proxy.
-    { source: "/", has: [{ type: "query", key: "q" }] },
-    { source: "/", has: [{ type: "query", key: "archetype" }] },
-    // Anciens liens de lieu seulement (la base de lieux n'est chargée que pour eux).
-    { source: "/tags", has: [{ type: "query", key: "state" }] },
-    { source: "/tags", has: [{ type: "query", key: "city" }] },
-    // Les pages ne reçoivent pas le token (navigateur, pas de cookie).
+    // Toutes les pages, sauf les fichiers (point dans le nom) et les ressources de Next.
+    "/((?!api/|_next/|_vercel/|.*\\..*).*)",
+    // Les pages ne reçoivent pas le token (navigateur, pas de cookie) : seules ces routes API sont filtrées.
     "/api/v1/users/:path*",
     "/api/v1/posts/:path*",
     "/api/v1/trips/:path*",

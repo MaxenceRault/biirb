@@ -1,4 +1,5 @@
+import { withLocale } from "@/server/locale";
 import { avatarController } from "@/server/controllers/user.controller";
 
-export const PUT = avatarController(true);
-export const DELETE = avatarController(false);
+export const PUT = withLocale(avatarController(true));
+export const DELETE = withLocale(avatarController(false));

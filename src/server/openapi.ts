@@ -21,6 +21,7 @@ import {
   walletPassCheckoutSchema,
   updateTripItemSchema,
   updateTripSchema,
+  tripItemNoteSchema,
   tripJournalSchema,
   tripLodgingSchema,
   updateTripTaskSchema,
@@ -29,6 +30,7 @@ import { createPostSchema, FEED_MAX_LIMIT, reportPostSchema, updatePostSchema } 
 import {
   adminCloseReportsSchema,
   adminCreateBannedWordSchema,
+  adminCreateCampaignSchema,
   adminGiftWalletPassesSchema,
   adminGrantTripPassSchema,
   adminUpdatePostSchema,
@@ -39,7 +41,7 @@ import { createArchetypeSchema, updateArchetypeSchema } from "@/schemas/archetyp
 import { createCommentSchema } from "@/schemas/comment.schema";
 import { adminUpdateTicketSchema, createTicketSchema, TICKET_MAX_ASSIGNEES, TICKET_STATUSES } from "@/schemas/ticket.schema";
 import { createDevTicketSchema, updateDevTicketSchema } from "@/schemas/dev-ticket.schema";
-import { deleteAccountSchema, displayedBadgeSchema, profileImageSchema, updateProfileSchema } from "@/schemas/user.schema";
+import { deleteAccountSchema, displayedBadgeSchema, profileImageSchema, updateProfileSchema, userLocaleSchema } from "@/schemas/user.schema";
 import { USER_ROLES } from "@/lib/roles";
 import {
   NOTIFICATION_KINDS,
@@ -678,7 +680,7 @@ export function buildOpenApiDocument() {
         patch: tripRoute("Modifier le titre, le budget ou la mémoire de Biirbou", {
           body: updateTripSchema,
           versioned: true,
-          description: "memory : ce que Biirbou a retenu de la discussion, corrigé ou effacé (chaîne vide) ; filtrée contre l'injection (400 INSTRUCTIONS_REJECTED).",
+          description: "memory : ce que Biirbou a retenu de la discussion, corrigé ou effacé (chaîne vide) ; filtrée contre l'injection (400 INSTRUCTIONS_REJECTED). notes : bloc-notes des voyageurs (jamais lu par Biirbou), sans changer la version.",
         }),
         delete: tripRoute("Supprimer un voyage", { ok: { 204: { description: "Supprimé" } } }),
       },
@@ -995,6 +997,14 @@ export function buildOpenApiDocument() {
           description: "Activité verrouillée → 409 ITEM_LOCKED (la déverrouiller d'abord).",
         }),
       },
+      "/trips/{id}/items/{itemId}/note": {
+        put: tripRoute("Note d'une activité (lien, rendez-vous, consignes)", {
+          params: ["id", "itemId"],
+          body: tripItemNoteSchema,
+          description:
+            "Éditeurs. Texte des voyageurs, jamais écrit ni lu par Biirbou ; vide : effacée. Permise sur une activité verrouillée et après le voyage (pas un changement du programme : ni version, ni notification, ni provenance « manuel »).",
+        }),
+      },
       "/trips/{id}/notification-settings": {
         get: tripRoute("Mes notifications hors de l'app pour ce voyage (navigateur, email)", {
           description: "Décochées par défaut. pushPublicKey : clé VAPID publique pour s'abonner (null : push non configuré).",
@@ -1229,6 +1239,16 @@ export function buildOpenApiDocument() {
             503: error("Paiement non configuré", ["PAYMENT_UNAVAILABLE"]),
             500: internalError,
           },
+        },
+      },
+      "/users/me/locale": {
+        put: {
+          tags: ["Utilisateurs"],
+          summary: "Langue de l'interface du compte",
+          description: "Envoyée par le sélecteur de langue (et à la connexion). Sert à ce que le serveur envoie sans page ouverte : email du mot de passe oublié, notifications (push, email), email aux admins. Même limite que la modification du profil.",
+          security: [{ bearerAuth: [] }],
+          requestBody: requestBody(userLocaleSchema),
+          responses: { ...noContent, 400: invalidInput, 401: unauthorized, 404: error("Compte introuvable", ["NOT_FOUND"]), 429: tooManyRequests, 500: internalError },
         },
       },
       "/users/me/badge": {
@@ -1735,6 +1755,26 @@ export function buildOpenApiDocument() {
           description:
             "Pass rangés dans « mes pass » du compte (non banni), qu'il active lui-même sur un voyage dont il est éditeur. " +
             "expiresOn : dernier jour d'activation (heure de Paris), sinon aucune limite. 404 USER_NOT_FOUND. Inscrit au journal.",
+        }),
+      },
+      "/admin/campaigns": {
+        get: adminRoute("Campagnes d'inscription", {
+          description: "status : upcoming, active ou ended (calculé). accounts, passes, activated : comptes crédités, pass donnés, pass activés.",
+        }),
+        post: adminRoute("Créer une campagne d'inscription", {
+          body: adminCreateCampaignSchema,
+          ok: noContent,
+          description:
+            "Jours de Paris inclus. Pendant la période, chaque nouveau compte reçoit passCount pass dans « mes pass », à activer avant passExpiresOn (inclus) s'il est donné. " +
+            "Commence aujourd'hui : à partir de maintenant. 409 CAMPAIGN_OVERLAP : une seule campagne à la fois. Inscrit au journal.",
+          conflict: true,
+        }),
+      },
+      "/admin/campaigns/{id}": {
+        delete: adminRoute("Terminer (en cours) ou supprimer (à venir) une campagne", {
+          params: [numericIdParam("id")],
+          ok: noContent,
+          description: "Les pass déjà donnés restent à leurs comptes. Campagne terminée : 404. Inscrit au journal.",
         }),
       },
       "/admin/sales": {

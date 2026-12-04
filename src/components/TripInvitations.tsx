@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FormError } from "@/components/ui/FormError";
@@ -20,6 +20,7 @@ type PendingInvitation = {
 // Invitations reçues par pseudo (/planner) : rien n'est affiché s'il n'y en a pas.
 export function TripInvitations() {
   const t = useTranslations("Planner.share");
+  const locale = useLocale();
   const format = useFormatter();
   const router = useRouter();
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
@@ -53,7 +54,7 @@ export function TripInvitations() {
             <Card className="flex h-full flex-col gap-3 p-5">
               <span className="font-display text-label-sm text-ink-soft uppercase">
                 {flagEmoji(invitation.trip.destination_country_code)}{" "}
-                {invitation.trip.destination_name ?? countryName(invitation.trip.destination_country_code, "fr")}
+                {invitation.trip.destination_name ?? countryName(invitation.trip.destination_country_code, locale)}
               </span>
               <span className="font-display text-headline-sm text-ink">{invitation.trip.title}</span>
               <span className="text-body-sm text-ink-soft">

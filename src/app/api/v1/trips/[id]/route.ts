@@ -1,5 +1,6 @@
+import { withLocale } from "@/server/locale";
 import { deleteTripController, getTripController, updateTripController } from "@/server/controllers/trip.controller";
 
-export const GET = getTripController;
-export const PATCH = updateTripController;
-export const DELETE = deleteTripController;
+export const GET = withLocale(getTripController);
+export const PATCH = withLocale(updateTripController);
+export const DELETE = withLocale(deleteTripController);

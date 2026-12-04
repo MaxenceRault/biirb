@@ -25,12 +25,14 @@ import {
   setAvatarUrl,
   updateDisplayedBadge,
   updateProfile,
+  updateUserLocale,
   uploadAvatar,
   UsernameTakenError,
   type ProfileUser,
 } from "@/server/repositories/user.repository";
 import type { UpdateProfileInput } from "@/schemas/user.schema";
 import { BADGE_THRESHOLDS, USER_ROLES, type UserRole } from "@/lib/roles";
+import type { AppLocale } from "@/lib/locales";
 
 export class ProfileError extends Error {
   constructor(
@@ -188,6 +190,10 @@ export async function setMyBadge(userId: string, badge: UserRole | null): Promis
   if (badge !== null && !unlockedBadges(state).has(badge)) throw new ProfileError("BADGE_LOCKED");
   await updateDisplayedBadge(userId, badge === state.role ? null : badge);
   return getMyBadges(userId);
+}
+
+export async function setMyLocale(userId: string, locale: AppLocale) {
+  if (!(await updateUserLocale(userId, locale))) throw new ProfileError("NOT_FOUND");
 }
 
 // Avant de confirmer (#112) : voyages transmis à un membre, supprimés, voyages des autres quittés, pass non activés perdus.

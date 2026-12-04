@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { getTranslations } from "next-intl/server";
+import { localePath } from "@/lib/locales";
 import { getConfig, getMailConfig } from "@/server/config";
 import { sendTextMail } from "@/server/infra/mailer";
 import { logError, logInfo } from "@/server/logger";
@@ -30,8 +31,8 @@ export async function requestPasswordReset(email: string, devOrigin: string | nu
   await replaceResetToken(user.id, hashToken(token), new Date(Date.now() + getConfig().passwordResetTtlMs));
 
   // Code dans le fragment (#) : jamais envoyé au serveur, donc absent des logs d'accès.
-  const link = `${baseUrl}/login?view=reset#token=${token}`;
-  const t = await getTranslations({ locale: "fr", namespace: "PasswordResetEmail" });
+  const link = `${baseUrl}${localePath(user.locale, "/login")}?view=reset#token=${token}`;
+  const t = await getTranslations({ locale: user.locale, namespace: "PasswordResetEmail" });
   try {
     // Pas de nom affiché (texte libre, adresse non vérifiée à l'inscription) : un tiers y glisserait un faux lien.
     await sendTextMail(mail, {

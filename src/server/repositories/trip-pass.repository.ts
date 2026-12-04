@@ -145,7 +145,8 @@ export async function findUnassignedTripPasses(): Promise<UnassignedTripPassRow[
     `select p.id, p.amount, p.currency, p.payer_email_hint, p.created_at,
        case when u.id is null then null else json_build_object('username', u.username) end as payer
      from trip_pass p left join users u on u.id = p.user_id
-     where p.trip_id is null and p.user_id is null and p.refunded_at is null and p.revoked_at is null
+     -- Achats seulement : un pass offert dont le compte a été supprimé n'est à personne, pas « à rattacher ».
+     where p.trip_id is null and p.user_id is null and p.bmc_payment_id is not null and p.refunded_at is null and p.revoked_at is null
      order by p.created_at`,
   );
   return rows;

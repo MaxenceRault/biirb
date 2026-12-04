@@ -1,5 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
+import { localePath } from "@/lib/locales";
 import { getMailConfig } from "@/server/config";
 import { sendTextMail } from "@/server/infra/mailer";
 import { logError, logInfo } from "@/server/logger";
@@ -31,23 +32,20 @@ async function notifyAdminsOfPassRequest(ticket: TicketRow, userId: string) {
   if (!mail) return logInfo("tickets", { ticketId: ticket.id, adminNotified: false, reason: "mail_not_configured" });
 
   try {
-    const [admins, username, t] = await Promise.all([
-      findActiveAdminEmails(),
-      findUsername(userId),
-      getTranslations({ locale: "fr", namespace: "TripPassRequestEmail" }),
-    ]);
+    const [admins, username] = await Promise.all([findActiveAdminEmails(), findUsername(userId)]);
     if (admins.length === 0) return logInfo("tickets", { ticketId: ticket.id, adminNotified: false, reason: "no_admin" });
 
-    const adminUrl = mail.appUrl ? `${mail.appUrl}/admin` : t("adminPath");
-    // Un email par admin : aucun admin ne voit l'adresse des autres.
+    // Un email par admin, dans sa langue : aucun admin ne voit l'adresse des autres.
     await Promise.all(
-      admins.map((to) =>
-        sendTextMail(mail, {
-          to,
+      admins.map(async ({ email, locale }) => {
+        const t = await getTranslations({ locale, namespace: "TripPassRequestEmail" });
+        const adminUrl = mail.appUrl ? `${mail.appUrl}${localePath(locale, "/admin")}` : t("adminPath");
+        return sendTextMail(mail, {
+          to: email,
           subject: t("subject", { id: ticket.id }),
           text: t("body", { id: ticket.id, username: username ?? "?", adminUrl }),
-        }),
-      ),
+        });
+      }),
     );
     logInfo("tickets", { ticketId: ticket.id, adminNotified: true, recipients: admins.length });
   } catch (error) {

@@ -1,3 +1,4 @@
+import { withLocale } from "@/server/locale";
 import { dashboardController } from "@/server/controllers/admin.controller";
 
-export const GET = dashboardController;
+export const GET = withLocale(dashboardController);

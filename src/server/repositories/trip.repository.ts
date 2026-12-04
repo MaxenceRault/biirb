@@ -1,6 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { getDb } from "@/server/infra/db";
+import { archetypeLabelSql } from "@/server/repositories/archetype.repository";
 import {
   TRIP_UNDO_HOURS,
   type TripItemCategory,
@@ -52,6 +53,8 @@ export type TripRow = Omit<TripSummary, "item_count" | "role" | "owner_name"> & 
   preferences: TripPreferences;
   // Mémoire du voyage (contraintes retenues par Biirbou), null : rien retenu.
   memory: string | null;
+  // Bloc-notes des voyageurs (jamais envoyé à Biirbou), null : vide.
+  notes: string | null;
   // Villes où séjourne le voyageur (carte) : vide pour un voyage généré avant la carte.
   stops: TripStopRow[];
   // Ville (lieu GeoNames) de chaque jour : vide pour un voyage généré avant (la carte devine alors dans le texte).
@@ -77,6 +80,8 @@ export type TripItemRow = {
   origin: TripItemOrigin;
   // Nom du lieu donné par Biirbou (« Meiji Jingu »), cherché pour les temps de trajet ; null : pas de lieu précis.
   place_name: string | null;
+  // Note des voyageurs (lien, rendez-vous…), jamais envoyée à Biirbou ; null : aucune.
+  note: string | null;
   source_post: { id: number; title: string; slug: string } | null;
   // « Garder cette activité » : Biirbou ne la modifie ni ne la supprime jamais.
   pinned: boolean;
@@ -127,6 +132,7 @@ export type TripChanges = Partial<{
   title: string;
   memory: string | null;
   instructions: string | null;
+  notes: string | null;
   budget_target: number | null;
   budget_lodging: number;
   budget_transit: number;
@@ -196,16 +202,17 @@ export type NewTripExchange = {
 };
 
 // Noms de colonnes issus de cette liste, jamais de l'entrée utilisateur.
-const TRIP_COLUMNS = ["title", "memory", "instructions", "budget_target", "budget_lodging", "budget_transit", "budget_dining", "budget_activities"] as const;
+const TRIP_COLUMNS = ["title", "memory", "instructions", "notes", "budget_target", "budget_lodging", "budget_transit", "budget_dining", "budget_activities"] as const;
 const ITEM_COLUMNS = ["day", "start_time", "duration_minutes", "title", "description", "category", "color", "origin", "pinned"] as const;
 const TASK_COLUMNS = ["label", "done"] as const;
 
-const TRIP_SUMMARY_COLUMNS = `t.public_id as id, t.title, t.destination_country_code, t.destination_place_id,
-  t.start_date, t.end_date, json_build_object('slug', a.slug, 'label', a.label) as archetype, t.created_at,
+// Fonction : libellé du type de récit dans la langue de chaque requête.
+const tripSummaryColumns = () => `t.public_id as id, t.title, t.destination_country_code, t.destination_place_id,
+  t.start_date, t.end_date, json_build_object('slug', a.slug, 'label', ${archetypeLabelSql()}) as archetype, t.created_at,
   (select count(*)::int from trip_destination d where d.trip_id = t.id) as destination_count`;
 
 // Postgres renvoie « HH:MM:SS ».
-const ITEM_COLUMNS_SELECT = `i.id, i.day, to_char(i.start_time, 'HH24:MI') as start_time, i.duration_minutes, i.title, i.description, i.category, i.color, i.place_name, i.origin, i.pinned, i.version,
+const ITEM_COLUMNS_SELECT = `i.id, i.day, to_char(i.start_time, 'HH24:MI') as start_time, i.duration_minutes, i.title, i.description, i.category, i.color, i.place_name, i.note, i.origin, i.pinned, i.version,
   case when p.id is null then null else json_build_object('id', p.id, 'title', p.title, 'slug', p.slug) end as source_post`;
 
 // Clé interne (suite du traitement) et identifiant public (renvoyé au client). Voyage et étapes dans une transaction.
@@ -263,7 +270,7 @@ export async function findTripInternalId(publicId: string): Promise<number | nul
 export async function findTripsByUser(userId: string): Promise<TripSummary[]> {
   const db = await getDb();
   const { rows } = await db.query<TripSummary>(
-    `select ${TRIP_SUMMARY_COLUMNS}, (select count(*)::int from trip_item i where i.trip_id = t.id) as item_count,
+    `select ${tripSummaryColumns()}, (select count(*)::int from trip_item i where i.trip_id = t.id) as item_count,
        case when t.user_id = $1 then 'owner' else m.role::text end as role, owner.display_name as owner_name
      from trip t
      join archetype a on a.id = t.archetype_id
@@ -279,8 +286,8 @@ export async function findTripsByUser(userId: string): Promise<TripSummary[]> {
 export async function findTripById(id: number): Promise<TripRow | null> {
   const db = await getDb();
   const { rows } = await db.query<TripRow>(
-    `select ${TRIP_SUMMARY_COLUMNS}, t.user_id, t.archetype_id, t.budget_lodging, t.budget_transit, t.budget_dining,
-       t.budget_activities, t.budget_target, t.source_post_count, t.generated_at, t.season_note, t.instructions, t.traveler_count, t.memory, t.version, t.preferences,
+    `select ${tripSummaryColumns()}, t.user_id, t.archetype_id, t.budget_lodging, t.budget_transit, t.budget_dining,
+       t.budget_activities, t.budget_target, t.source_post_count, t.generated_at, t.season_note, t.instructions, t.traveler_count, t.memory, t.notes, t.version, t.preferences,
        coalesce(
          (select json_agg(json_build_object('name', s.name, 'country_code', s.country_code, 'latitude', s.latitude,
                    'longitude', s.longitude, 'start_day', s.start_day, 'end_day', s.end_day) order by s.position)
@@ -313,9 +320,9 @@ export type ItemWrite = VersionedWrite | "locked";
 export async function updateTrip(id: number, changes: TripChanges, expectedVersion?: number): Promise<VersionedWrite> {
   const entries = TRIP_COLUMNS.filter((column) => changes[column] !== undefined).map((column) => [column, changes[column]] as const);
   if (entries.length === 0) return "done";
-  // La mémoire (réécrite par Biirbou après chaque message) et les envies ne rendent pas périmé un titre ou un budget en
-  // cours de saisie.
-  const bump = entries.some(([column]) => column !== "memory" && column !== "instructions");
+  // La mémoire (réécrite par Biirbou après chaque message), les envies et le bloc-notes ne rendent pas périmé un titre ou
+  // un budget en cours de saisie.
+  const bump = entries.some(([column]) => column !== "memory" && column !== "instructions" && column !== "notes");
 
   const db = await getDb();
   const versionParam = entries.length + 2;
@@ -524,6 +531,14 @@ export async function updateTripItem(
     [itemId, tripId, ...entries.map(([, value]) => value), expectedVersion ?? null],
   );
   return rowCount === 1 ? "done" : itemWriteFailure(tripId, itemId);
+}
+
+// Note d'une activité : ni version (pas un changement du programme), ni verrou (une réservation gardée a souvent besoin
+// d'un code ou d'un lien), ni gel du voyage.
+export async function updateTripItemNote(tripId: number, itemId: number, note: string | null): Promise<boolean> {
+  const db = await getDb();
+  const { rowCount } = await db.query("update trip_item set note = $3 where id = $1 and trip_id = $2", [itemId, tripId, note]);
+  return rowCount === 1;
 }
 
 export async function deleteTripItem(tripId: number, itemId: number, expectedVersion?: number): Promise<ItemWrite> {
@@ -819,7 +834,7 @@ const PLAN_ITEMS = `coalesce((select json_agg(json_build_object('day', i.day, 's
 const PLAN_ITEMS_SNAPSHOT = `coalesce((select json_agg(json_build_object('id', i.id, 'version', i.version, 'day', i.day,
     'start_time', i.start_time, 'duration_minutes', i.duration_minutes, 'title', i.title, 'description', i.description, 'category', i.category,
     'source_post_id', i.source_post_id, 'color', i.color, 'origin', i.origin, 'place_name', i.place_name,
-    'place_query', i.place_query, 'latitude', i.latitude, 'longitude', i.longitude, 'pinned', i.pinned)
+    'place_query', i.place_query, 'latitude', i.latitude, 'longitude', i.longitude, 'pinned', i.pinned, 'note', i.note)
     order by i.day, i.start_time, i.title, i.description, i.category, i.color, i.source_post_id, i.origin)
   from trip_item i where i.trip_id = $1), '[]'::json)`;
 // Liens vers les activités (on delete set null) : propositions qui les visent et activités touchées par un imprévu.
@@ -917,9 +932,10 @@ const SNAPSHOT_ITEMS = `select x.* from trip_plan_change c,
   jsonb_to_recordset(c.snapshot -> 'items')
     as x (id int, version int, day date, start_time time, duration_minutes smallint, title varchar, description varchar, category trip_item_category,
       source_post_id int, color varchar, origin trip_item_origin, place_name varchar, place_query varchar, latitude float8,
-      longitude float8, pinned boolean)
+      longitude float8, pinned boolean, note varchar)
   where c.id = $2`;
 // Durée hors de l'empreinte (PLAN_ITEMS) : une photo prise avant les durées reste annulable ; elle remet une durée vide.
+// Note hors des champs restaurés : écrite par le voyageur, jamais effacée par « Annuler » ; une activité recréée retrouve la sienne.
 const ITEM_FIELDS = "day, start_time, duration_minutes, title, description, category, source_post_id, color, origin, place_name, place_query, latitude, longitude";
 // Récit supprimé depuis : l'activité restaurée perd seulement son lien (comme le on delete set null de trip_item).
 // Photo prise avant la provenance, le lieu ou l'épingle : origin absent = activité de Biirbou, sinon null / non gardée.
@@ -942,8 +958,8 @@ async function restorePlanItems(client: PoolClient, tripId: number, changeId: nu
   );
   // Id jamais réutilisé par l'identité : une activité supprimée garde le sien, libre, et revient sous le même.
   await client.query(
-    `insert into trip_item (id, trip_id, ${ITEM_FIELDS}, pinned, version) overriding system value
-     select x.id, $1, ${SNAPSHOT_VALUES}, coalesce(x.pinned, false), coalesce(x.version, 0) + 1
+    `insert into trip_item (id, trip_id, ${ITEM_FIELDS}, pinned, note, version) overriding system value
+     select x.id, $1, ${SNAPSHOT_VALUES}, coalesce(x.pinned, false), x.note, coalesce(x.version, 0) + 1
      from (${SNAPSHOT_ITEMS}) x
      where x.id is not null and not exists (select 1 from trip_item i where i.id = x.id)`,
     [tripId, changeId],

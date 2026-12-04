@@ -1,3 +1,4 @@
+import { withLocale } from "@/server/locale";
 import { listActionsController } from "@/server/controllers/admin.controller";
 
-export const GET = listActionsController;
+export const GET = withLocale(listActionsController);

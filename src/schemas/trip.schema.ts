@@ -35,6 +35,9 @@ export const TRIP_MAX_DESTINATIONS = 8;
 export const TRIP_INSTRUCTIONS_MAX = 1000;
 // Mémoire du voyage retenue par Biirbou : même limite que trip.memory.
 export const TRIP_MEMORY_MAX = 600;
+// Notes des voyageurs (mêmes limites que trip.notes et trip_item.note, db/migrations).
+export const TRIP_NOTES_MAX = 5000;
+export const TRIP_ITEM_NOTE_MAX = 1000;
 
 // Numéro GeoNames d'un lieu (src/server/places) : son existence est vérifiée par le serveur.
 export const placeIdSchema = z.number().int().positive().max(2_147_483_647);
@@ -98,6 +101,8 @@ export type TripLodgingInput = z.infer<typeof tripLodgingSchema>;
 
 // Pass voyage offerts en une fois à un compte (administration).
 export const TRIP_PASS_GIFT_MAX = 10;
+// Nom d'une campagne d'inscription (même limite que pass_campaign.name).
+export const CAMPAIGN_NAME_MAX = 80;
 
 export const createTripSchema = z
   .strictObject({
@@ -161,6 +166,13 @@ export const updateTripSchema = z
       .string()
       .trim()
       .max(TRIP_INSTRUCTIONS_MAX)
+      .transform((value) => value || null)
+      .nullable(),
+    // Bloc-notes du voyage (voyageurs uniquement) ; vide : effacé.
+    notes: z
+      .string()
+      .trim()
+      .max(TRIP_NOTES_MAX)
       .transform((value) => value || null)
       .nullable(),
     budgetTarget: euros.nullable(),
@@ -234,6 +246,14 @@ export const updateTripItemSchema = z
   .partial()
   .refine((changes) => Object.keys(changes).length > 0);
 
+// PUT /api/v1/trips/[id]/items/[itemId]/note : note d'une activité ; vide : effacée.
+export const tripItemNoteSchema = z.strictObject({
+  note: z
+    .string()
+    .trim()
+    .max(TRIP_ITEM_NOTE_MAX)
+    .transform((value) => value || null),
+});
 
 // GET /api/v1/trips/current?day= : jour de l'appareil (en voyage, le jour local du voyageur).
 export const currentTripQuerySchema = z.strictObject({ day: isoDate });
