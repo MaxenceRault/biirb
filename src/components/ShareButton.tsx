@@ -28,7 +28,7 @@ export function ShareButton({ title }: { title: string }) {
 
   return (
     <Button variant="secondary" size="sm" onClick={handleShare}>
-      <Icon name={copied ? "check" : "share"} className="size-4" />
+      <Icon name={copied ? "check" : "share"} className={`size-4 ${copied ? "motion-safe:animate-icon-draw" : ""}`} />
       <span aria-live="polite">{copied ? t("linkCopied") : t("share")}</span>
     </Button>
   );

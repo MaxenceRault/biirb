@@ -4,18 +4,21 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 // Bouton carré avec seulement une icône : le libellé sert au lecteur d'écran et à l'infobulle.
 // pressed : bouton à bascule (aria-pressed), en accent quand il est enfoncé.
 // hint : infobulle courte (survol et clavier) qui remplace le libellé à l'écran ; le libellé reste lu par le lecteur d'écran.
+// iconClassName : animation de l'icône après une action (ex. cadenas qui se referme).
 export function IconButton({
   icon,
   label,
   hint,
   onClick,
   pressed,
+  iconClassName = "",
 }: {
   icon: IconName;
   label: string;
   hint?: string;
   onClick: () => void;
   pressed?: boolean;
+  iconClassName?: string;
 }) {
   const hintId = useId();
   return (
@@ -31,7 +34,7 @@ export function IconButton({
           pressed ? "text-accent" : "text-ink-soft hover:text-ink"
         }`}
       >
-        <Icon name={icon} className="size-4" />
+        <Icon name={icon} className={`size-4 ${iconClassName}`} />
       </button>
       {hint && (
         <span

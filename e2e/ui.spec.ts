@@ -33,6 +33,20 @@ test.describe("Parcours dans l'interface", () => {
     await expect(page.getByText("09:00 – 11:30").first()).toBeVisible();
   });
 
+  test("verrouiller une activité : le cadenas s'anime au clic, jamais au chargement", async ({ page, request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    await page.getByRole("button", { name: "Verrouiller l'activité Visite du musée 1" }).click();
+    const unpin = page.getByRole("button", { name: "Déverrouiller l'activité Visite du musée 1" });
+    await expect(unpin).toHaveAttribute("aria-pressed", "true");
+    await expect(unpin.locator("svg")).toHaveClass(/animate-icon-shackle/);
+    await page.reload();
+    await expect(unpin).toHaveAttribute("aria-pressed", "true");
+    await expect(unpin.locator("svg")).not.toHaveClass(/animate-icon-shackle/);
+  });
+
   test("ajout d'une activité avec sa durée depuis le formulaire", async ({ page, request }) => {
     const user = await createUser(request);
     const tripId = await createTrip(request, user);

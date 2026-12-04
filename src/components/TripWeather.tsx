@@ -1,17 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import type { DayWeather, TripWeather } from "@/client/hooks/useTripWeather";
 import type { TripWeatherKind } from "@/schemas/trip.schema";
 
-const WEATHER_EMOJIS: Record<TripWeatherKind, string> = {
-  clear: "☀️",
-  partly: "⛅",
-  cloudy: "☁️",
-  fog: "🌫️",
-  rain: "🌧️",
-  snow: "🌨️",
-  storm: "⛈️",
+const WEATHER_ICONS: Record<TripWeatherKind, IconName> = {
+  clear: "sun",
+  partly: "cloudSun",
+  cloudy: "cloud",
+  fog: "fog",
+  rain: "rain",
+  snow: "snow",
+  storm: "storm",
 };
 
 // Météo d'une journée du planning (#26). horizon : jour couvert par les prévisions ; au-delà, rien n'est affiché
@@ -26,7 +27,7 @@ export function DayWeatherLine({ weather, day, horizon }: { weather: TripWeather
   }
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink">
-      <span aria-hidden="true">{WEATHER_EMOJIS[forecast.kind]}</span>
+      <Icon name={WEATHER_ICONS[forecast.kind]} className="size-4 text-ink-soft" />
       <span>
         {t(forecast.place ? "summaryAt" : "summary", {
           kind: t(`kinds.${forecast.kind}`),

@@ -28,6 +28,8 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true }: P
   const t = useTranslations("Post");
   const router = useRouter();
   const [pending, setPending] = useState<Kind | null>(null);
+  // Réaction que le voyageur vient d'activer : seule elle s'anime (pas l'état relu au chargement).
+  const [animated, setAnimated] = useState<Kind | null>(null);
   const stored = useSyncExternalStore(
     subscribeReactions,
     () => getReaction(postId),
@@ -55,6 +57,7 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true }: P
 
     const previous = reactions;
     const active = kind === "like" ? !reactions.liked : !reactions.saved;
+    setAnimated(active ? kind : null);
     setReactionFromUser(
       postId,
       kind === "like"
@@ -98,7 +101,10 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true }: P
         disabled={pending === "like"}
         onClick={() => toggle("like")}
       >
-        <Icon name={reactions.liked ? "heartFilled" : "heart"} className={`size-4 ${reactions.liked ? "text-accent" : ""}`} />
+        <Icon
+          name={reactions.liked ? "heartFilled" : "heart"}
+          className={`size-4 ${reactions.liked ? "text-accent" : ""} ${reactions.liked && animated === "like" ? "motion-safe:animate-icon-pop" : ""}`}
+        />
         <span aria-hidden="true">{reactions.likeCount}</span>
       </Button>
       <Button
@@ -108,7 +114,10 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true }: P
         disabled={pending === "save"}
         onClick={() => toggle("save")}
       >
-        <Icon name={reactions.saved ? "bookmarkFilled" : "bookmark"} className={`size-4 ${reactions.saved ? "text-accent" : ""}`} />
+        <Icon
+          name={reactions.saved ? "bookmarkFilled" : "bookmark"}
+          className={`size-4 ${reactions.saved ? "text-accent" : ""} ${reactions.saved && animated === "save" ? "motion-safe:animate-icon-fill" : ""}`}
+        />
         {t(reactions.saved ? "saved" : "save")}
       </Button>
     </div>

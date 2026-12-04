@@ -216,7 +216,7 @@ const PHASE_VIEWS: Record<TripPhase, TripView[]> = {
   after: ["recap", "expenses"],
 };
 
-const VIEW_ICONS: Record<TripView, IconName> = { plan: "calendar", table: "category", today: "explore", expenses: "book", recap: "sparkles" };
+const VIEW_ICONS: Record<TripView, IconName> = { plan: "calendar", table: "table", today: "today", expenses: "wallet", recap: "sparkles" };
 
 // Après le voyage : rien encore (récapitulatif, récit à écrire à partir du voyage…), annoncé honnêtement.
 function AfterTripSoon() {
@@ -1188,6 +1188,8 @@ function ItemRow({
   const [editingVersion, setEditingVersion] = useState<number | null>(null);
   const confirm = useConfirm();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Cadenas qui se referme seulement quand le voyageur vient de verrouiller (pas au chargement).
+  const [justPinned, setJustPinned] = useState(false);
   const card = useRef<HTMLLIElement>(null);
   const menuId = useId();
   const online = useOnline();
@@ -1209,7 +1211,10 @@ function ItemRow({
     );
   }
 
-  const togglePin = () => void mutate(`/items/${item.id}`, "PATCH", { pinned: !item.pinned }, item.version);
+  const togglePin = () => {
+    setJustPinned(!item.pinned);
+    void mutate(`/items/${item.id}`, "PATCH", { pinned: !item.pinned }, item.version);
+  };
   // Verrouillée : plus aucune action, sauf la déverrouiller (le serveur refuse le reste, ITEM_LOCKED).
   const actions: { icon: IconName; label: string; hint: string; run: () => void; danger?: boolean }[] = item.pinned
     ? [{ icon: "lockOpen", label: t("item.menu.unpin"), hint: t("item.hints.unpin"), run: togglePin }]
@@ -1294,6 +1299,7 @@ function ItemRow({
               label={t(item.pinned ? "item.unpin" : "item.pin", { title: item.title })}
               hint={t(item.pinned ? "item.hints.unpin" : "item.hints.pin")}
               pressed={item.pinned}
+              iconClassName={item.pinned && justPinned ? "motion-safe:[&_.icon-shackle]:animate-icon-shackle" : ""}
               onClick={togglePin}
             />
             {!item.pinned && (
