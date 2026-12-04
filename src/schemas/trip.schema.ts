@@ -314,3 +314,43 @@ export const tripJournalSchema = z.strictObject({
   finalize: z.boolean(),
 });
 export type TripJournalInput = z.infer<typeof tripJournalSchema>;
+
+// PUT /api/v1/trips/[id]/feedback : retour pour Biirbou, valeurs fixes uniquement (jamais de texte envoyé à l'IA).
+export const TRIP_FEEDBACK_PACE = ["tooSlow", "right", "tooBusy"] as const;
+export const TRIP_FEEDBACK_LIKED = ["culture", "experiences", "nature", "city", "offbeat", "classics"] as const;
+export const TRIP_FEEDBACK_CHANGE = ["lessWalking", "moreActive", "cheaper", "comfier"] as const;
+export const tripFeedbackSchema = z.strictObject({
+  pace: z.enum(TRIP_FEEDBACK_PACE).nullable(),
+  liked: z.array(z.enum(TRIP_FEEDBACK_LIKED)).max(TRIP_FEEDBACK_LIKED.length),
+  change: z.array(z.enum(TRIP_FEEDBACK_CHANGE)).max(TRIP_FEEDBACK_CHANGE.length),
+});
+export type TripFeedback = z.infer<typeof tripFeedbackSchema>;
+
+// PUT /api/v1/trips/[id]/story : « Raconter mon voyage », moments forts (activités de ce voyage) et mise en page.
+// Mêmes mises en page que l'éditeur de récit (RichTextEditor) : mêmes valeurs que la contrainte de trip_story.layout.
+export const STORY_LAYOUTS = ["dayByDay", "highlights", "practical"] as const;
+export type StoryLayout = (typeof STORY_LAYOUTS)[number];
+export const TRIP_STORY_MAX_HIGHLIGHTS = 5;
+export const TRIP_STORY_OPINION_MAX = 140;
+export const TRIP_STORY_MESSAGE_MAX = 500;
+export const tripStorySchema = z.strictObject({
+  highlights: z
+    .array(
+      z.strictObject({
+        itemId: z.number().int().positive(),
+        rating: z.number().int().min(1).max(5),
+        opinion: z.string().trim().max(TRIP_STORY_OPINION_MAX),
+      }),
+    )
+    .max(TRIP_STORY_MAX_HIGHLIGHTS),
+  message: z.string().trim().max(TRIP_STORY_MESSAGE_MAX),
+  layout: z.enum(STORY_LAYOUTS),
+});
+export type TripStoryInput = z.infer<typeof tripStorySchema>;
+
+// POST /api/v1/trips/[id]/export/souvenir (multipart) : photos réduites par le navigateur (JPEG), jamais stockées. Le
+// total reste sous la limite du proxy (proxyClientMaxBodySize, next.config.ts).
+export const SOUVENIR_MAX_PHOTOS = 20;
+export const SOUVENIR_PHOTO_MAX_BYTES = 750 * 1024;
+// Jour de chaque photo (même ordre que les fichiers) ; "" : page Souvenirs.
+export const souvenirPhotoDaysSchema = z.array(z.union([isoDate, z.literal("")])).max(SOUVENIR_MAX_PHOTOS);

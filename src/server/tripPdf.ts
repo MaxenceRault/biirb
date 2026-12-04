@@ -18,6 +18,9 @@ export type TripPdfItem = {
   note: string | null;
 };
 
+// Photo du carnet souvenir, envoyée par le voyageur et seulement gardée en mémoire le temps du rendu (jamais stockée).
+export type TripPdfPhoto = { bytes: Uint8Array; type: "jpg" | "png" };
+
 // Carnet (modèle « livret ») : chapitres par ville, cartes et dessins, sans budget ni checklist.
 export type TripPdfCarnet = {
   label: string;
@@ -38,6 +41,8 @@ export type TripPdfCarnet = {
   // Ville de chaque jour (en-tête des pages de jour), même ordre que days.list.
   dayPlaces: (string | null)[];
   memories: { title: string; photo: string };
+  // Carnet souvenir : photos de chaque jour (même ordre que days.list) et photos sans jour (page Souvenirs).
+  photos: { days: TripPdfPhoto[][]; memories: TripPdfPhoto[] } | null;
 };
 
 // Tailles du cadre de la carte d'un chapitre (A5), aussi utilisées pour demander les tuiles.
@@ -124,7 +129,7 @@ export async function renderTripPdf(content: TripPdfContent, template: TripPdfTe
     template === "table"
       ? renderTable(new PageWriter(pdf, fonts, A4_LANDSCAPE), content)
       : template === "booklet" && content.carnet
-        ? renderCarnet(new PageWriter(pdf, fonts, A5_PORTRAIT, COLORS.paper), content, content.carnet)
+        ? await renderCarnet(new PageWriter(pdf, fonts, A5_PORTRAIT, COLORS.paper), content, content.carnet)
         : renderClassic(new PageWriter(pdf, fonts, A4_PORTRAIT), content);
   writer.footers(content.pageLabel);
   return pdf.save();
@@ -159,9 +164,9 @@ function renderClassic(writer: PageWriter, content: TripPdfContent) {
 
 // Modèle « livret » (A5) : un carnet à garder. Couverture dessinée, puis un chapitre par ville (carte sans nom en
 // ouverture), une page par jour avec ses notes et des lignes pour écrire, et une page souvenirs. Ni budget ni checklist.
-function renderCarnet(writer: PageWriter, content: TripPdfContent, carnet: TripPdfCarnet) {
+async function renderCarnet(writer: PageWriter, content: TripPdfContent, carnet: TripPdfCarnet) {
   carnetCover(writer, content, carnet);
-  carnet.chapters.forEach((chapter, chapterIndex) => {
+  for (const [chapterIndex, chapter] of carnet.chapters.entries()) {
     writer.newPage();
     carnetChapter(writer, carnet, chapter, chapterIndex);
     for (const dayIndex of chapter.days) {
@@ -174,10 +179,13 @@ function renderCarnet(writer: PageWriter, content: TripPdfContent, carnet: TripP
       if (day.empty) writer.text(day.empty, { size: 9.5, color: COLORS.inkSoft, gapAfter: 8 });
       for (const item of day.items) writer.item(item, { colored: true, noteLabel: content.noteLabel });
       if (day.anecdote) writer.anecdote(content.anecdoteTitle, day.anecdote);
-      writer.notes(content.notesTitle);
+      const photos = carnet.photos?.days[dayIndex] ?? [];
+      for (const photo of photos) await writer.photo(photo, 230);
+      // Carnet souvenir : les photos remplacent les lignes pour écrire.
+      if (photos.length === 0) writer.notes(content.notesTitle);
     }
-  });
-  carnetMemories(writer, carnet);
+  }
+  await carnetMemories(writer, carnet);
   return writer;
 }
 
@@ -248,10 +256,15 @@ function carnetChapter(writer: PageWriter, carnet: TripPdfCarnet, chapter: TripP
   writer.space(height + 20);
 }
 
-function carnetMemories(writer: PageWriter, carnet: TripPdfCarnet) {
+async function carnetMemories(writer: PageWriter, carnet: TripPdfCarnet) {
   writer.newPage();
   writer.drawing(drawingFor(carnet.region, 1), writer.left + writer.contentWidth - 46, writer.y + 10, 46, 0.9);
   writer.text(carnet.memories.title, { size: 22, font: "bold", gapAfter: 22 });
+  const photos = carnet.photos?.memories ?? [];
+  if (photos.length > 0) {
+    for (const photo of photos) await writer.photo(photo, 240);
+    return;
+  }
   const frame = 200;
   writer.frame(writer.left, writer.y - frame, writer.contentWidth, frame);
   writer.drawCentered(carnet.memories.photo, writer.left + writer.contentWidth / 2, writer.y - frame / 2, { size: 9, font: "italic", color: COLORS.inkSoft });
@@ -429,6 +442,19 @@ class PageWriter {
   }
 
   // Cadre fin à l'encre (carte, emplacement d'une photo).
+  // Photo à la largeur du texte (hauteur au plus maxHeight, proportions gardées), sur une nouvelle page si besoin.
+  async photo(photo: TripPdfPhoto, maxHeight: number) {
+    const image = photo.type === "png" ? await this.pdf.embedPng(photo.bytes) : await this.pdf.embedJpg(photo.bytes);
+    const scale = Math.min(this.contentWidth / image.width, maxHeight / image.height);
+    const width = image.width * scale;
+    const height = image.height * scale;
+    this.ensure(height + 10);
+    const x = this.left + (this.contentWidth - width) / 2;
+    this.page.drawImage(image, { x, y: this.y - height, width, height });
+    this.page.drawRectangle({ x, y: this.y - height, width, height, borderColor: COLORS.white, borderWidth: 3 });
+    this.space(height + 10);
+  }
+
   frame(x: number, y: number, width: number, height: number) {
     this.page.drawRectangle({ x, y, width, height, borderColor: COLORS.ink, borderWidth: 0.8 });
   }

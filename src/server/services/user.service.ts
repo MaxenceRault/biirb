@@ -1,5 +1,7 @@
 import "server-only";
-import { withPlaceName } from "@/server/services/location.service";
+import { getPlace, placeCoordinates, withPlaceName } from "@/server/services/location.service";
+import { findVisitedPlaces } from "@/server/repositories/trip.repository";
+import { PARIS_TIME } from "@/server/tripDays";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { logInfo } from "@/server/logger";
@@ -42,26 +44,46 @@ export class ProfileError extends Error {
   }
 }
 
+// « Ma carte du monde » : pays et villes des voyages terminés (jamais de dates ni de titre de voyage).
+export type WorldMap = { countries: string[]; cities: { name: string; latitude: number; longitude: number }[] };
+
 export type MyProfile = {
   user: ProfileUser;
   stories: (PostSummary & { destination_name: string | null })[];
   storyCount: number;
   saved: (PostSummaryWithAuthor & { destination_name: string | null })[];
+  world: WorldMap;
 };
 
 const STORIES_LIMIT = 12;
 const SAVED_LIMIT = 48;
 
 export async function getMyProfile(userId: string): Promise<MyProfile> {
-  const [user, { posts, total }, saved] = await Promise.all([
+  const [user, { posts, total }, saved, world] = await Promise.all([
     findProfileById(userId),
     findPostsByAuthor(userId, STORIES_LIMIT),
     findSavedPostsByUser(userId, SAVED_LIMIT),
+    worldMap(userId),
   ]);
 
   // Token valide mais compte supprimé entre-temps.
   if (!user) throw new ProfileError("NOT_FOUND");
-  return { user, stories: posts.map(withPlaceName), storyCount: total, saved: saved.map(withPlaceName) };
+  return { user, stories: posts.map(withPlaceName), storyCount: total, saved: saved.map(withPlaceName), world };
+}
+
+// Voyage terminé : dernier jour avant aujourd'hui (heure de Paris, à un jour près selon le fuseau de la destination).
+async function worldMap(userId: string): Promise<WorldMap> {
+  const rows = await findVisitedPlaces(userId, PARIS_TIME.format(new Date()).slice(0, 10));
+  const countries = new Set<string>();
+  const cities = new Map<number, WorldMap["cities"][number]>();
+  for (const row of rows) {
+    const place = row.place_id !== null ? getPlace(row.place_id) : null;
+    const country = place?.country ?? row.country_code;
+    if (country) countries.add(country);
+    const point = place && place.kind !== "country" ? placeCoordinates(place.id) : null;
+    if (place && point) cities.set(place.id, { name: place.name, ...point });
+  }
+  return { countries: [...countries].sort(), cities: [...cities.values()].sort((a, b) => a.name.localeCompare(b.name)) };
 }
 
 // Identité affichée même sur un profil privé (jamais email, rôle interne ni réglages).
@@ -82,6 +104,8 @@ export type PublicProfile =
       storyCount: number;
       // null : l'utilisateur ne montre pas ses enregistrés.
       saved: (PostSummaryWithAuthor & { destination_name: string | null })[] | null;
+      // Pays visités seulement : les villes restent sur le profil de leur titulaire.
+      countries: string[];
     };
 
 // Profil vu par un visiteur (/profile/{pseudo}). Les réglages de confidentialité sont appliqués ICI :
@@ -95,9 +119,10 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
   const identity: PublicIdentity = { id, username: profile.username, display_name, avatar_url, avatar_seed, avatar_background_color, role: badge };
   if (profile.is_private) return { isPrivate: true, user: identity };
 
-  const [{ posts, total }, saved] = await Promise.all([
+  const [{ posts, total }, saved, world] = await Promise.all([
     findPostsByAuthor(id, STORIES_LIMIT, { visibleOnly: true }),
     profile.show_saved ? findSavedPostsByUser(id, SAVED_LIMIT) : Promise.resolve(null),
+    worldMap(id),
   ]);
 
   return {
@@ -106,6 +131,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     stories: posts.map(toPublicStory),
     storyCount: total,
     saved: saved?.map(withPlaceName) ?? null,
+    countries: world.countries,
   };
 }
 

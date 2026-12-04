@@ -36,7 +36,7 @@ export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, max
         {maxDestinations ? (
           <DestinationsField id={`${idPrefix}-destination`} max={maxDestinations} initial={initial?.destinations} />
         ) : (
-          <DestinationField id={`${idPrefix}-destination`} />
+          <DestinationField id={`${idPrefix}-destination`} initial={initial?.destinations?.[0]} />
         )}
       </ContextField>
 
@@ -87,11 +87,19 @@ export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, max
 }
 
 // Seul un lieu choisi dans la liste est accepté (champ caché : son numéro GeoNames, revérifié par le serveur).
-function DestinationField({ id }: { id: string }) {
+function DestinationField({ id, initial }: { id: string; initial?: Place }) {
   const t = useTranslations("TripContextBar");
   const input = useRef<HTMLInputElement>(null);
   const { query, places, error, noResult, changeQuery, reset } = usePlaceSearch();
-  const [selected, setSelected] = useState<Place | null>(null);
+  const [selected, setSelected] = useState<Place | null>(initial ?? null);
+
+  // Lieu prérempli (récit tiré d'un voyage) : affiché comme s'il avait été choisi dans la liste, une seule fois.
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!initial || prefilled.current) return;
+    prefilled.current = true;
+    reset(initial.label);
+  }, [initial, reset]);
 
   useEffect(() => {
     input.current?.setCustomValidity(query && !selected ? t("destinationPick") : "");

@@ -101,8 +101,21 @@ function extraction() {
   };
 }
 
+// Premier jet du récit : un paragraphe par jour et par moment fort repris du prompt.
+function storyDraft(prompt: string) {
+  const days = [...prompt.matchAll(/"jour":"(\d{4}-\d{2}-\d{2})"/g)].map((match) => match[1]);
+  const ids = [...prompt.matchAll(/"itemId":(\d+)/g)].map((match) => Number(match[1]));
+  return {
+    intro: "Introduction de test du récit.",
+    days: days.map((date, index) => ({ day: date, text: `Paragraphe de test du jour ${index + 1}.` })),
+    highlights: ids.map((itemId) => ({ itemId, text: "Moment fort de test." })),
+    conclusion: "Conclusion de test du récit.",
+  };
+}
+
 export function fakeGenerateJson({ prompt, attachments = [] }: { prompt: string; attachments?: { mimeType: string }[] }): unknown {
   if (attachments.some((file) => file.mimeType.startsWith("image/"))) return { approved: true, reasons: [] };
+  if (prompt.includes("<moments_forts>")) return storyDraft(prompt);
   if (prompt.includes("<message>")) return chat(prompt);
   if (prompt.includes("<jour>")) return day(prompt);
   if (prompt.includes("<document>")) return importDraft(prompt);

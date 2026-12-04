@@ -1,4 +1,5 @@
 import "server-only";
+import { afterTripUntil } from "@/lib/tripDates";
 import { serverLocale } from "@/server/locale";
 import { shortPlaceName, timeZoneAt, withPlaceName } from "@/server/services/location.service";
 import { AiQuotaError, consumeAiCall, getAiQuota } from "@/server/services/ai-quota.service";
@@ -6,7 +7,7 @@ import { requireTripRole } from "@/server/services/trip-access.service";
 import { notifyTripMembers } from "@/server/services/notification.service";
 import { type ForecastResult } from "@/server/services/weather.service";
 import { getTripPassStatus } from "@/server/services/trip-pass.service";
-import { findTripJournal } from "@/server/repositories/trip-journal.repository";
+import { findTripFeedback, findTripJournal, findTripStory } from "@/server/repositories/trip-journal.repository";
 import { findSpendingByCategory } from "@/server/repositories/trip-expense.repository";
 import { getEuroRates } from "@/server/infra/exchangeRates";
 import { currencyDecimals } from "@/schemas/trip-expense.schema";
@@ -52,6 +53,8 @@ export class TripError extends Error {
       // Carnet de voyage : seulement après le voyage, et plus après sa finalisation (sauf réouverture dans les 3 jours).
       | "TRIP_NOT_OVER"
       | "JOURNAL_LOCKED"
+      // Plus d'un mois après la fin : carnet, avis et retour figés.
+      | "AFTER_TRIP_CLOSED"
       // Quota IA (ai-quota.service).
       | "FORBIDDEN"
       | "AI_DISABLED"
@@ -96,7 +99,7 @@ export async function getCurrentTrip(userId: string, day: string) {
 // pass : état du pass voyage ; mapsUrls (itinéraire de chaque jour) seulement avec le pass.
 export async function getTrip(userId: string, tripId: number) {
   const { trip, role } = await findTripFor(userId, tripId, "viewer");
-  const [items, tasks, pass, change, spending, impacts, lodgings, journal] = await Promise.all([
+  const [items, tasks, pass, change, spending, impacts, lodgings, journal, feedback, story] = await Promise.all([
     findTripItems(tripId),
     findTripTasks(tripId),
     getTripPassStatus(tripId, userId),
@@ -106,6 +109,8 @@ export async function getTrip(userId: string, tripId: number) {
     findRecentImpacts(tripId, DISRUPTION_HIGHLIGHT_HOURS),
     findTripLodgings(tripId),
     findTripJournal(tripId, userId),
+    findTripFeedback(tripId, userId),
+    findTripStory(tripId, userId),
   ]);
   const lock = planLock(trip, items);
   const undo = change && !undoLocked(lock, change.created_at) ? change : null;
@@ -125,10 +130,15 @@ export async function getTrip(userId: string, tripId: number) {
     undo,
     // Activités touchées par le dernier imprévu repéré par Biirbou (moins de 24 h) : surlignées dans le planning.
     impacts,
-    // Jour du voyage sur place (serveur) ; frozen : terminé depuis la veille, programme figé.
-    lock: { today: lock.today, frozen: lock.frozen },
+    // Jour du voyage sur place (serveur) ; frozen : terminé depuis la veille, programme figé ; après-voyage (carnet) ouvert
+    // jusqu'à afterUntil inclus.
+    lock: { today: lock.today, frozen: lock.frozen, afterUntil: lock.afterUntil, afterOpen: lock.afterOpen },
     // Carnet de voyage du lecteur (ses écarts au programme), null tant qu'il n'y a rien.
     journal,
+    // Retour pour Biirbou du lecteur (null : pas encore répondu).
+    feedback,
+    // « Raconter mon voyage » du lecteur : moments forts, message, mise en page (null : pas commencé).
+    story,
     // Voyage en cours (« Que faire maintenant ? ») : jour local à la destination. Lecteur : ne peut pas écrire à Biirbou.
     live: liveDay(role === "viewer" ? null : tripLocalNow(trip, items)),
     // Copilote (« Biirbou sait que… ») : total dépensé, en unités mineures de la devise du voyage.
@@ -152,13 +162,15 @@ function tripToday(trip: TripRow, items: TripItemRow[] = [], now = new Date()) {
   return { day: localDateTime(now, timeZone).day, timeZone };
 }
 
-type PlanLock = { today: string; timeZone: string; frozen: boolean; lockedBefore: string | null };
+// afterOpen : après-voyage encore modifiable (carnet, avis), jusqu'à afterUntil inclus.
+type PlanLock = { today: string; timeZone: string; frozen: boolean; lockedBefore: string | null; afterUntil: string; afterOpen: boolean };
 
 // Gel du programme : pendant le voyage, Biirbou ne change plus les jours passés (lockedBefore : aujourd'hui) ; dès le
 // lendemain de la fin, plus rien ne change (ni à la main, ni par Biirbou) : le programme sert aux carnets de voyage.
 export function planLock(trip: TripRow, items: TripItemRow[] = []): PlanLock {
   const { day, timeZone } = tripToday(trip, items);
-  return { today: day, timeZone, frozen: day > trip.end_date, lockedBefore: day >= trip.start_date ? day : null };
+  const afterUntil = afterTripUntil(trip.end_date);
+  return { today: day, timeZone, frozen: day > trip.end_date, lockedBefore: day >= trip.start_date ? day : null, afterUntil, afterOpen: day <= afterUntil };
 }
 
 function requireEditable(trip: TripRow) {
@@ -346,7 +358,10 @@ function publicTrip(trip: TripRow) {
   delete rest.user_id;
   return {
     ...withPlaceName(rest),
-    destinations: trip.destinations.map((step) => ({ ...step, name: stepPlace(step)?.name ?? countryName(step.country_code, serverLocale()) })),
+    destinations: trip.destinations.map((step) => {
+      const name = stepPlace(step)?.name ?? countryName(step.country_code, serverLocale());
+      return { ...step, name, label: stepPlace(step)?.label ?? name };
+    }),
   };
 }
 

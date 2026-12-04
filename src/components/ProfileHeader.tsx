@@ -67,7 +67,7 @@ export function ProfileHeader({ user, action, children }: { user: ProfileHeaderU
 
 // Bandeau de statistiques sous l'en-tête.
 export function ProfileStats({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-1 gap-px border-t border-line bg-line sm:grid-cols-3">{children}</dl>;
+  return <dl className="grid grid-cols-1 gap-px border-t border-line bg-line sm:grid-cols-2 lg:grid-cols-4">{children}</dl>;
 }
 
 export function ProfileStat({ label, icon, children }: { label: string; icon: IconName; children: ReactNode }) {

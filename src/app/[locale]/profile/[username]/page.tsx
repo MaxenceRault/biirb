@@ -7,6 +7,7 @@ import { cache, Suspense } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { ProfileWorldMap } from "@/components/ProfileWorldMap";
 import { PROFILE_TABS_CLASS_NAME, ProfileHeader, ProfileStat, ProfileStats, profileTabClassName } from "@/components/ProfileHeader";
 import { StoryCard, StoryGrid } from "@/components/StoryCard";
 import { Card } from "@/components/ui/Card";
@@ -97,11 +98,16 @@ async function PublicProfileContent({ params, searchParams }: Pick<PageProps<"/[
           <ProfileStat label={tProfile("stats.stories")} icon="book">
             {tProfile("stats.storiesValue", { count: profile.storyCount })}
           </ProfileStat>
+          <ProfileStat label={tProfile("stats.countries")} icon="explore">
+            {tProfile("stats.countriesValue", { count: profile.countries.length })}
+          </ProfileStat>
           <ProfileStat label={tProfile("stats.memberSince")} icon="calendar">
             {format.dateTime(new Date(user.created_at), { month: "long", year: "numeric" })}
           </ProfileStat>
         </ProfileStats>
       </ProfileHeader>
+
+      <ProfileWorldMap countries={profile.countries} />
 
       <section className="flex flex-col gap-6">
         {/* Onglets = liens (?tab=) : la page reste rendue côté serveur, sans JavaScript. */}

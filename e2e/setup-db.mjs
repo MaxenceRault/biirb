@@ -27,6 +27,8 @@ for (const [index, file] of files.entries()) {
     await db.query("begin");
     await db.query(fs.readFileSync(path.join(MIGRATIONS, file), "utf8"));
     await db.query("commit");
+    // Une migration qui oublie « reset role; » laisserait la session en brb_admin pour les suivantes.
+    await db.query("reset role");
   } catch (error) {
     await db.query("rollback");
     console.error(`[${index + 1}/${files.length}] ÉCHEC ${file} : ${error.message}`);

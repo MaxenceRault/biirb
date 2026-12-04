@@ -262,6 +262,8 @@
       "location": "Base actuelle",
       "stories": "Récits publiés",
       "storiesValue": "{count, plural, =0 {Aucun récit} one {# récit} other {# récits}}",
+      "countries": "Pays visités",
+      "countriesValue": "{count, plural, =0 {Aucun pour l'instant} one {# pays} other {# pays}}",
       "memberSince": "Membre depuis"
     },
     "tabsLabel": "Contenu du profil",
@@ -269,6 +271,12 @@
       "stories": "Récits publiés",
       "itineraries": "Itinéraires Biirbou",
       "saved": "Enregistrés"
+    },
+    "world": {
+      "title": "Ma carte du monde",
+      "summary": "{countries, plural, one {# pays} other {# pays}}{cities, plural, =0 {} one { · # ville} other { · # villes}}, d'après les voyages terminés.",
+      "mapTitle": "Villes visitées",
+      "mapLabel": "Carte des villes visitées"
     },
     "empty": {
       "stories": "Vous n'avez encore publié aucun récit.",
@@ -344,7 +352,7 @@
       "memberOf": "{count, plural, =0 {Vous n'êtes membre d'aucun voyage d'un autre voyageur.} one {Vous quittez # voyage d'un autre voyageur.} other {Vous quittez # voyages d'autres voyageurs.}}",
       "stories": "Vos récits, photos, commentaires, likes et enregistrements sont supprimés.",
       "walletPasses": "{count, plural, one {# pass voyage non activé est perdu : il ne pourra plus être utilisé.} other {# pass voyage non activés sont perdus : ils ne pourront plus être utilisés.}}",
-    "kept": "Restent, sans lien avec vous : votre nom sur les dépenses déjà partagées avec les autres membres, et vos achats de pass et dons, sans votre email (obligations comptables). Les pass activés sur un voyage transmis à un membre restent actifs.",
+      "kept": "Restent, sans lien avec vous : votre nom sur les dépenses déjà partagées avec les autres membres, et vos achats de pass et dons, sans votre email (obligations comptables). Les pass activés sur un voyage transmis à un membre restent actifs.",
       "password": "Votre mot de passe, pour confirmer",
       "back": "Retour",
       "confirm": "Supprimer définitivement",
@@ -499,6 +507,21 @@
   "PostEditor": {
     "metaTitle": "Nouveau récit",
     "heading": "Nouveau récit de voyage",
+    "fromTrip": "Prérempli à partir de votre voyage « {title} » : relisez, complétez, ajoutez une photo de couverture, puis publiez.",
+    "biirbouDraft": "Premier jet par Biirbou",
+    "biirbouDrafting": "Biirbou écrit…",
+    "biirbouDraftConfirm": {
+      "title": "Laisser Biirbou écrire un premier jet ?",
+      "message": "Le texte du récit est remplacé par un premier jet écrit à partir de vos moments forts (titre, photo et tags restent). Cela compte pour un appel à Biirbou ; vous relisez tout avant de publier.",
+      "action": "Écrire"
+    },
+    "biirbouDraftErrors": {
+      "DAILY_LIMIT_REACHED": "Vous avez utilisé tous vos appels à Biirbou aujourd'hui.",
+      "TOO_MANY_REQUESTS": "Trop de demandes : réessayez dans quelques minutes.",
+      "AI_DISABLED": "Biirbou est en pause pour le moment.",
+      "AI_UNAVAILABLE": "Biirbou n'a pas pu écrire le premier jet. Réessayez plus tard.",
+      "INVALID_INPUT": "Aucune activité faite dans ce voyage d'après votre carnet."
+    },
     "fields": {
       "title": "Titre",
       "titlePlaceholder": "Où êtes-vous allé ? Ex. Aube silencieuse dans la bambouseraie d'Arashiyama",
@@ -552,24 +575,24 @@
       "bulletList": "Liste à puces",
       "photo": "Insérer une photo ({max} maximum)",
       "photoError": "Cette photo n'a pas pu être ajoutée. Essayez une image JPEG, PNG ou WebP.",
-    "layouts": {
-      "label": "Insérer une mise en page",
-      "placeholder": "Mise en page",
-      "dayByDay": "Jour par jour",
-      "highlights": "Mes incontournables",
-      "practical": "Infos pratiques"
-    },
-    "templates": {
-      "day": "Jour {number} — ",
-      "dayText": "Ce que j'ai vu, fait et goûté…",
-      "highlightsTitle": "Mes incontournables",
-      "highlight": "Un lieu à ne pas manquer, et pourquoi",
-      "practicalTitle": "Infos pratiques",
-      "budget": "Budget : ",
-      "transport": "Se déplacer : ",
-      "lodging": "Où dormir : ",
-      "tip": "Mon conseil : "
-    }
+      "layouts": {
+        "label": "Insérer une mise en page",
+        "placeholder": "Mise en page",
+        "dayByDay": "Jour par jour",
+        "highlights": "Mes incontournables",
+        "practical": "Infos pratiques"
+      },
+      "templates": {
+        "day": "Jour {number} — ",
+        "dayText": "Ce que j'ai vu, fait et goûté…",
+        "highlightsTitle": "Mes incontournables",
+        "highlight": "Un lieu à ne pas manquer, et pourquoi",
+        "practicalTitle": "Infos pratiques",
+        "budget": "Budget : ",
+        "transport": "Se déplacer : ",
+        "lodging": "Où dormir : ",
+        "tip": "Mon conseil : "
+      }
     }
   },
   "TripContextBar": {
@@ -925,7 +948,8 @@
       "TRIP_FROZEN": "Le voyage est terminé : son programme est figé. Notez ce que vous avez vraiment fait dans votre carnet (onglet Après).",
       "PAST_LOCKED": "Biirbou ne modifie plus les jours déjà passés du voyage.",
       "TRIP_NOT_OVER": "Le carnet de voyage s'ouvre le lendemain du dernier jour.",
-      "JOURNAL_LOCKED": "Ce carnet est finalisé et ne peut plus être modifié."
+      "JOURNAL_LOCKED": "Ce carnet est finalisé et ne peut plus être modifié.",
+      "AFTER_TRIP_CLOSED": "Le mois de l'après-voyage est passé : le carnet est figé."
     },
     "pass": {
       "title": "Pass voyage",
@@ -1056,7 +1080,8 @@
       "expenses": "Dépenses",
       "table": "Tableau",
       "today": "Aujourd'hui",
-      "recap": "Mon carnet"
+      "recap": "Mon carnet",
+      "wrapped": "Mon bilan"
     },
     "expenses": {
       "add": "Nouvelle dépense",
@@ -1358,6 +1383,7 @@
     "preferences": {
       "title": "Affinez vos envies",
       "intro": "Déplacez seulement les curseurs qui comptent pour vous : au milieu, Biirbou choisit selon le type de voyage.",
+      "fromFeedback": "Prérempli d'après votre retour sur « {title} » : ajustez si besoin.",
       "budget": {
         "label": "Budget",
         "left": "Économique",
@@ -1528,9 +1554,7 @@
       "beforeDone": "Préparation",
       "countdown": "{days, plural, =0 {Départ aujourd'hui} one {Départ demain} other {Départ dans # jours}}",
       "dayOf": "Jour {day} sur {total}",
-      "afterSubtitle": "Souvenirs et comptes",
-      "soonTitle": "Bientôt : l'après-voyage",
-      "soonText": "Récapitulatif du voyage, récit à écrire à partir de votre planning et de vos photos, bilan des dépenses : ces outils arrivent. En attendant, l'onglet Dépenses vous aide à équilibrer les comptes."
+      "afterSubtitle": "Souvenirs et comptes"
     },
     "journal": {
       "title": "Finaliser mon carnet de voyage",
@@ -1562,7 +1586,155 @@
       "reopen": "Rouvrir mon carnet",
       "reopenUntil": "Possible jusqu'au {date}.",
       "frozenBanner": "Voyage terminé : le programme est figé. Notez ce que vous avez vraiment fait dans votre carnet de voyage.",
-      "open": "Ouvrir mon carnet"
+      "open": "Ouvrir mon carnet",
+      "closedTitle": "Carnet de voyage clos",
+      "closedSummary": "Le mois de l'après-voyage est passé : {done, plural, =0 {aucune activité du programme faite} one {# activité du programme faite} other {# activités du programme faites}}, {added, plural, =0 {rien hors programme} one {# hors programme} other {# hors programme}}.",
+      "openUntil": "Modifiable jusqu'au {date} inclus, ensuite il est figé."
+    },
+    "wrapped": {
+      "notYetTitle": "Votre bilan arrive après le voyage",
+      "notYet": "Le lendemain du dernier jour, retrouvez votre voyage en chiffres : villes, kilomètres, rythme, horaires et votre style de voyageur.",
+      "carousel": "diaporama",
+      "slideLabel": "Bilan du voyage, diapo {number} sur {total}",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "share": "Partager l'image",
+      "sharing": "Préparation…",
+      "shareError": "L'image n'a pas pu être créée sur cet appareil.",
+      "footer": "Mon voyage avec Biirb",
+      "intro": {
+        "kicker": "Votre voyage en chiffres",
+        "text": "Ce que vous avez vraiment vécu, d'après le programme et votre carnet. Touchez à droite pour avancer."
+      },
+      "journey": {
+        "title": "Le voyage",
+        "days": "{count, plural, one {jour} other {jours}}",
+        "cities": "{count, plural, one {ville} other {villes}}",
+        "countries": "{count, plural, one {pays} other {pays}}",
+        "kilometers": "{count, plural, one {kilomètre parcouru} other {kilomètres parcourus}} (à vol d'oiseau)"
+      },
+      "program": {
+        "title": "Le programme",
+        "done": "{done, plural, one {activité faite} other {activités faites}} sur {planned} prévues",
+        "details": "{skipped, plural, =0 {Rien de manqué} one {# pas faite} other {# pas faites}} · {added, plural, =0 {rien hors programme} one {# ajoutée hors programme} other {# ajoutées hors programme}}"
+      },
+      "pace": {
+        "title": "Le rythme",
+        "perDay": "moments par jour en moyenne (activités et repas)",
+        "busiest": "Journée la plus remplie : {day}, avec {count} moments."
+      },
+      "hours": {
+        "title": "Les horaires",
+        "earliest": "Le départ le plus matinal",
+        "latest": "Le moment le plus tardif",
+        "none": "Pas d'horaire à afficher."
+      },
+      "table": {
+        "title": "À table",
+        "meals": "{count, plural, one {repas noté} other {repas notés}}",
+        "share": "{share} % de vos moments passés à table."
+      },
+      "summary": {
+        "done": "{count, plural, one {activité faite} other {activités faites}}"
+      },
+      "profileKicker": "Votre style de voyage",
+      "profiles": {
+        "marathoner": {
+          "title": "Rythme marathon",
+          "text": "Au moins quatre moments par jour : vous avez tout vu, rien manqué."
+        },
+        "gourmet": {
+          "title": "Âme gourmande",
+          "text": "Plus d'un tiers du voyage s'est passé à table. Le meilleur souvenir a sûrement un goût."
+        },
+        "nomad": {
+          "title": "Esprit nomade",
+          "text": "Une nouvelle ville tous les deux ou trois jours : la route avant le canapé."
+        },
+        "slow": {
+          "title": "Voyage contemplatif",
+          "text": "Peu d'activités par jour : vous avez pris le temps, tout l'art du voyage."
+        },
+        "explorer": {
+          "title": "Exploration équilibrée",
+          "text": "Ni trop, ni trop peu : un rythme qui laisse de la place aux surprises."
+        }
+      },
+      "traits": {
+        "earlyBird": "Lève-tôt : un départ avant 7 h 30.",
+        "nightOwl": "Couche-tard : encore dehors après 22 h."
+      }
+    },
+    "feedback": {
+      "title": "Retour pour Biirbou",
+      "intro": "Trois questions pour que Biirbou prépare mieux votre prochain voyage : vos réponses préremplissent ses curseurs « Affinez vos envies ».",
+      "closed": "Le mois de l'après-voyage est passé : votre retour est figé.",
+      "several": "plusieurs choix possibles",
+      "pace": {
+        "question": "Le rythme du voyage ?",
+        "tooSlow": "Trop tranquille",
+        "right": "Parfait",
+        "tooBusy": "Trop chargé"
+      },
+      "liked": {
+        "question": "Ce que vous avez préféré ?",
+        "culture": "Musées, histoire",
+        "experiences": "Activités, sensations",
+        "nature": "Paysages, nature",
+        "city": "Ambiance urbaine",
+        "offbeat": "Coins moins touristiques",
+        "classics": "Incontournables"
+      },
+      "change": {
+        "question": "La prochaine fois ?",
+        "lessWalking": "Moins marcher",
+        "moreActive": "Plus sportif",
+        "cheaper": "Plus économique",
+        "comfier": "Plus de confort"
+      },
+      "save": "Enregistrer mon retour",
+      "saved": "Retour enregistré : il servira à votre prochain voyage."
+    },
+    "story": {
+      "title": "Raconter mon voyage",
+      "intro": "Choisissez vos moments forts, notez-les et dites ce que vous voulez mettre en avant : votre récit s'ouvre prérempli, rien n'est publié sans vous.",
+      "closed": "Le mois de l'après-voyage est passé : vos moments forts sont figés, mais vous pouvez toujours écrire votre récit.",
+      "highlightsQuestion": "Vos moments forts",
+      "highlightsCount": "{count} sur {max}",
+      "noCandidates": "Aucune activité faite d'après votre carnet.",
+      "rating": "Note de « {title} »",
+      "ratingValue": "{rating, plural, one {# étoile} other {# étoiles}} sur 5",
+      "opinion": "Votre avis sur « {title} »",
+      "opinionPlaceholder": "Votre avis en une ligne",
+      "messageQuestion": "Ce que vous voulez mettre en avant",
+      "messagePlaceholder": "L'ambiance, une rencontre, ce que vous conseilleriez…",
+      "layoutQuestion": "Mise en page du récit",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "write": "Écrire mon récit"
+    },
+    "souvenir": {
+      "title": "Carnet souvenir avec mes photos",
+      "passOnly": "Pass voyage",
+      "intro": "Votre carnet de voyage en PDF, avec ce que vous avez vraiment fait et jusqu'à {max} photos placées sur leur jour ou sur la page Souvenirs.",
+      "notStored": "Vos photos servent seulement à créer le PDF : Biirb ne les garde pas.",
+      "add": "Ajouter des photos",
+      "adding": "Préparation des photos…",
+      "generate": "Créer mon carnet",
+      "generating": "Création du carnet…",
+      "photoAlt": "Photo {number}",
+      "remove": "Retirer la photo {number}",
+      "dayLabel": "Page de la photo {number}",
+      "memoriesPage": "Page Souvenirs",
+      "dayOption": "Jour {number} · {date}",
+      "errors": {
+        "FILE_TOO_LARGE": "Une photo est trop lourde, même réduite. Retirez-la ou choisissez-en une autre.",
+        "UNSUPPORTED_FILE": "Seules les photos JPEG et PNG peuvent aller dans le carnet.",
+        "TOO_MANY_REQUESTS": "Trop d'exports : réessayez dans quelques minutes.",
+        "PASS_REQUIRED": "Le carnet souvenir fait partie du pass voyage.",
+        "PHOTO_UNREADABLE": "Une photo n'a pas pu être lue : elle n'a pas été ajoutée.",
+        "INTERNAL_ERROR": "Le carnet n'a pas pu être créé. Réessayez plus tard."
+      }
     }
   },
   "Notifications": {

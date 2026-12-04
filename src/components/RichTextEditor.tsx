@@ -13,7 +13,8 @@ import { BODY_FONT_SIZES, BODY_PHOTO_MAX, BODY_PHOTO_MAX_BYTES, BODY_UPLOAD_PREF
 import { shrinkPhoto } from "@/client/photo";
 
 export type RichTextPayload = { body: string; photos: File[] };
-export type RichTextEditorHandle = { getPayload: () => RichTextPayload | null };
+// replaceContent : remplace tout le texte (premier jet de Biirbou), photos insérées comprises.
+export type RichTextEditorHandle = { getPayload: () => RichTextPayload | null; replaceContent: (content: JSONContent[]) => void };
 
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 const FONT_SIZE_LABELS = { "14px": "small", "20px": "large", "24px": "xlarge" } as const;
@@ -43,7 +44,18 @@ const SingleLevelLists = Extension.create({
   addKeyboardShortcuts: () => ({ Tab: () => true }),
 });
 
-export function RichTextEditor({ id, placeholder, ref }: { id: string; placeholder: string; ref: Ref<RichTextEditorHandle> }) {
+// initialContent : premier jet (récit tiré d'un voyage, « Raconter mon voyage »), lu une fois à la création.
+export function RichTextEditor({
+  id,
+  placeholder,
+  ref,
+  initialContent,
+}: {
+  id: string;
+  placeholder: string;
+  ref: Ref<RichTextEditorHandle>;
+  initialContent?: JSONContent[];
+}) {
   const t = useTranslations("PostEditor.editor");
   const tt = useTranslations("PostEditor.editor.templates");
   const photoInput = useRef<HTMLInputElement>(null);
@@ -53,6 +65,7 @@ export function RichTextEditor({ id, placeholder, ref }: { id: string; placehold
 
   const editor = useEditor({
     immediatelyRender: false,
+    content: initialContent?.length ? { type: "doc", content: initialContent } : undefined,
     extensions: [
       StarterKit.configure({
         heading: false,
@@ -94,6 +107,7 @@ export function RichTextEditor({ id, placeholder, ref }: { id: string; placehold
 
   useImperativeHandle(ref, () => ({
     getPayload: () => (editor && !editor.isEmpty ? toPayload(editor.getJSON(), photos.current) : null),
+    replaceContent: (content) => editor?.commands.setContent({ type: "doc", content }),
   }));
 
   useEffect(() => {

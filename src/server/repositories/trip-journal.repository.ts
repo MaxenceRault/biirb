@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/server/infra/db";
-import type { TripItemCategory } from "@/schemas/trip.schema";
+import type { StoryLayout, TripFeedback, TripItemCategory, TripPreferences } from "@/schemas/trip.schema";
 
 export const TRIP_JOURNAL_REOPEN_DAYS = 3;
 
@@ -47,4 +47,52 @@ export async function reopenTripJournal(tripId: number, userId: string): Promise
     [tripId, userId, TRIP_JOURNAL_REOPEN_DAYS],
   );
   return rowCount === 1;
+}
+
+// Retour pour Biirbou d'un membre sur ce voyage (null : pas encore répondu).
+export async function findTripFeedback(tripId: number, userId: string): Promise<TripFeedback | null> {
+  const db = await getDb();
+  const { rows } = await db.query<{ answers: TripFeedback }>("select answers from trip_feedback where trip_id = $1 and user_id = $2", [tripId, userId]);
+  return rows[0]?.answers ?? null;
+}
+
+export async function saveTripFeedback(tripId: number, userId: string, answers: TripFeedback) {
+  const db = await getDb();
+  await db.query(
+    `insert into trip_feedback (trip_id, user_id, answers) values ($1, $2, $3)
+     on conflict (trip_id, user_id) do update set answers = excluded.answers, updated_at = now()`,
+    [tripId, userId, JSON.stringify(answers)],
+  );
+}
+
+// Dernier retour du voyageur, avec les curseurs choisis pour ce voyage-là et son titre (préremplissage).
+export async function findLatestTripFeedback(
+  userId: string,
+): Promise<{ answers: TripFeedback; preferences: TripPreferences | null; title: string } | null> {
+  const db = await getDb();
+  const { rows } = await db.query<{ answers: TripFeedback; preferences: TripPreferences | null; title: string }>(
+    `select f.answers, t.preferences, t.title from trip_feedback f join trip t on t.id = f.trip_id
+     where f.user_id = $1 order by f.updated_at desc limit 1`,
+    [userId],
+  );
+  return rows[0] ?? null;
+}
+
+export type TripStoryRow = { highlights: { itemId: number; rating: number; opinion: string }[]; message: string | null; layout: StoryLayout };
+
+// « Raconter mon voyage » d'un membre (null : pas encore commencé).
+export async function findTripStory(tripId: number, userId: string): Promise<TripStoryRow | null> {
+  const db = await getDb();
+  const { rows } = await db.query<TripStoryRow>("select highlights, message, layout from trip_story where trip_id = $1 and user_id = $2", [tripId, userId]);
+  return rows[0] ?? null;
+}
+
+export async function saveTripStory(tripId: number, userId: string, story: TripStoryRow) {
+  const db = await getDb();
+  await db.query(
+    `insert into trip_story (trip_id, user_id, highlights, message, layout) values ($1, $2, $3, $4, $5)
+     on conflict (trip_id, user_id) do update
+       set highlights = excluded.highlights, message = excluded.message, layout = excluded.layout, updated_at = now()`,
+    [tripId, userId, JSON.stringify(story.highlights), story.message, story.layout],
+  );
 }
