@@ -17,7 +17,11 @@ test.describe("Voyage de groupe", () => {
     expect((await getTrip(request, owner, tripId)).group).toBeNull();
 
     await addMember(request, owner, tripId, friend, "viewer");
-    expect((await getTrip(request, owner, tripId)).group).toEqual({ members: 2, mine: null, synthesis: { answered: 0, entries: [] } });
+    expect((await getTrip(request, owner, tripId)).group).toEqual({ members: 2, mine: null, suggested: null, synthesis: { answered: 0, entries: [] } });
+    // Style choisi à l'accueil (/welcome) : préremplit ses préférences, sans compter tant qu'il n'a pas enregistré.
+    const profile = { interests: [], placeIds: [], style: { pace: 1 } };
+    expect((await request.put("/api/v1/users/me/travel-profile", { headers: auth(friend), data: profile })).ok()).toBe(true);
+    expect((await getTrip(request, friend, tripId)).group).toMatchObject({ mine: null, suggested: { pace: 1 }, synthesis: { answered: 0 } });
 
     const put = (user: TestUser, data: unknown) => request.put(`/api/v1/trips/${tripId}/preferences`, { headers: auth(user), data });
     expect((await put(owner, { pace: -2, effort: 1 })).ok()).toBe(true);
@@ -27,6 +31,7 @@ test.describe("Voyage de groupe", () => {
 
     const { group } = await getTrip(request, friend, tripId);
     expect(group.mine).toEqual({ pace: 2, effort: 1 });
+    expect(group.suggested).toBeNull();
     expect(group.synthesis).toEqual({
       answered: 2,
       entries: [

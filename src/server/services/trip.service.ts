@@ -20,6 +20,7 @@ import { isDuringTrip, localDateTime, PARIS_TIME } from "@/server/tripDays";
 import { dayMapsUrls, liveDay, stepPlace, tripDayAreas, tripForecast, tripLocalNow, tripMap } from "@/server/services/trip-map.service";
 import { blockedBy } from "@/server/aiGuard";
 import { findGroupPreferences } from "@/server/repositories/trip-group.repository";
+import { findTravelProfile } from "@/server/repositories/travel-profile.repository";
 import { GROUP_MIN_ANSWERS, groupSynthesis, type GroupSynthesis } from "@/lib/tripGroup";
 import { recordAiFilterBlock } from "@/server/repositories/ai-filter.repository";
 
@@ -345,9 +346,12 @@ async function tripGroup(tripId: number, userId: string) {
   const rows = await findGroupPreferences(tripId);
   if (rows.length < 2) return null;
   const answers = rows.flatMap((row) => (row.preferences ? [row.preferences] : []));
+  const mine = rows.find((row) => row.user_id === userId)?.preferences ?? null;
   return {
     members: rows.length,
-    mine: rows.find((row) => row.user_id === userId)?.preferences ?? null,
+    mine,
+    // Pas encore réglées : style de voyage choisi à l'accueil (/welcome), pour préremplir ; jamais compté sans enregistrer.
+    suggested: mine ? null : ((await findTravelProfile(userId))?.style ?? null),
     synthesis: groupSynthesis(answers),
   };
 }

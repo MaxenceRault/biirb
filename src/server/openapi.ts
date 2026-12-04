@@ -1165,7 +1165,7 @@ export function buildOpenApiDocument() {
           ok: { 200: json("Voyage à jour", tripDetail) },
           description:
             "Curseurs du membre connecté, lecteur compris (mêmes réglages qu'à la création : -2 à +2 ; absent : peu importe). " +
-            "group de GET /trips/{id} : mine et synthèse anonyme (nombres de voyageurs, jamais qui a choisi quoi) ; dès deux " +
+            "group de GET /trips/{id} : mine, suggested (style de voyage de l'accueil, pour préremplir tant que mine est null) et synthèse anonyme (nombres de voyageurs, jamais qui a choisi quoi) ; dès deux " +
             "réponses, Biirbou reçoit cette synthèse (phrases fixes) à la place des curseurs de la création et propose des " +
             "compromis sur les désaccords.",
         }),

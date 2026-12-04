@@ -1243,6 +1243,7 @@
       "sides": "{low} {lowLabel} · {high} {highLabel}",
       "compromise": "Biirbou propose des compromis : activités en alternance, ou chacun la sienne le temps d'une activité.",
       "give": "Donner mes préférences",
+      "fromProfile": "Préremplies avec votre style de voyage : ajustez-les pour ce voyage, puis enregistrez.",
       "edit": "Modifier mes préférences",
       "save": "Enregistrer",
       "close": "Fermer",
@@ -2813,6 +2814,7 @@
   "TripDemo": {
     "metaTitle": "Voyage d'exemple : 4 jours à Lisbonne",
     "title": "4 jours à Lisbonne et Sintra",
+    "toVerify": "Programme proposé par Biirbou : horaires, prix et accès à vérifier avant d'y aller.",
     "archetype": "City break",
     "travelers": "{count, plural, one {# voyageur} other {# voyageurs}}",
     "season": "Dans un mois, Lisbonne est douce (environ 20 °C) et ensoleillée, avec des soirées fraîches : prévoyez une petite veste. Sintra est plus humide et souvent dans la brume le matin.",
@@ -2895,7 +2897,7 @@
       "reasoning": [
         "Je relis le programme…",
         "Je regarde la météo de saison…",
-        "Je vérifie les horaires…",
+        "Je regarde les trajets…",
         "Je cherche le bon créneau…"
       ],
       "questions": {

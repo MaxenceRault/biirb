@@ -8,8 +8,8 @@ import { TripPreferenceSliders } from "@/components/TripPreferenceSliders";
 import type { GroupSynthesis } from "@/lib/tripGroup";
 import type { TripPreferences } from "@/schemas/trip.schema";
 
-// Renvoyé par GET /trips/[id] (null : voyage à un seul membre).
-export type TripGroupData = { members: number; mine: TripPreferences | null; synthesis: GroupSynthesis };
+// Renvoyé par GET /trips/[id] (null : voyage à un seul membre). suggested : style choisi à l'accueil, pour préremplir.
+export type TripGroupData = { members: number; mine: TripPreferences | null; suggested: TripPreferences | null; synthesis: GroupSynthesis };
 
 // Voyage de groupe (#44, #45) : chacun règle les mêmes curseurs qu'à la création (jamais de texte ni de donnée de santé) ;
 // synthèse anonyme (nombres, jamais qui a choisi quoi), la même que celle que reçoit Biirbou, qui propose des compromis
@@ -18,7 +18,8 @@ export function TripGroupCard({ group, mutate }: { group: TripGroupData; mutate:
   const t = useTranslations("Planner.group");
   const tp = useTranslations("Planner.preferences");
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<TripPreferences>(group.mine ?? {});
+  const initial = group.mine ?? group.suggested ?? {};
+  const [draft, setDraft] = useState<TripPreferences>(initial);
   const [pending, setPending] = useState(false);
   const leans = group.synthesis.entries.flatMap((entry) => (entry.kind === "lean" ? [entry] : []));
   const splits = group.synthesis.entries.flatMap((entry) => (entry.kind === "split" ? [entry] : []));
@@ -77,13 +78,14 @@ export function TripGroupCard({ group, mutate }: { group: TripGroupData; mutate:
 
       {editing ? (
         <div className="flex flex-col gap-4">
+          {!group.mine && group.suggested && <p className="text-label-sm text-ink-soft">{t("fromProfile")}</p>}
           <TripPreferenceSliders value={draft} onChange={setDraft} compact />
           <div className="flex justify-end gap-2">
             <Button
               variant="secondary"
               size="sm"
               onClick={() => {
-                setDraft(group.mine ?? {});
+                setDraft(initial);
                 setEditing(false);
               }}
             >
