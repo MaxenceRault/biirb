@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { countryName, flagEmoji } from "@/lib/country";
 import type { Archetype } from "@/lib/posts";
-import { apiDownload, apiFetch, getSessionSnapshot } from "@/client/session";
+import { apiDownload, apiFetch, canOpenTrips } from "@/client/session";
 import { CopilotCard, CopilotLauncher, TripCopilot, TripWishesEditor, type CopilotAsk, type CopilotRequest } from "@/components/TripCopilot";
 import { TripConflictDialog, type TripConflict } from "@/components/TripConflictDialog";
 import { TripExpenses } from "@/components/TripExpenses";
@@ -35,6 +35,7 @@ import { TripSharePanel, type TripRole } from "@/components/TripSharePanel";
 import { buildTripCsv, downloadFile } from "@/client/tripExport";
 import { TripPassCard, TripPassDialog, type TripPass, type TripPassFeature } from "@/components/TripPassCard";
 import { exportFileName } from "@/lib/fileName";
+import { SimpleDay, SimplePlanNotice } from "@/components/TripSimplePlan";
 import { TripTableView } from "@/components/TripTableView";
 import { TravelCredit, TravelLegRow } from "@/components/TripTravel";
 import { useDayTravel } from "@/client/hooks/useDayTravel";
@@ -256,6 +257,8 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   const [today] = useState(() => localDay(new Date()));
   const [chosenPhase, setChosenPhase] = useState<TripPhase | null>(null);
   const [chosenView, setChosenView] = useState<TripView | null>(null);
+  // Gardé ici : changer d'onglet ne remet pas le planning en détaillé.
+  const [simplePlan, setSimplePlan] = useState(false);
   const [passFeature, setPassFeature] = useState<TripPassFeature | null>(null);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [copilotRequest, setCopilotRequest] = useState<CopilotRequest | null>(null);
@@ -265,7 +268,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   const basePath = `/api/v1/trips/${tripId}`;
 
   useEffect(() => {
-    if (!getSessionSnapshot()) return router.replace("/login");
+    if (!canOpenTrips()) return router.replace("/login");
 
     apiFetch<TripDetail>(`/api/v1/trips/${tripId}`).then((result) => {
       if ("data" in result) {
@@ -629,6 +632,8 @@ export function TripPlanner({ tripId }: { tripId: string }) {
           <div className="flex min-w-0 flex-col gap-6">
             <DayPlanner
               trip={trip}
+              simple={simplePlan}
+              onSimpleChange={setSimplePlan}
               items={items}
               mutate={mutate}
               canEdit={canEdit}
@@ -1040,6 +1045,8 @@ const WEATHER_HORIZON_DAYS = 9;
 
 function DayPlanner({
   trip,
+  simple,
+  onSimpleChange,
   items,
   lodgings,
   mutate,
@@ -1054,6 +1061,9 @@ function DayPlanner({
   onDone,
 }: {
   trip: Trip;
+  // Planning simple : tous les jours d'un coup d'œil, en lecture ; sinon un jour à la fois, modifiable.
+  simple: boolean;
+  onSimpleChange: (simple: boolean) => void;
   items: TripItem[];
   lodgings: TripLodging[];
   mutate: Mutate;
@@ -1077,6 +1087,7 @@ function DayPlanner({
   const [selectedDay, setSelectedDay] = useState(days.includes(today) ? today : days[0]);
   const [adding, setAdding] = useState(false);
   const [regeneratingDay, setRegeneratingDay] = useState(false);
+  const section = useRef<HTMLElement>(null);
   // Le voyage a pu être régénéré entre-temps.
   const day = days.includes(selectedDay) ? selectedDay : days[0];
   const dayNumber = days.indexOf(day) + 1;
@@ -1085,7 +1096,7 @@ function DayPlanner({
   const online = useOnline();
   // Ce qui change un trajet : ordre, horaire, titre, lieu ou catégorie d'une activité du jour.
   const itemsKey = dayItems.map((item) => [item.id, item.start_time, item.title, item.place_name, item.category].join(":")).join("|");
-  const travel = useDayTravel(trip.id, day, itemsKey, passActive && online);
+  const travel = useDayTravel(trip.id, day, itemsKey, passActive && online && !simple);
   const legs = travel?.travel?.legs ?? [];
   // Activités en extérieur et leur créneau : un changement relit les alertes météo.
   const outdoorKey = items
@@ -1114,9 +1125,59 @@ function DayPlanner({
   }
 
   return (
-    <Card className="flex flex-col gap-5 p-6">
-      <h2 className="font-display text-headline-sm text-ink">{t("days.title")}</h2>
+    <section ref={section} className="flex scroll-mt-24 flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-headline-sm text-ink">{t("days.title")}</h2>
+        <div role="group" aria-label={t("planMode.label")} className="flex shrink-0 rounded-lg bg-surface-muted p-1">
+          {([true, false] as const).map((value) => (
+            <button
+              key={String(value)}
+              type="button"
+              aria-pressed={simple === value}
+              onClick={() => onSimpleChange(value)}
+              className={`rounded-lg px-3 py-1.5 font-display text-label-md transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
+                simple === value ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"
+              }`}
+            >
+              {t(value ? "planMode.simple" : "planMode.detailed")}
+            </button>
+          ))}
+        </div>
+      </div>
 
+      {simple ? (
+        <>
+          {items.some((item) => item.origin === "ai") && <SimplePlanNotice />}
+          {days.map((value, index) => (
+            <SimpleDay
+              key={value}
+              number={index + 1}
+              day={value}
+              today={value === today}
+              items={items.filter((item) => item.day === value)}
+              lodging={lodgings.find((lodging) => lodging.day === value)?.title}
+              onOpen={() => {
+                setSelectedDay(value);
+                setAdding(false);
+                onSimpleChange(false);
+                section.current?.scrollIntoView({ block: "start" });
+              }}
+              alert={(item) => {
+                const risk = weather?.risks.find((entry) => entry.itemId === item.id)?.kind;
+                return (
+                  risk && (
+                    <p className="flex items-start gap-1.5 text-body-sm text-ink">
+                      <Icon name="warning" className="mt-0.5 size-4 shrink-0 text-accent" />
+                      {t(`weatherRisk.${risk}`)}
+                    </p>
+                  )
+                );
+              }}
+            />
+          ))}
+        </>
+      ) : (
+    <Card className="flex flex-col gap-5 p-4 sm:p-6">
       <div role="tablist" aria-label={t("days.title")} className="flex gap-2 overflow-x-auto pb-1">
         {days.map((value, index) => {
           const active = value === day;
@@ -1278,6 +1339,8 @@ function DayPlanner({
         </OnlineOnly>
       </div>
     </Card>
+      )}
+    </section>
   );
 }
 
