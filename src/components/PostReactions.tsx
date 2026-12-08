@@ -21,10 +21,12 @@ type PostReactionsProps = {
   initialLikeCount: number;
   // false : le parent charge l'état de plusieurs posts à la fois (feed).
   loadViewer?: boolean;
+  // Téléphone : « Enregistrer » en icône seule, pour tenir sur une ligne avec « Découvrir ce voyage ».
+  compact?: boolean;
 };
 
 // Mise à jour optimiste : l'interface revient en arrière si l'API refuse.
-export function PostReactions({ postId, initialLikeCount, loadViewer = true }: PostReactionsProps) {
+export function PostReactions({ postId, initialLikeCount, loadViewer = true, compact = false }: PostReactionsProps) {
   const t = useTranslations("Post");
   const router = useRouter();
   const [pending, setPending] = useState<Kind | null>(null);
@@ -118,7 +120,7 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true }: P
           name={reactions.saved ? "bookmarkFilled" : "bookmark"}
           className={`size-4 ${reactions.saved ? "text-accent" : ""} ${reactions.saved && animated === "save" ? "motion-safe:animate-icon-fill" : ""}`}
         />
-        {t(reactions.saved ? "saved" : "save")}
+        <span className={compact ? "max-sm:sr-only" : undefined}>{t(reactions.saved ? "saved" : "save")}</span>
       </Button>
     </div>
   );

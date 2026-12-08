@@ -32,7 +32,7 @@ export function FeedSortControl({ sort, archetype }: { sort: FeedSort; archetype
         </select>
         <Icon name="chevronDown" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-soft" />
       </span>
-      <nav aria-label={t("label")} className="hidden rounded-lg bg-surface-muted p-1 sm:flex">
+      <nav aria-label={t("label")} className="hidden w-fit max-w-full overflow-x-auto rounded-lg bg-surface-muted p-1 [scrollbar-width:none] sm:flex">
         {FEED_SORTS.map((value) => (
           <FeedFilterLink
             key={value}
