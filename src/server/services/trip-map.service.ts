@@ -226,7 +226,7 @@ export function routeOrder(destinations: TripDestinationRow[]): TripDestinationR
 }
 
 // Distance à vol d'oiseau (formule de haversine).
-function distanceKm(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
+export function distanceKm(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
   const radians = (degrees: number) => (degrees * Math.PI) / 180;
   const h =
     Math.sin(radians(b.latitude - a.latitude) / 2) ** 2 +

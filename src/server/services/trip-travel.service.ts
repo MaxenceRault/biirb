@@ -274,6 +274,51 @@ function duration(leg: LegRow | null): TravelDuration | null {
   return leg && { minutes: Math.max(1, Math.round(leg.durationSeconds / 60)), meters: leg.distanceMeters };
 }
 
+// Position du logement d'une nuit, pour « près de l'hôtel » dans la discussion : adresse d'abord, sinon nom. null :
+// introuvable. Gardée en mémoire (jamais en base) ; panne ou plafond atteint : rien n'est gardé, nouvel essai plus tard.
+const lodgingPoints = new Map<string, GeoPoint | null>();
+const LODGING_CACHE_MAX = 2_000;
+// Une nuit dans un bus ou un train n'a pas de position ; « Airbnb » ne désigne aucun lieu.
+const MOVING_NIGHT = /(^|[^\p{L}])(bus|train|vol|avion|ferry|bateau|flight|plane|boat)(?!\p{L})/iu;
+const LODGING_WORDS = new Set(["airbnb", "booking", "appartement", "apartment", "chambre", "room", "inn", "logement"]);
+
+export async function locateLodging({ title, address }: { title: string; address: string | null }, area: DayArea): Promise<GeoPoint | null> {
+  const config = getRoutingConfig();
+  if (!config || MOVING_NIGHT.test(title)) return null;
+  const key = [title, address, area.country, area.latitude.toFixed(2), area.longitude.toFixed(2)].join("|");
+  const known = lodgingPoints.get(key);
+  if (known !== undefined) return known;
+
+  const budget: Budget = { take: (call) => takeRoutingCall(call, config.budget[call], false), deferred: false };
+  const city = area.name ? distinctiveWords(area.name, new Set()) : new Set<string>();
+  const words = [...distinctiveWords(title, city)];
+  const named = words.some((word) => !LODGING_WORDS.has(word));
+  const search = async (text: string, matches: (candidate: { name: string; layer: string }) => boolean) => {
+    if (!budget.take("geocode")) {
+      budget.deferred = true;
+      return null;
+    }
+    const candidates = await orWait(budget, () => searchPlaces(text, { near: area, country: area.country }));
+    return candidates?.filter(({ layer }) => PRECISE_LAYERS.includes(layer)).find(matches) ?? null;
+  };
+  const found =
+    (address && (await search(address, ({ name }) => placeNameMatches(address, name, area.name)))) ||
+    // Tous les mots du nom, pas la moitié : deux hôtels d'une même chaîne ne se confondent pas.
+    (named &&
+      (await search(title, ({ name, layer }) => {
+        const candidate = distinctiveWords(name, city);
+        return layer === "venue" && words.every((word) => candidate.has(word));
+      }))) ||
+    null;
+  // 3 décimales (≈ 100 m) : assez pour « dans le quartier ».
+  const point = found && { latitude: Math.round(found.latitude * 1000) / 1000, longitude: Math.round(found.longitude * 1000) / 1000 };
+  if (point || !budget.deferred) {
+    if (lodgingPoints.size >= LODGING_CACHE_MAX) lodgingPoints.clear();
+    lodgingPoints.set(key, point);
+  }
+  return point;
+}
+
 // Mots trop courants pour identifier un lieu (« CHECK & CHECK » n'est pas « Check-in à l'hôtel »).
 const GENERIC_WORDS = new Set(
   (
