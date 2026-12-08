@@ -1112,6 +1112,14 @@
       "recap": "Mon carnet",
       "wrapped": "Mon bilan"
     },
+    "planMode": {
+      "label": "Affichage du planning",
+      "simple": "Simple",
+      "detailed": "Détaillé",
+      "open": "Détails",
+      "openDay": "Voir le jour {number} en détail",
+      "toVerify": "Programme proposé par Biirbou : horaires, prix et accès à vérifier avant d'y aller."
+    },
     "expenses": {
       "add": "Nouvelle dépense",
       "title": "Dépenses",
@@ -2707,7 +2715,7 @@
         {
           "title": "Destinataires et sous-traitants",
           "paragraphs": [
-            "Google Cloud (hébergement, base de données, stockage des photos, journaux) et Google Vertex AI pour la vérification des photos, dans l'Union européenne. Google Vertex AI (modèle Gemini) pour la génération des plannings, la discussion avec Biirbou et la lecture d'un document de voyage que vous importez (le document n'est pas conservé par Biirb), y compris la position arrondie ou le lieu que vous choisissez de partager avec « Que faire maintenant ? » : ce modèle n'est proposé par Google que sur son réseau mondial, le traitement peut donc avoir lieu hors de l'Union européenne. Buy Me a Coffee (dons et paiement du pass), qui traite vos données de paiement selon sa propre politique, avec des transferts possibles hors de l'Union européenne. Umami Cloud (Umami Software) pour la mesure d'audience, avec des transferts possibles hors de l'Union européenne. OpenRouteService (HeiGIT, Allemagne) pour les temps de trajet du pass voyage : il reçoit seulement le nom du lieu de chaque activité (ou les mots de son titre) et des coordonnées, jamais votre compte, votre email ni votre position. MET Norway (institut météorologique norvégien) pour les prévisions météo : il reçoit seulement les coordonnées des villes du voyage, arrondies à environ 1 km, jamais votre compte, votre email ni votre position. OpenFreeMap (fonds de carte issus d'OpenStreetMap) pour la carte du voyage, chargée par votre navigateur (qui lui transmet votre adresse IP), et pour les cartes du carnet PDF, demandées par nos serveurs avec seulement la zone des villes du voyage. Les images d'illustration peuvent être chargées depuis Unsplash. Vos données ne sont jamais vendues."
+            "Google Cloud (hébergement, base de données, stockage des photos, journaux) et Google Vertex AI pour la vérification des photos, dans l'Union européenne. Google Vertex AI (modèle Gemini) pour la génération des plannings, la discussion avec Biirbou et la lecture d'un document de voyage que vous importez (le document n'est pas conservé par Biirb), y compris la position arrondie ou le lieu que vous choisissez de partager avec « Que faire maintenant ? » : ce modèle n'est proposé par Google que sur son réseau mondial, le traitement peut donc avoir lieu hors de l'Union européenne. Buy Me a Coffee (dons et paiement du pass), qui traite vos données de paiement selon sa propre politique, avec des transferts possibles hors de l'Union européenne. Umami Cloud (Umami Software) pour la mesure d'audience, avec des transferts possibles hors de l'Union européenne. OpenRouteService (HeiGIT, Allemagne) pour les temps de trajet du pass voyage et la position de votre logement : il reçoit seulement le nom du lieu de chaque activité (ou les mots de son titre), des coordonnées et, quand vous parlez de votre logement à Biirbou, le nom et l'adresse de ce logement pour le situer, jamais votre compte, votre email ni votre position. MET Norway (institut météorologique norvégien) pour les prévisions météo : il reçoit seulement les coordonnées des villes du voyage, arrondies à environ 1 km, jamais votre compte, votre email ni votre position. OpenFreeMap (fonds de carte issus d'OpenStreetMap) pour la carte du voyage, chargée par votre navigateur (qui lui transmet votre adresse IP), et pour les cartes du carnet PDF, demandées par nos serveurs avec seulement la zone des villes du voyage. Les images d'illustration peuvent être chargées depuis Unsplash. Vos données ne sont jamais vendues."
           ]
         },
         {
@@ -2952,7 +2960,6 @@
   "TripDemo": {
     "metaTitle": "Voyage d'exemple : 4 jours à Lisbonne",
     "title": "4 jours à Lisbonne et Sintra",
-    "toVerify": "Programme proposé par Biirbou : horaires, prix et accès à vérifier avant d'y aller.",
     "archetype": "City break",
     "travelers": "{count, plural, one {# voyageur} other {# voyageurs}}",
     "season": "Dans un mois, Lisbonne est douce (environ 20 °C) et ensoleillée, avec des soirées fraîches : prévoyez une petite veste. Sintra est plus humide et souvent dans la brume le matin.",

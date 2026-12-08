@@ -5,7 +5,7 @@ import type { TravelProfile } from "@/schemas/trip.schema";
 
 // OpenRouteService (données OpenStreetMap, © openrouteservice.org by HeiGIT) : recherche de lieux et trajets.
 // Appelé côté serveur uniquement : la clé ne quitte jamais le serveur. Réponses revalidées (service externe).
-const API = "https://api.openrouteservice.org";
+const API = "https://api.heigit.org";
 const TIMEOUT_MS = 5_000;
 // Recherche autour de la ville du jour : au-delà, ce n'est plus le lieu de l'activité.
 const SEARCH_RADIUS_KM = 30;
@@ -67,7 +67,7 @@ export async function searchPlaces(text: string, { near, country }: { near: GeoP
     "boundary.circle.radius": String(SEARCH_RADIUS_KM),
     "boundary.country": country,
   });
-  const { features } = parse(searchSchema, await call(`/geocode/search?${params}`, { method: "GET" }));
+  const { features } = parse(searchSchema, await call(`/pelias/v1/search?${params}`, { method: "GET" }));
   return features.map(({ geometry, properties }) => ({
     name: properties.name,
     layer: properties.layer,
@@ -88,7 +88,7 @@ export async function travelLegs(pairs: [GeoPoint, GeoPoint][], profile: TravelP
   };
   const { durations, distances } = parse(
     matrixSchema,
-    await call(`/v2/matrix/${profile}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    await call(`/openrouteservice/v2/matrix/${profile}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   );
   // Ligne i = départ i, colonne i = son arrivée : le tronçon i est sur la diagonale.
   return pairs.map((_, index) => {

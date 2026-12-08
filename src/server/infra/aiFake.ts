@@ -56,10 +56,23 @@ function day(prompt: string) {
   };
 }
 
-// « hors sujet » : refus ; « ajoute » : une proposition d'ajout le premier jour ; sinon une simple réponse.
+// « hors sujet » : refus ; « ajoute » : une proposition d'ajout le premier jour, ou le jour numéroté cité ; « échange » : les
+// deux premières activités déplacées (contenu réécrit, à ignorer par le serveur) ; « répète » : la visite du musée proposée en
+// double ; sinon une simple réponse.
 function chat(prompt: string) {
   const message = prompt.match(/<message>\n([\s\S]*?)\n<\/message>/)?.[1] ?? "";
-  const first = tripDates(prompt)[0];
+  const first = prompt.match(/"joursCites":\[\{"jour":\d+,"date":"([\d-]+)"/)?.[1] ?? tripDates(prompt)[0];
+  const planned = [...prompt.matchAll(/^\[(\d+)\] (\d{2}:\d{2})\S* \([^)]*\) (.+)$/gm)].slice(0, 2).map(([, id, time, title]) => ({ id: Number(id), time, title }));
+  const item = { day: first, durationMinutes: 30, description: "Texte réécrit.", category: "activity", sourcePostId: null, placeName: null, outdoor: null };
+  if (/mon hôtel/i.test(message)) return { offTopic: false, reply: prompt.match(/^Nuit : .+$/m)?.[0] ?? "Aucun logement.", suggestions: [], memory: "", disruption: null };
+  if (/échange/i.test(message)) {
+    const moves = planned.map(({ id }, index) => ({ ...item, action: "move", itemId: id, startTime: index === 0 ? "11:00" : "09:00", title: "Titre réécrit" }));
+    return { offTopic: false, reply: "Échange de test.", suggestions: moves, memory: "", disruption: null };
+  }
+  if (/répète/i.test(message)) {
+    const copy = { ...item, action: "add", itemId: null, startTime: "22:00", title: planned.find(({ title }) => title.includes("musée"))?.title };
+    return { offTopic: false, reply: "Répétition de test.", suggestions: [copy], memory: "", disruption: null };
+  }
   if (/hors sujet/i.test(message)) return { offTopic: true, reply: "", suggestions: [], memory: "", disruption: null };
   const suggestions = /ajoute/i.test(message) && first
     ? [{ action: "add", itemId: null, day: first, startTime: "16:00", durationMinutes: 120, title: "Croisière de test", description: "Balade en bateau.", category: "activity", sourcePostId: null, placeName: null, outdoor: true }]

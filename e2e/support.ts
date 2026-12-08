@@ -109,8 +109,9 @@ export async function signToken(userId: string, expiresIn: string | number) {
     .sign(new TextEncoder().encode(process.env.E2E_JWT_SECRET));
 }
 
-export async function login(page: Page, user: TestUser) {
-  await page.goto("/login");
+// stay : formulaire déjà ouvert et préparé par le test (« Se souvenir de moi » coché).
+export async function login(page: Page, user: TestUser, { stay = false } = {}) {
+  if (!stay) await page.goto("/login");
   await page.locator("#login-email").fill(user.email);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('form button[type="submit"]').click();

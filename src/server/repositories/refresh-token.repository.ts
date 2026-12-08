@@ -43,6 +43,20 @@ export async function revokeRefreshToken(id: string): Promise<boolean> {
   return rowCount === 1;
 }
 
+// Réponse du refresh jamais arrivée au navigateur : le token `id`, remplacé depuis moins de `graceSeconds`, peut encore
+// servir une fois de plus ; son remplaçant est révoqué. false si le délai est passé ou si la session est fermée
+// (déconnexion, bannissement, vol supposé : plus aucun token actif dans la famille).
+export async function reclaimRefreshToken(id: string, familyId: string, graceSeconds: number): Promise<boolean> {
+  const db = await getDb();
+  const { rowCount } = await db.query(
+    `update refresh_token set revoked_at = now()
+     where family_id = $2 and revoked_at is null
+       and exists (select 1 from refresh_token used where used.id = $1 and used.revoked_at > now() - make_interval(secs => $3))`,
+    [id, familyId, graceSeconds],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 export async function revokeRefreshTokenFamily(familyId: string) {
   const db = await getDb();
   await db.query("update refresh_token set revoked_at = now() where family_id = $1 and revoked_at is null", [

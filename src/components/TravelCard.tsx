@@ -38,19 +38,17 @@ export function TravelCard({ post, now, preload = false }: TravelCardProps) {
                 <ProfileNameLink username={post.author.username}>{post.author.displayName}</ProfileNameLink>
                 <RoleBadge role={post.author.role} />
               </p>
-              <p className="flex flex-wrap items-center gap-1 text-body-sm text-ink-soft/70">
-                <span>
-                  {post.location ?? country}{" "}
-                  <span role="img" aria-label={country}>
-                    {flagEmoji(post.countryCode)}
-                  </span>
+              <p className="flex items-center gap-1 text-body-sm text-ink-soft/70">
+                <span className="truncate">{post.location ?? country}</span>
+                <span role="img" aria-label={country} className="shrink-0">
+                  {flagEmoji(post.countryCode)}
                 </span>
                 <span aria-hidden="true">•</span>
-                <time dateTime={post.createdAt.toISOString()}>{format.relativeTime(post.createdAt, now)}</time>
+                <time className="shrink-0" dateTime={post.createdAt.toISOString()}>{format.relativeTime(post.createdAt, now)}</time>
               </p>
             </div>
           </div>
-          <span className="shrink-0 rounded-lg bg-canvas px-2 py-1 font-display text-label-md text-ink-soft/70">
+          <span className="hidden shrink-0 rounded-lg bg-canvas px-2 py-1 font-display text-label-md text-ink-soft/70 sm:block">
             {post.archetype.label}
           </span>
         </div>
@@ -67,13 +65,15 @@ export function TravelCard({ post, now, preload = false }: TravelCardProps) {
         </div>
 
         <div className="mb-5">
+          {/* Téléphone : type de récit ici, l'auteur et le lieu gardent toute la largeur de l'en-tête. */}
+          <p className="mb-2 font-display text-label-md text-ink-soft/70 sm:hidden">{post.archetype.label}</p>
           <h2 className="mb-2 font-display text-headline-sm text-ink">{post.title}</h2>
           <p className="text-body-md text-ink-soft">{post.shortDescription}</p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           {/* État chargé pour toute la page par FeedList, pas d'appel par carte. */}
-          <PostReactions postId={post.id} initialLikeCount={post.likeCount} loadViewer={false} />
+          <PostReactions postId={post.id} initialLikeCount={post.likeCount} loadViewer={false} compact />
           <Link href={`/post/${post.slug}`} className={buttonClassName("sm", "ml-auto")}>
             <Icon name="book" className="size-4" />
             {t("cta")}

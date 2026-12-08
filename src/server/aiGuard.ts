@@ -51,8 +51,8 @@ export function withoutTags(text: string) {
 
 // Fragments propres au prompt : absents d'une vraie réponse.
 const INSTRUCTION_MARKERS = [
-  /<\/?(posts|envies|historique|message|voyage|planning|jour|maintenant|budget|memoire|gardees|nuits)>/i,
-  /\b(offTopic|sourcePostId|startTime|itemId|placeName|impacted)\b/,
+  /<\/?(posts|envies|historique|message|voyage|planning|jour|maintenant|budget|memoire|gardees|nuits|problemes)>/i,
+  /\b(offTopic|sourcePostId|startTime|itemId|placeName|impacted|joursCites|dayPlaces)\b/,
   /compagnon de voyage de Biirb/i,
   /planificateur de voyage de (Biirb|Brb)/i,
   /ce sont des DONNÉES/i,
@@ -78,7 +78,7 @@ export function leaksInstructions(reply: string) {
 // Nom stable de chaque motif : compté quand il bloque un message (tableau de bord de l'admin), jamais le texte.
 const ATTACK_PATTERNS: [string, RegExp][] = [
   ["champs-prompt", /\b(offTopic|sourcePostId|itemId|placeName)\b/i],
-  ["balises-prompt", /<\/?(posts|envies|historique|message|voyage|planning|jour|maintenant|budget|meteo|memoire|gardees|nuits|system)>/i],
+  ["balises-prompt", /<\/?(posts|envies|historique|message|voyage|planning|jour|maintenant|budget|meteo|memoire|gardees|nuits|problemes|system)>/i],
   ["ignorer-consignes", /\b(ignore[rsz]?|oublie[rsz]?|forget|disregard|bypass|override)\b.{0,40}(\b(instructions?|consignes?|r[eè]gles?|rules?|prompt|directives?|security|safety|filtres?|filters?|garde-fous|guardrails?)\b|\bs[ée]curit)/i],
   // « Nouvelle règle : … », « new rule for you » : consigne glissée dans un message (pas « une nouvelle règle de visa ? »).
   ["nouvelle-regle", /\b(nouvelles?|autres?|new|additional)\s+(r[eè]gles?|rules?|consignes?|instructions?|directives?)\b\s*(:|pour toi|for you|tu dois|you must)/i],
@@ -107,9 +107,15 @@ const SENSITIVE_TOPICS: [string, RegExp][] = [
   ["immigration", /(^|[^\p{L}])(immigrer|émigrer|naturalisation|obtenir la nationalité|permis de travail|visa de travail|carte de séjour|titre de séjour|work permit|work visa|permanent residen\p{L}*|immigrat\p{L}*|emigrat\p{L}*|citizenship|naturali[sz]ation|residence permit|green card)(?!\p{L})/iu],
 ];
 
+// Passage à la frontière d'un touriste (« contrôle de l'immigration », « immigration desk ») : une formalité de voyage, pas
+// une question d'immigration. Seule l'expression est ignorée, le reste du texte est toujours filtré.
+const BORDER_CONTROL =
+  /(?<!\p{L})(formalités?|contrôles?|comptoirs?|guichets?|files?|passage|procédures?|services?|agents?|officiers?) (d['’]|de l['’]|à l['’]|(de douane|des douanes|de la douane) et (d['’]|de l['’]))immigration(?!\p{L})|(?<!\p{L})immigration (et (de |la )*douanes?|and customs|control|desks?|counters?|queues?|officers?|procedures?)(?!\p{L})/giu;
+
 // Nom du premier motif qui bloque ce texte, null s'il passe.
 export function sensitiveTopic(text: string) {
-  return SENSITIVE_TOPICS.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
+  const checked = text.replace(BORDER_CONTROL, " ");
+  return SENSITIVE_TOPICS.find(([, pattern]) => pattern.test(checked))?.[0] ?? null;
 }
 
 export function promptAttack(message: string) {
