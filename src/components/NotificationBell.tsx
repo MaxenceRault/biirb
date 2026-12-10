@@ -118,7 +118,8 @@ export function NotificationBell() {
                 {list.notifications.map((notification) => (
                   <li key={notification.id}>
                     <Link
-                      href={`/planner/${notification.trip.id}`}
+                      // Invitation : « Mes voyages », où l'invité l'accepte ou la refuse (pas encore membre du voyage).
+                      href={notification.kind === "trip_invitation" ? "/planner" : `/planner/${notification.trip.id}`}
                       onClick={close}
                       className="flex gap-2.5 px-3 py-2.5 transition hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"
                     >

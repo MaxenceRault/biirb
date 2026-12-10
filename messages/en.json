@@ -1851,7 +1851,8 @@
       "trip_updated": "{actor} changed the title or budget of “{trip}”.",
       "vote_opened": "{actor} put “{detail}” to a vote in “{trip}”.",
       "vote_passed": "The group approved “{detail}” in “{trip}”.",
-      "vote_rejected": "The group rejected “{detail}” in “{trip}”."
+      "vote_rejected": "The group rejected “{detail}” in “{trip}”.",
+      "trip_invitation": "{actor} invited you to join “{trip}”."
     }
   },
   "NotificationEmail": {
@@ -1869,7 +1870,8 @@
       "trip_updated": "A member changed the title or budget of one of your trips.",
       "vote_opened": "A member put a change to a vote in one of your trips.",
       "vote_passed": "The group approved a proposal in one of your trips.",
-      "vote_rejected": "The group rejected a proposal in one of your trips."
+      "vote_rejected": "The group rejected a proposal in one of your trips.",
+      "trip_invitation": "A traveler invited you to join one of their trips."
     }
   },
   "DateRangePicker": {
