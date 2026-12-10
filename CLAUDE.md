@@ -205,7 +205,7 @@ src/
 │   ├── ItemWarnings.tsx       # Alertes d'une activité ou d'une proposition de Biirbou (client) : doublon de lieu, même heure (lib/tripChecks)
 │   ├── TripChangePreview.tsx  # Fenêtre « Voir l'avant / après » d'une réponse de Biirbou (client) : jours concernés avant et après ses propositions en attente, puis « Tout accepter » ; celles que le serveur refusera (activité gardée ou disparue) ne changent rien et sont comptées à part
 │   ├── TripWhatNow.tsx        # Fenêtre « Que faire maintenant ? » (client) : énergie (3 puces), position GPS au clic ou « Je suis à… », tout facultatif, rien gardé après l'envoi
-│   ├── TripSharePanel.tsx     # Partage : membres, rôles, invitation par pseudo ou par lien (client)
+│   ├── TripSharePanel.tsx     # Partage : membres, rôles, invitation par pseudo ou par lien (client), dans une fenêtre `ui/Dialog` ouverte par « Partager » (en-tête du voyage, bandeau du pass activé), chargé seulement à l'ouverture
 │   ├── TripInvitations.tsx    # Invitations reçues dans « Mes voyages » (client)
 │   ├── TripJoin.tsx           # Rejoindre un voyage avec un lien (client)
 │   ├── TripExpenses.tsx       # Dépenses partagées : saisie multi-devises, répartition, soldes, équilibrage, « à payer » (client)

@@ -1040,6 +1040,7 @@
     "share": {
       "open": "Share",
       "title": "Share the trip",
+      "close": "Close",
       "hintOwner": "Invite your travel companions: editor (edits the schedule and expenses) or viewer (views and adds their own expenses).",
       "hintMember": "The people who have access to this trip.",
       "membersLabel": "Trip members",
