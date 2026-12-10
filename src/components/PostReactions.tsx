@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { CollectionPicker } from "@/components/CollectionPicker";
 import {
   getReaction,
   setReactionFromServer,
@@ -32,6 +33,7 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true, com
   const [pending, setPending] = useState<Kind | null>(null);
   // Réaction que le voyageur vient d'activer : seule elle s'anime (pas l'état relu au chargement).
   const [animated, setAnimated] = useState<Kind | null>(null);
+  const [picking, setPicking] = useState(false);
   const stored = useSyncExternalStore(
     subscribeReactions,
     () => getReaction(postId),
@@ -79,6 +81,7 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true, com
       return;
     }
     setReactionFromUser(postId, result.data);
+    if (kind === "save") setPicking(result.data.saved);
   }
 
   if (!session) {
@@ -109,6 +112,7 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true, com
         />
         <span aria-hidden="true">{reactions.likeCount}</span>
       </Button>
+      <span className="relative inline-flex items-center gap-1">
       <Button
         variant="secondary"
         size="sm"
@@ -122,6 +126,13 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true, com
         />
         <span className={compact ? "max-sm:sr-only" : undefined}>{t(reactions.saved ? "saved" : "save")}</span>
       </Button>
+      {reactions.saved && (
+        <Button variant="secondary" size="sm" aria-expanded={picking} aria-label={t("collections")} onClick={() => setPicking((open) => !open)}>
+          <Icon name="chevronDown" className="size-4" />
+        </Button>
+      )}
+      {picking && reactions.saved && <CollectionPicker postId={postId} onClose={() => setPicking(false)} />}
+      </span>
     </div>
   );
 }

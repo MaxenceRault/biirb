@@ -1,5 +1,7 @@
 "use client";
 
+import { CreatorPanel, type CreatorState } from "@/components/CreatorPanel";
+import { SavedCollections, type SavedCollection } from "@/components/SavedCollections";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -33,7 +35,15 @@ type Story = {
 };
 
 type WorldMap = { countries: string[]; cities: { name: string; latitude: number; longitude: number }[] };
-type ProfileData = { user: EditableProfile; stories: Story[]; storyCount: number; saved: StoryCardData[]; world: WorldMap };
+type ProfileData = {
+  user: EditableProfile;
+  stories: Story[];
+  storyCount: number;
+  saved: StoryCardData[];
+  collections: SavedCollection[];
+  creator: CreatorState;
+  world: WorldMap;
+};
 
 type LoadState = { status: "loading" } | { status: "error" } | { status: "ready"; profile: ProfileData };
 
@@ -78,6 +88,7 @@ export function ProfileView() {
     <Profile
       profile={state.profile}
       onUserChange={(user) => updateProfile((profile) => ({ ...profile, user }))}
+      onCollectionsChange={(collections) => updateProfile((profile) => ({ ...profile, collections }))}
       onStoryHiddenChange={(id, hidden) =>
         updateProfile((profile) => ({
           ...profile,
@@ -103,9 +114,14 @@ type StoryActions = {
 function Profile({
   profile,
   onUserChange,
+  onCollectionsChange,
   onStoryHiddenChange,
   onStoryDeleted,
-}: { profile: ProfileData; onUserChange: (user: EditableProfile) => void } & StoryActions) {
+}: {
+  profile: ProfileData;
+  onUserChange: (user: EditableProfile) => void;
+  onCollectionsChange: (collections: SavedCollection[]) => void;
+} & StoryActions) {
   const t = useTranslations("Profile");
   const format = useFormatter();
   const searchParams = useSearchParams();
@@ -185,6 +201,8 @@ function Profile({
 
       <ProfileBadgePicker onChange={(badge) => applyUser({ ...user, badge })} />
 
+      <CreatorPanel creator={profile.creator} />
+
       {saved && (
         <p role="status" className="-mt-6 text-body-md text-ink-soft">
           {t("form.saved")}
@@ -193,7 +211,13 @@ function Profile({
 
       {editing && (
         <>
-          <ProfileEditForm user={user} onSaved={handleSaved} onImageChange={applyUser} onCancel={() => setEditing(false)} />
+          <ProfileEditForm
+            user={user}
+            creator={profile.creator.creator}
+            onSaved={handleSaved}
+            onImageChange={applyUser}
+            onCancel={() => setEditing(false)}
+          />
           <TravelProfileSection />
           <DeleteAccountSection />
         </>
@@ -236,18 +260,13 @@ function Profile({
             />
           )}
           {tab === "itineraries" && <ItinerariesTab trips={trips} />}
-          {tab === "saved" &&
-            (profile.saved.length === 0 ? (
-              <EmptyState>{t("empty.saved")}</EmptyState>
-            ) : (
-              <StoryGrid>
-                {profile.saved.map((story) => (
-                  <li key={story.id}>
-                    <StoryCard story={story} />
-                  </li>
-                ))}
-              </StoryGrid>
-            ))}
+          {tab === "saved" && (
+            <SavedCollections
+              saved={profile.saved}
+              collections={profile.collections}
+              onCollectionsChange={onCollectionsChange}
+            />
+          )}
         </div>
       </section>
     </div>

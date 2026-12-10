@@ -335,6 +335,8 @@
     },
     "errors": {
       "USERNAME_TAKEN": "This username is already taken.",
+      "CREATOR_REQUIRED": "Bio and links are for creators only.",
+      "CONTENT_REJECTED": "Your bio doesn't follow the community rules.",
       "INVALID_INPUT": "Check the form fields.",
       "UNAUTHORIZED": "Your session has expired. Log in again.",
       "TOO_MANY_REQUESTS": "Too many changes. Try again in a few minutes.",
@@ -398,6 +400,7 @@
     "unlike": "Unlike ({count, plural, =0 {no likes} one {# like} other {# likes}})",
     "save": "Save",
     "saved": "Saved",
+    "collections": "Choose collections",
     "linkCopied": "Link copied",
     "readingTime": "{minutes} min read",
     "writtenBy": "Written by {name}",
@@ -1897,6 +1900,7 @@
       "tickets": "Kanban",
       "posts": "Stories",
       "users": "Users",
+      "creators": "Creators",
       "archetypes": "Story types",
       "bannedWords": "Banned words",
       "tripPasses": "Trip passes",
@@ -2124,6 +2128,28 @@
       "EMAIL_MISMATCH": "This email isn't the one used for this payment: linking refused.",
       "USER_NOT_FOUND": "No active account with this username.",
       "CAMPAIGN_OVERLAP": "Another campaign already covers part of these dates: only one campaign at a time."
+    },
+    "creators": {
+      "loading": "Loading…",
+      "requestsTitle": "Pending requests ({count})",
+      "noRequests": "No pending requests.",
+      "requestMeta": "{stories, plural, one {# visible story} other {# visible stories}} · requested on {date}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "creatorsTitle": "Creators ({count})",
+      "noCreators": "No creators yet.",
+      "creatorMeta": "{stories, plural, one {# visible story} other {# visible stories}} · creator since {date}",
+      "revoke": "Remove status",
+      "rejectConfirm": {
+        "title": "Reject {name}'s request?",
+        "message": "The status isn't granted; they can send a new request.",
+        "action": "Reject"
+      },
+      "revokeConfirm": {
+        "title": "Remove {name}'s creator status?",
+        "message": "Their bio, links and stats are no longer shown (they stay saved). They can request the status again.",
+        "action": "Remove"
+      }
     },
     "campaigns": {
       "title": "Sign-up campaigns",
@@ -3061,6 +3087,59 @@
           "proposal": "Day 1 · 18:45: sunset at the Senhora do Monte viewpoint"
         }
       }
+    }
+  },
+  "Collections": {
+    "title": "Add to a collection",
+    "loading": "Loading…",
+    "none": "No collections yet: create the first one.",
+    "newPlaceholder": "New collection",
+    "newLabel": "New collection name",
+    "create": "Create",
+    "private": "Your collections are private.",
+    "filterLabel": "Collections",
+    "all": "All",
+    "delete": "Delete collection",
+    "emptyCollection": "No stories in this collection.",
+    "deleteConfirm": {
+      "title": "Delete “{name}”?",
+      "message": "The collection is removed; its stories stay in your saved stories.",
+      "action": "Delete"
+    },
+    "errors": {
+      "COLLECTION_EXISTS": "You already have a collection with this name.",
+      "COLLECTION_LIMIT": "20 collections at most: delete one to create another.",
+      "NOT_FOUND": "This story is no longer available.",
+      "INTERNAL_ERROR": "Something went wrong, please try again."
+    }
+  },
+  "Creator": {
+    "badge": "Creator",
+    "linksLabel": "Links",
+    "favorites": "Favorite destinations: {countries}",
+    "progress": "Publish {remaining, plural, one {# more story} other {# more stories}} to be able to request creator status ({min} visible stories): bio, links and stats for your stories.",
+    "statsTitle": "Views of your stories",
+    "loading": "Loading stats…",
+    "views": "{last30, plural, =0 {No views} one {# view} other {# views}} in the last 30 days · {total, plural, =0 {none} one {# view} other {# views}} in total",
+    "storyViews": "{last30} in 30 days · {total} total",
+    "privacy": "Anonymous counters: we never know who read. Your own visits don't count.",
+    "eligible": "You have enough stories to request creator status: bio, links and stats for your stories. An admin approves the request.",
+    "request": "Request creator status",
+    "requestPending": "Request sent: an admin will review it.",
+    "requestRejected": "Your last request wasn't accepted. You can send a new one.",
+    "errors": {
+      "NOT_ELIGIBLE": "You need 5 visible stories to request the status.",
+      "REQUEST_PENDING": "A request is already pending.",
+      "ALREADY_CREATOR": "You're already a creator.",
+      "INTERNAL_ERROR": "Something went wrong, please try again."
+    },
+    "form": {
+      "title": "Creator profile",
+      "locked": "For creators only: request the status once you have {min} visible stories to show your bio and links.",
+      "bio": "Bio",
+      "links": "Links",
+      "link": "Link {number}",
+      "linksHint": "https only: known networks (Instagram, TikTok, YouTube, Strava…) and a single personal website."
     }
   }
 }

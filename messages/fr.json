@@ -335,6 +335,8 @@
     },
     "errors": {
       "USERNAME_TAKEN": "Ce pseudo est déjà pris.",
+      "CREATOR_REQUIRED": "Biographie et liens sont réservés aux créateurs.",
+      "CONTENT_REJECTED": "Votre biographie ne respecte pas les règles de la communauté.",
       "INVALID_INPUT": "Vérifiez les champs du formulaire.",
       "UNAUTHORIZED": "Votre session a expiré. Reconnectez-vous.",
       "TOO_MANY_REQUESTS": "Trop de modifications. Réessayez dans quelques minutes.",
@@ -398,6 +400,7 @@
     "unlike": "Je n'aime plus ({count, plural, =0 {aucun j'aime} one {# j'aime} other {# j'aime}})",
     "save": "Enregistrer",
     "saved": "Enregistré",
+    "collections": "Choisir les collections",
     "linkCopied": "Lien copié",
     "readingTime": "{minutes} min de lecture",
     "writtenBy": "Écrit par {name}",
@@ -1897,6 +1900,7 @@
       "tickets": "Kanban",
       "posts": "Récits",
       "users": "Utilisateurs",
+      "creators": "Créateurs",
       "archetypes": "Types de récit",
       "bannedWords": "Mots bannis",
       "tripPasses": "Pass voyage",
@@ -2124,6 +2128,28 @@
       "EMAIL_MISMATCH": "Cet email n'est pas celui utilisé pour ce paiement : rattachement refusé.",
       "USER_NOT_FOUND": "Aucun compte actif avec ce pseudo.",
       "CAMPAIGN_OVERLAP": "Une autre campagne couvre déjà une partie de ces dates : une seule campagne à la fois."
+    },
+    "creators": {
+      "loading": "Chargement…",
+      "requestsTitle": "Demandes en attente ({count})",
+      "noRequests": "Aucune demande en attente.",
+      "requestMeta": "{stories, plural, one {# récit visible} other {# récits visibles}} · demandé le {date}",
+      "approve": "Accepter",
+      "reject": "Refuser",
+      "creatorsTitle": "Créateurs ({count})",
+      "noCreators": "Aucun créateur pour l'instant.",
+      "creatorMeta": "{stories, plural, one {# récit visible} other {# récits visibles}} · créateur depuis le {date}",
+      "revoke": "Retirer le statut",
+      "rejectConfirm": {
+        "title": "Refuser la demande de {name} ?",
+        "message": "Le statut n'est pas accordé ; la personne pourra envoyer une nouvelle demande.",
+        "action": "Refuser"
+      },
+      "revokeConfirm": {
+        "title": "Retirer le statut de {name} ?",
+        "message": "Sa biographie, ses liens et ses statistiques ne sont plus affichés (ils restent enregistrés). Elle pourra redemander le statut.",
+        "action": "Retirer"
+      }
     },
     "campaigns": {
       "title": "Campagnes d'inscription",
@@ -3061,6 +3087,59 @@
           "proposal": "Jour 1 · 18:45 : coucher de soleil au miradouro da Senhora do Monte"
         }
       }
+    }
+  },
+  "Collections": {
+    "title": "Ranger dans une collection",
+    "loading": "Chargement…",
+    "none": "Aucune collection pour l'instant : créez la première.",
+    "newPlaceholder": "Nouvelle collection",
+    "newLabel": "Nom de la nouvelle collection",
+    "create": "Créer",
+    "private": "Vos collections sont privées.",
+    "filterLabel": "Collections",
+    "all": "Tous",
+    "delete": "Supprimer la collection",
+    "emptyCollection": "Aucun récit dans cette collection.",
+    "deleteConfirm": {
+      "title": "Supprimer « {name} » ?",
+      "message": "La collection disparaît ; ses récits restent dans vos enregistrés.",
+      "action": "Supprimer"
+    },
+    "errors": {
+      "COLLECTION_EXISTS": "Vous avez déjà une collection de ce nom.",
+      "COLLECTION_LIMIT": "20 collections au plus : supprimez-en une pour en créer une autre.",
+      "NOT_FOUND": "Ce récit n'est plus disponible.",
+      "INTERNAL_ERROR": "Une erreur est survenue, réessayez."
+    }
+  },
+  "Creator": {
+    "badge": "Créateur",
+    "linksLabel": "Liens",
+    "favorites": "Destinations favorites : {countries}",
+    "progress": "Publiez encore {remaining, plural, one {# récit} other {# récits}} pour pouvoir demander le statut de créateur ({min} récits visibles) : biographie, liens et statistiques de vos récits.",
+    "statsTitle": "Vues de vos récits",
+    "loading": "Chargement des statistiques…",
+    "views": "{last30, plural, =0 {Aucune vue} one {# vue} other {# vues}} ces 30 derniers jours · {total, plural, =0 {aucune} one {# vue} other {# vues}} au total",
+    "storyViews": "{last30} sur 30 j · {total} au total",
+    "privacy": "Compteurs anonymes : on ne sait jamais qui a lu. Vos propres visites ne comptent pas.",
+    "eligible": "Vous avez assez de récits pour demander le statut de créateur : biographie, liens et statistiques de vos récits. Un admin valide la demande.",
+    "request": "Demander le statut de créateur",
+    "requestPending": "Demande envoyée : un admin va la valider.",
+    "requestRejected": "Votre dernière demande n'a pas été acceptée. Vous pouvez en envoyer une nouvelle.",
+    "errors": {
+      "NOT_ELIGIBLE": "Il faut 5 récits visibles pour demander le statut.",
+      "REQUEST_PENDING": "Une demande est déjà en attente.",
+      "ALREADY_CREATOR": "Vous êtes déjà créateur.",
+      "INTERNAL_ERROR": "Une erreur est survenue, réessayez."
+    },
+    "form": {
+      "title": "Profil créateur",
+      "locked": "Réservé aux créateurs : demandez le statut dès {min} récits visibles pour présenter votre biographie et vos liens.",
+      "bio": "Biographie",
+      "links": "Liens",
+      "link": "Lien {number}",
+      "linksHint": "En https : réseaux connus (Instagram, TikTok, YouTube, Strava…) et un seul site personnel."
     }
   }
 }

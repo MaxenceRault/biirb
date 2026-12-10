@@ -33,12 +33,24 @@ import {
   type ProfileUser,
 } from "@/server/repositories/user.repository";
 import type { UpdateProfileInput } from "@/schemas/user.schema";
+import { creatorStatus, favoriteCountries } from "@/server/services/creator.service";
+import { moderateComment } from "@/server/services/moderation.service";
+import { findCollectionPostIds } from "@/server/repositories/collection.repository";
+import { CREATOR_MIN_STORIES } from "@/lib/creator";
 import { BADGE_THRESHOLDS, USER_ROLES, type UserRole } from "@/lib/roles";
 import type { AppLocale } from "@/lib/locales";
 
 export class ProfileError extends Error {
   constructor(
-    public readonly code: "NOT_FOUND" | "USERNAME_TAKEN" | "INVALID_INPUT" | "BADGE_LOCKED" | "INVALID_CREDENTIALS" | "ADMIN_ACCOUNT",
+    public readonly code:
+      | "NOT_FOUND"
+      | "USERNAME_TAKEN"
+      | "INVALID_INPUT"
+      | "BADGE_LOCKED"
+      | "INVALID_CREDENTIALS"
+      | "ADMIN_ACCOUNT"
+      | "CREATOR_REQUIRED"
+      | "CONTENT_REJECTED",
   ) {
     super(code);
   }
@@ -52,6 +64,10 @@ export type MyProfile = {
   stories: (PostSummary & { destination_name: string | null })[];
   storyCount: number;
   saved: (PostSummaryWithAuthor & { destination_name: string | null })[];
+  // Collections (privées) et ids de leurs récits : filtre de l'onglet des enregistrés.
+  collections: { id: number; name: string; post_ids: number[] }[];
+  // Statut créateur (sur demande, validé par un admin) : stories = récits visibles, min = seuil pour demander (5).
+  creator: { creator: boolean; stories: number; eligible: boolean; request: "pending" | "approved" | "rejected" | null; min: number };
   world: WorldMap;
 };
 
@@ -59,16 +75,26 @@ const STORIES_LIMIT = 12;
 const SAVED_LIMIT = 48;
 
 export async function getMyProfile(userId: string): Promise<MyProfile> {
-  const [user, { posts, total }, saved, world] = await Promise.all([
+  const [user, { posts, total }, saved, collections, creator, world] = await Promise.all([
     findProfileById(userId),
     findPostsByAuthor(userId, STORIES_LIMIT),
     findSavedPostsByUser(userId, SAVED_LIMIT),
+    findCollectionPostIds(userId),
+    creatorStatus(userId),
     worldMap(userId),
   ]);
 
   // Token valide mais compte supprimé entre-temps.
   if (!user) throw new ProfileError("NOT_FOUND");
-  return { user, stories: posts.map(withPlaceName), storyCount: total, saved: saved.map(withPlaceName), world };
+  return {
+    user,
+    stories: posts.map(withPlaceName),
+    storyCount: total,
+    saved: saved.map(withPlaceName),
+    collections,
+    creator: { ...creator, min: CREATOR_MIN_STORIES },
+    world,
+  };
 }
 
 // Voyage terminé : dernier jour avant aujourd'hui (heure de Paris, à un jour près selon le fuseau de la destination).
@@ -106,6 +132,8 @@ export type PublicProfile =
       saved: (PostSummaryWithAuthor & { destination_name: string | null })[] | null;
       // Pays visités seulement : les villes restent sur le profil de leur titulaire.
       countries: string[];
+      // Profil créateur (statut accordé par un admin) : biographie, liens, pays les plus racontés ; null sinon.
+      creator: { bio: string | null; links: string[]; favoriteCountries: string[] } | null;
     };
 
 // Profil vu par un visiteur (/profile/{pseudo}). Les réglages de confidentialité sont appliqués ICI :
@@ -119,10 +147,11 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
   const identity: PublicIdentity = { id, username: profile.username, display_name, avatar_url, avatar_seed, avatar_background_color, role: badge };
   if (profile.is_private) return { isPrivate: true, user: identity };
 
-  const [{ posts, total }, saved, world] = await Promise.all([
+  const [{ posts, total }, saved, world, { creator }] = await Promise.all([
     findPostsByAuthor(id, STORIES_LIMIT, { visibleOnly: true }),
     profile.show_saved ? findSavedPostsByUser(id, SAVED_LIMIT) : Promise.resolve(null),
     worldMap(id),
+    creatorStatus(id),
   ]);
 
   return {
@@ -132,6 +161,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     storyCount: total,
     saved: saved?.map(withPlaceName) ?? null,
     countries: world.countries,
+    creator: creator ? { bio: profile.bio, links: profile.links, favoriteCountries: await favoriteCountries(id) } : null,
   };
 }
 
@@ -143,6 +173,18 @@ function toPublicStory(story: PostSummary): PublicStory {
 
 // L'id vient du token, jamais du body.
 export async function updateMyProfile(userId: string, input: UpdateProfileInput): Promise<ProfileUser> {
+  // Biographie et liens publics : réservés aux créateurs ; les effacer reste toujours possible.
+  if (input.bio || (input.links && input.links.length > 0)) {
+    if (!(await creatorStatus(userId)).creator) throw new ProfileError("CREATOR_REQUIRED");
+  }
+  // Texte public : même filtre de mots bannis que les commentaires (motif dans les logs seulement).
+  if (input.bio) {
+    const moderation = await moderateComment(input.bio);
+    if (moderation.status === "rejected") {
+      logInfo("moderation", { rejected: "bio", reasons: moderation.reasons });
+      throw new ProfileError("CONTENT_REJECTED");
+    }
+  }
   try {
     const user = await updateProfile(userId, input);
     if (!user) throw new ProfileError("NOT_FOUND");

@@ -42,6 +42,9 @@ import {
   createCampaign,
   listCampaigns,
   stopCampaign,
+  decideCreator,
+  listCreators,
+  removeCreator,
 } from "@/server/services/admin.service";
 import {
   adminCloseReportsSchema,
@@ -57,6 +60,7 @@ import {
   adminUpdateUserSchema,
   adminUsersQuerySchema,
   userIdParamSchema,
+  adminCreatorDecisionSchema,
 } from "@/schemas/admin.schema";
 import { createArchetypeSchema, updateArchetypeSchema } from "@/schemas/archetype.schema";
 import { postIdSchema } from "@/schemas/post.schema";
@@ -272,6 +276,32 @@ export function stopCampaignController(request: Request, { params }: Context) {
     const id = campaignIdParamSchema.safeParse((await params).id);
     if (!id.success) return errorResponse(400, "INVALID_INPUT");
     await stopCampaign(adminId, id.data);
+    return new Response(null, { status: 204 });
+  });
+}
+
+// GET /api/v1/admin/creators : demandes de statut créateur en attente et créateurs actuels
+export function listCreatorsController(request: Request) {
+  return withAdmin(request, async () => json(await listCreators()));
+}
+
+// PATCH /api/v1/admin/creators/requests/[id] { approved }
+export function decideCreatorController(request: Request, { params }: Context) {
+  return withAdmin(request, async (adminId) => {
+    const id = postIdSchema.safeParse((await params).id);
+    const body = await parseBody(request, adminCreatorDecisionSchema);
+    if (!id.success || !body) return errorResponse(400, "INVALID_INPUT");
+    await decideCreator(adminId, id.data, body.approved);
+    return new Response(null, { status: 204 });
+  });
+}
+
+// DELETE /api/v1/admin/creators/[userId] : retire le statut créateur
+export function removeCreatorController(request: Request, { params }: Context) {
+  return withAdmin(request, async (adminId) => {
+    const userId = userIdParamSchema.safeParse((await params).userId);
+    if (!userId.success) return errorResponse(400, "INVALID_INPUT");
+    await removeCreator(adminId, userId.data);
     return new Response(null, { status: 204 });
   });
 }
