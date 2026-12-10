@@ -1247,7 +1247,7 @@ export function buildOpenApiDocument() {
         get: tripRoute("Membres du voyage (et invitations en cours pour le propriétaire)", { ok: { 200: tripSharing } }),
         post: tripRoute("Inviter par pseudo (propriétaire)", {
           body: inviteMemberSchema,
-          description: "L'invitation attend l'acceptation de l'invité (7 jours). 404 USER_NOT_FOUND, 409 ALREADY_MEMBER, 409 TRIP_FULL (invitations en attente comprises), 403 si pas propriétaire.",
+          description: "L'invitation attend l'acceptation de l'invité (7 jours) ; il en est prévenu dans son centre de notifications (trip_invitation). 404 USER_NOT_FOUND, 409 ALREADY_MEMBER, 409 TRIP_FULL (invitations en attente comprises), 403 si pas propriétaire.",
           ok: { 201: tripSharing },
         }),
       },

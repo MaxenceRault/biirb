@@ -8,6 +8,12 @@ test.describe("Voyages partagés", () => {
     const invite = await request.post(`/api/v1/trips/${tripId}/members`, { headers: auth(owner), data: { username: friend.username, role: "viewer" } });
     expect(invite.ok()).toBe(true);
 
+    // L'invité est prévenu dans le centre de notifications, avant même d'être membre ; une seule pour une invitation renvoyée.
+    expect((await request.post(`/api/v1/trips/${tripId}/members`, { headers: auth(owner), data: { username: friend.username, role: "viewer" } })).ok()).toBe(true);
+    const inbox = await (await request.get("/api/v1/users/me/notifications", { headers: auth(friend) })).json();
+    expect(inbox.unread).toBe(1);
+    expect(inbox.notifications[0]).toMatchObject({ kind: "trip_invitation", trip: { id: tripId }, read: false });
+
     const { invitations } = await (await request.get("/api/v1/trips/invitations", { headers: auth(friend) })).json();
     expect(invitations).toHaveLength(1);
     expect((await request.patch(`/api/v1/trips/invitations/${invitations[0].id}`, { headers: auth(friend), data: { accepted: true } })).ok()).toBe(true);
