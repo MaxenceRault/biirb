@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -8,7 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
-import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
+import { Input } from "@/components/ui/Input";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { apiFetch, getSessionSnapshot, loginPath, parseSessionUser } from "@/client/session";
 
@@ -175,18 +176,19 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
               <span className="truncate text-label-sm text-ink-soft">@{member.username}</span>
             </span>
             {isOwner && member.role !== "owner" ? (
-              <select
+              <Select
                 aria-label={t("roleLabel", { name: member.display_name })}
                 value={member.role}
                 onChange={(event) => void update(`/members/${member.user_id}`, "PATCH", { role: event.currentTarget.value })}
-                className={`h-9 w-auto ${FIELD_CLASS_NAME}`}
+                size="sm"
+                className="w-auto"
               >
                 {MEMBER_ROLES.map((role) => (
                   <option key={role} value={role}>
                     {t(`roles.${role}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             ) : (
               <Badge tone={member.role === "owner" ? "accent" : "neutral"}>{t(`roles.${member.role}`)}</Badge>
             )}
@@ -309,13 +311,13 @@ function RoleSelect({ id, label }: { id: string; label: string }) {
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <select id={id} name="role" defaultValue="editor" className={`h-11 ${FIELD_CLASS_NAME}`}>
+      <Select id={id} name="role" defaultValue="editor">
         {MEMBER_ROLES.map((role) => (
           <option key={role} value={role}>
             {t(`roles.${role}`)}
           </option>
         ))}
-      </select>
+      </Select>
     </>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { handleTabListKeys } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/Select";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
@@ -14,7 +16,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
+import { Input } from "@/components/ui/Input";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/ConfirmDialog";
 import { USER_ROLES, type UserRole } from "@/lib/roles";
 import { apiFetch, type ApiResult, getSessionSnapshot, loginPath, parseSessionUser, subscribeSession } from "@/client/session";
@@ -247,6 +249,7 @@ export function AdminView() {
             role="tablist"
             aria-label={t("heading")}
             aria-orientation="vertical"
+            onKeyDown={handleTabListKeys}
             className="flex flex-wrap gap-2 border-b border-line pb-3 lg:flex-col lg:flex-nowrap lg:gap-1 lg:border-b-0 lg:pb-0"
           >
             {TABS.map((value) => (
@@ -254,7 +257,10 @@ export function AdminView() {
                 key={value}
                 type="button"
                 role="tab"
+                id={`admin-tab-${value}`}
                 aria-selected={tab === value}
+                aria-controls="admin-tabpanel"
+                tabIndex={tab === value ? undefined : -1}
                 onClick={() => {
                   setTab(value);
                   setError(null);
@@ -279,7 +285,7 @@ export function AdminView() {
             </div>
           )}
 
-          <div role="tabpanel">
+          <div role="tabpanel" id="admin-tabpanel" aria-labelledby={`admin-tab-${tab}`}>
             {tab === "dashboard" && <DashboardTab call={call} onOpen={setTab} />}
             {tab === "reports" && <ReportsTab call={call} />}
             {tab === "tickets" && <AdminKanban call={call} currentUserId={currentUserId} />}
@@ -967,18 +973,18 @@ function PostsTab({ call }: { call: Call }) {
         placeholder={t("posts.search")}
         onSearch={(q) => setQuery((current) => ({ ...current, q, page: 1 }))}
         filter={
-          <select
+          <Select
             aria-label={t("posts.visibility")}
             value={query.visibility}
             onChange={(event) => setQuery((current) => ({ ...current, visibility: event.target.value, page: 1 }))}
-            className={`h-11 sm:w-48 ${FIELD_CLASS_NAME}`}
+            className="sm:w-48"
           >
             {(["all", "visible", "hidden"] as const).map((value) => (
               <option key={value} value={value}>
                 {t(`posts.filter.${value}`)}
               </option>
             ))}
-          </select>
+          </Select>
         }
       />
 
@@ -1187,7 +1193,7 @@ function UsersTab({ call, currentUserId }: { call: Call; currentUserId: string |
                         {t("users.roleLabel", { name: user.display_name })}
                       </label>
                       <div className="w-44">
-                        <select
+                        <Select
                           id={`role-${user.id}`}
                           value={user.role}
                           onChange={(event) => {
@@ -1200,14 +1206,14 @@ function UsersTab({ call, currentUserId }: { call: Call; currentUserId: string |
                             } : undefined;
                             void act(`/users/${user.id}`, "PATCH", { role }, confirmation);
                           }}
-                          className={`h-9 ${FIELD_CLASS_NAME}`}
+                          size="sm" 
                         >
                           {USER_ROLES.map((role) => (
                             <option key={role} value={role}>
                               {tRoles(role)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                       {/* Un admin doit d'abord perdre son rôle pour être banni ou supprimé. */}
                       {!isAdmin && (
@@ -1452,22 +1458,22 @@ function BannedWordsTab({ call }: { call: Call }) {
             <Input id="banned-term" name="term" minLength={2} maxLength={60} required />
           </Field>
           <Field id="banned-reason" label={t("bannedWords.reason")}>
-            <select id="banned-reason" name="reason" className={`h-11 ${FIELD_CLASS_NAME}`}>
+            <Select id="banned-reason" name="reason">
               {BANNED_REASONS.map((reason) => (
                 <option key={reason} value={reason}>
                   {t(`bannedWords.reasons.${reason}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field id="banned-kind" label={t("bannedWords.kind")}>
-            <select id="banned-kind" name="kind" className={`h-11 ${FIELD_CLASS_NAME}`}>
+            <Select id="banned-kind" name="kind">
               {BANNED_KINDS.map((kind) => (
                 <option key={kind} value={kind}>
                   {t(`bannedWords.kinds.${kind}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Button type="submit" className="gap-2">
             <Icon name="add" className="size-4" />

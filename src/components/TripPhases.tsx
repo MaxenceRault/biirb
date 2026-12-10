@@ -1,5 +1,6 @@
 "use client";
 
+import { handleTabListKeys } from "@/components/ui/segmented";
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -44,7 +45,7 @@ export function TripPhaseTimeline({
 
   return (
     <nav aria-label={t("label")} className="rounded-lg border border-line bg-surface px-3 pt-4 pb-3 sm:px-6">
-      <div role="tablist" aria-label={t("label")} className="relative grid grid-cols-3">
+      <div role="tablist" aria-label={t("label")} onKeyDown={handleTabListKeys} className="relative grid grid-cols-3">
         {/* La route : pointillés entre la première et la dernière étape. */}
         <span aria-hidden="true" className="absolute top-[3.25rem] right-[16.66%] left-[16.66%] border-t-2 border-dashed border-ink/25" />
         {TRIP_PHASES.map((value) => {
@@ -55,6 +56,9 @@ export function TripPhaseTimeline({
               type="button"
               role="tab"
               aria-selected={active}
+              // Vue de la phase (onglets et contenu) affichée sous la fresque.
+              aria-controls="trip-view-panel"
+              tabIndex={active ? undefined : -1}
               onClick={() => {
                 setBackwards(TRIP_PHASES.indexOf(value) < TRIP_PHASES.indexOf(phase));
                 onChange(value);

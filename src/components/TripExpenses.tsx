@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { localDay } from "@/lib/tripDates";
 import { useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -12,7 +13,7 @@ import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
-import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
+import { Input } from "@/components/ui/Input";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import type { TripRole } from "@/components/TripSharePanel";
 import { apiFetch, loginPath } from "@/client/session";
@@ -410,27 +411,27 @@ function ExpenseForm({
             />
           </Field>
           <Field id="expense-currency" label={t("fields.currency")}>
-            <select
+            <Select
               id="expense-currency"
               value={currency}
               onChange={(event) => setCurrency(event.currentTarget.value)}
-              className={`h-11 ${FIELD_CLASS_NAME}`}
+
             >
               {CURRENCIES.map((code) => (
                 <option key={code} value={code}>
                   {code}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field id="expense-paid-by" label={t("fields.paidBy")}>
-            <select
+            <Select
               id="expense-paid-by"
               name="paidBy"
               defaultValue={expense?.paid_by ?? task?.assignee_id ?? ledger.me ?? ledger.participants[0]?.id}
-              className={`h-11 ${FIELD_CLASS_NAME}`}
+
             >
               {/* Lecteur : seulement ses propres dépenses. */}
               {ledger.participants
@@ -440,19 +441,19 @@ function ExpenseForm({
                     {participant.name}
                   </option>
                 ))}
-            </select>
+            </Select>
           </Field>
           <Field id="expense-date" label={t("fields.date")}>
             <Input id="expense-date" name="spentOn" type="date" required defaultValue={expense?.spent_on ?? today} />
           </Field>
           <Field id="expense-category" label={t("fields.category")}>
-            <select id="expense-category" name="category" defaultValue={expense?.category ?? "food"} className={`h-11 ${FIELD_CLASS_NAME}`}>
+            <Select id="expense-category" name="category" defaultValue={expense?.category ?? "food"}>
               {EXPENSE_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
                   {t(`categories.${category}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
 
@@ -656,14 +657,14 @@ function PaymentTasksCard({
             <label htmlFor="payment-assignee" className="sr-only">
               {t("tasks.assignee")}
             </label>
-            <select id="payment-assignee" name="assigneeId" defaultValue="" className={`h-11 ${FIELD_CLASS_NAME}`}>
+            <Select id="payment-assignee" name="assigneeId" defaultValue="">
               <option value="">{t("tasks.assignee")}</option>
               {ledger.participants.map((participant) => (
                 <option key={participant.id} value={participant.id}>
                   {participant.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <Button type="submit" variant="secondary">
               {t("tasks.add")}
             </Button>
@@ -725,18 +726,18 @@ function CurrencyPicker({ ledger, mutate }: { ledger: Ledger; mutate: (path: str
   const t = useTranslations("Planner.expenses");
   return (
     <Field id="trip-currency" label={t("currency")}>
-      <select
+      <Select
         id="trip-currency"
         value={ledger.currency}
         onChange={(event) => void mutate("/currency", "PUT", { currency: event.currentTarget.value })}
-        className={`h-11 ${FIELD_CLASS_NAME}`}
+
       >
         {CURRENCIES.map((code) => (
           <option key={code} value={code}>
             {code}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

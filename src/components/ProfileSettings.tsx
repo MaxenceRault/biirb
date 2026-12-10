@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -16,7 +17,6 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
-import { FIELD_CLASS_NAME } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { LOCALES, type AppLocale } from "@/lib/locales";
 
@@ -118,19 +118,19 @@ function LanguageCard() {
   return (
     <SettingsCard title={t("language.title")}>
       <Field id="settings-language" label={t("language.label")}>
-        <select
+        <Select
           id="settings-language"
           value={current}
           disabled={pending}
           onChange={(event) => choose(event.target.value as AppLocale)}
-          className={`h-11 ${FIELD_CLASS_NAME}`}
+
         >
           {LOCALES.map((locale) => (
             <option key={locale} value={locale} lang={locale}>
               {tn(`languages.${locale}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <p className="text-body-sm text-ink-soft">{t("language.hint")}</p>
     </SettingsCard>

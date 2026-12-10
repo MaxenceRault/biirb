@@ -1,5 +1,6 @@
 "use client";
 
+import { MENU_ITEM_CLASS_NAME, POPOVER_CLASS_NAME } from "@/components/ui/Popover";
 import { LoginLink } from "@/components/LoginLink";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
@@ -106,33 +107,33 @@ function AccountMenu({ user }: { user: SessionUser }) {
       <div
         className={`absolute top-full right-0 z-50 w-48 pt-1.5 ${open ? "block" : "hidden"} md:group-focus-within:block md:group-hover:block`}
       >
-        <div className="rounded-lg border border-line bg-surface py-1.5 shadow-lg">
+        <div className={`py-1.5 ${POPOVER_CLASS_NAME}`}>
           <div className="mb-1 border-b border-line px-3 py-1.5">
             <p className="font-display text-label-lg text-ink">{user.display_name}</p>
             <p className="text-body-sm text-ink-soft/70">@{user.username}</p>
           </div>
-          <Link href="/profile" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none">
+          <Link href="/profile" className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink focus-visible:text-ink`}>
             <Icon name="person" className="size-4" />
             {t("profile")}
           </Link>
           <Link
             href={{ pathname: "/profile", query: { tab: "settings" } }}
-            className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none"
+            className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink focus-visible:text-ink`}
           >
             <Icon name="settings" className="size-4" />
             {t("settings")}
           </Link>
-          <Link href="/passes" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none">
+          <Link href="/passes" className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink focus-visible:text-ink`}>
             <Icon name="sparkles" className="size-4" />
             {t("passes")}
           </Link>
-          <Link href="/support" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none">
+          <Link href="/support" className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink focus-visible:text-ink`}>
             <Icon name="help" className="size-4" />
             {t("support")}
           </Link>
           {/* Affichage seulement : l'API vérifie le rôle en base. */}
           {user.role === "admin" && (
-            <Link href="/admin" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none">
+            <Link href="/admin" className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink focus-visible:text-ink`}>
               <Icon name="shield" className="size-4" />
               {t("admin")}
             </Link>
@@ -141,7 +142,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none"
+              className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink focus-visible:text-ink`}
             >
               <Icon name="logout" className="size-4" />
               {t("logout")}

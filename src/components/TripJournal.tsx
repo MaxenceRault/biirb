@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
@@ -7,7 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
-import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
+import { Input } from "@/components/ui/Input";
 import { CATEGORY_ICONS } from "@/components/TripPlanner";
 import { parseDay, tripDays } from "@/lib/tripDates";
 import { TRIP_ITEM_CATEGORIES, TRIP_JOURNAL_MAX_ADDED, type TripItemCategory } from "@/schemas/trip.schema";
@@ -245,18 +246,18 @@ function AddEntryForm({ day, onAdd }: { day: string; onAdd: (entry: Added) => vo
     <form onSubmit={handleSubmit} className="grid gap-2 sm:grid-cols-[110px_minmax(0,1fr)_150px_auto] sm:items-center">
       <Input name="time" type="time" defaultValue="12:00" aria-label={t("journal.time")} required />
       <Input name="title" maxLength={120} placeholder={t("journal.titlePlaceholder")} aria-label={t("journal.entryTitle")} required autoFocus />
-      <select
+      <Select
         name="category"
         defaultValue="activity"
         aria-label={t("journal.category")}
-        className={`h-11 ${FIELD_CLASS_NAME}`}
+
       >
         {TRIP_ITEM_CATEGORIES.map((category) => (
           <option key={category} value={category}>
             {t(`categories.${category}`)}
           </option>
         ))}
-      </select>
+      </Select>
       <div className="flex gap-2">
         <Button type="submit" size="sm">
           {t("journal.add")}

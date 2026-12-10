@@ -2550,7 +2550,7 @@
   "Legal": {
     "nav": "Documents légaux",
     "updated": "Version du {date}",
-    "draft": "Document provisoire : Brb est encore un projet étudiant sans structure juridique. Ces conditions seront mises à jour lors de sa création.",
+    "draft": "Document provisoire : Biirb est encore un projet étudiant sans structure juridique. Ces conditions seront mises à jour lors de sa création.",
     "translation": "Traduction fournie pour information : seule la version française fait foi.",
     "terms": {
       "short": "CGU",
@@ -2560,20 +2560,20 @@
         {
           "title": "1. Objet",
           "paragraphs": [
-            "Les présentes conditions générales d'utilisation (CGU) encadrent l'utilisation de Brb (BeRightBack), un site de récits de voyage et de planification de voyages. Créer un compte vaut acceptation des CGU dans leur version en vigueur."
+            "Les présentes conditions générales d'utilisation (CGU) encadrent l'utilisation de Biirb, un site de récits de voyage et de planification de voyages. Créer un compte vaut acceptation des CGU dans leur version en vigueur."
           ]
         },
         {
           "title": "2. Éditeur",
           "paragraphs": [
-            "Brb est édité par l'équipe Brb, projet étudiant indépendant développé par des étudiants de l'IIM (Paris – La Défense), sans structure juridique à ce jour. Ses coordonnées figurent dans les mentions légales. Si une structure (entreprise ou association) est créée, elle reprendra l'édition du site et les CGU seront mises à jour."
+            "Biirb est édité par l'équipe Biirb, projet étudiant indépendant développé par des étudiants de l'IIM (Paris – La Défense), sans structure juridique à ce jour. Ses coordonnées figurent dans les mentions légales. Si une structure (entreprise ou association) est créée, elle reprendra l'édition du site et les CGU seront mises à jour."
           ]
         },
         {
           "title": "3. Accès au service",
           "paragraphs": [
             "La lecture des récits est libre. Publier, commenter, réagir, planifier un voyage ou utiliser l'IA nécessite un compte. Le service est réservé aux personnes âgées d'au moins 15 ans.",
-            "Le service est fourni gratuitement, à l'exception des fonctions du pass voyage, régies par les conditions générales de vente. Brb peut suspendre ou faire évoluer le service, notamment pour maintenance."
+            "Le service est fourni gratuitement, à l'exception des fonctions du pass voyage, régies par les conditions générales de vente. Biirb peut suspendre ou faire évoluer le service, notamment pour maintenance."
           ]
         },
         {
@@ -2585,8 +2585,8 @@
         {
           "title": "5. Contenus publiés",
           "paragraphs": [
-            "Vous restez propriétaire des récits, photos et commentaires que vous publiez et garantissez en détenir les droits. Vous accordez à Brb une licence gratuite et non exclusive pour les afficher sur le site, le temps de leur publication.",
-            "Consulter et partager ne sont pas la même chose : un récit publié peut être lu par tous, y compris sans compte, et chacun peut en partager le lien ; ses photos et son texte ne sont jamais copiés ailleurs que sur Brb. Un récit masqué par son auteur ou en attente de modération n'est visible de personne d'autre, ni lu par Biirbou.",
+            "Vous restez propriétaire des récits, photos et commentaires que vous publiez et garantissez en détenir les droits. Vous accordez à Biirb une licence gratuite et non exclusive pour les afficher sur le site, le temps de leur publication.",
+            "Consulter et partager ne sont pas la même chose : un récit publié peut être lu par tous, y compris sans compte, et chacun peut en partager le lien ; ses photos et son texte ne sont jamais copiés ailleurs que sur Biirb. Un récit masqué par son auteur ou en attente de modération n'est visible de personne d'autre, ni lu par Biirbou.",
             "Usage par Biirbou : vos récits publiés peuvent servir d'inspiration à Biirbou pour planifier le voyage d'autres utilisateurs (lieux, activités, rythme), et un lecteur peut « Reprendre ce voyage » : Biirbou en extrait alors les lieux et activités, gardés tant que le récit existe. Votre nom, vos photos et vos notes de voyage ne sont jamais envoyés à Biirbou. Vous pouvez refuser cet usage à tout moment depuis votre profil (« Mes récits peuvent inspirer les voyages des autres avec Biirbou ») : vos récits ne sont plus utilisés dès l'enregistrement et les extractions déjà gardées sont supprimées ; les voyages déjà créés par d'autres ne sont pas modifiés.",
             "Sont interdits notamment : les contenus haineux, injurieux, violents ou sexuellement explicites, le harcèlement, les contenus illicites, la publicité non sollicitée, les données personnelles d'autrui sans son accord et toute atteinte aux droits d'un tiers.",
             "Les textes sont filtrés automatiquement et les photos analysées par une IA avant publication. Tout utilisateur peut signaler un contenu ; l'équipe peut masquer ou supprimer un contenu contraire aux CGU."
@@ -2603,13 +2603,13 @@
         {
           "title": "7. Voyages partagés et dépenses",
           "paragraphs": [
-            "Le propriétaire d'un voyage peut inviter d'autres utilisateurs, dans la limite de 10 voyageurs par voyage. Les montants, conversions de devises (taux de la Banque centrale européenne) et équilibrages calculés par Brb sont indicatifs et ne constituent pas un service de paiement."
+            "Le propriétaire d'un voyage peut inviter d'autres utilisateurs, dans la limite de 10 voyageurs par voyage. Les montants, conversions de devises (taux de la Banque centrale européenne) et équilibrages calculés par Biirb sont indicatifs et ne constituent pas un service de paiement."
           ]
         },
         {
           "title": "8. Dons",
           "paragraphs": [
-            "Le soutien à Brb via Buy Me a Coffee est un don sans contrepartie autre que le badge « Mécène »."
+            "Le soutien à Biirb via Buy Me a Coffee est un don sans contrepartie autre que le badge « Mécène »."
           ]
         },
         {
@@ -2621,7 +2621,7 @@
         {
           "title": "10. Responsabilité",
           "paragraphs": [
-            "Brb met en œuvre des moyens raisonnables pour assurer le service mais ne garantit pas son fonctionnement sans interruption. Brb n'est pas responsable des contenus publiés par les utilisateurs ni des décisions de voyage prises sur la base du site."
+            "Biirb met en œuvre des moyens raisonnables pour assurer le service mais ne garantit pas son fonctionnement sans interruption. Biirb n'est pas responsable des contenus publiés par les utilisateurs ni des décisions de voyage prises sur la base du site."
           ]
         },
         {
@@ -2652,14 +2652,14 @@
         {
           "title": "1. Vendeur",
           "paragraphs": [
-            "Le pass voyage est vendu par l'équipe Brb, projet étudiant indépendant développé par des étudiants de l'IIM (Paris – La Défense), sans structure juridique à ce jour, qui encaisse le paiement par sa page Buy Me a Coffee. Contact : la page Support du site (ticket).",
+            "Le pass voyage est vendu par l'équipe Biirb, projet étudiant indépendant développé par des étudiants de l'IIM (Paris – La Défense), sans structure juridique à ce jour, qui encaisse le paiement par sa page Buy Me a Coffee. Contact : la page Support du site (ticket).",
             "Lorsqu'une structure immatriculée (entreprise ou association) reprendra la vente, ses coordonnées complètes (dénomination, numéro SIREN, adresse) figureront ici et les CGV seront mises à jour."
           ]
         },
         {
           "title": "2. Objet",
           "paragraphs": [
-            "Les présentes conditions générales de vente (CGV) s'appliquent à l'achat du « pass voyage » sur Brb par un consommateur, à l'unité ou par lot. Elles sont acceptées avant chaque paiement."
+            "Les présentes conditions générales de vente (CGV) s'appliquent à l'achat du « pass voyage » sur Biirb par un consommateur, à l'unité ou par lot. Elles sont acceptées avant chaque paiement."
           ]
         },
         {
@@ -2679,8 +2679,8 @@
         {
           "title": "5. Commande et paiement",
           "paragraphs": [
-            "L'acheteur choisit un pass ou un lot sur la page « Mes pass voyage » (accessible depuis son compte ou depuis la page d'un voyage), accepte les présentes CGV, puis paie sur la page Buy Me a Coffee du vendeur. Le paiement est traité par Buy Me a Coffee et son prestataire de paiement : Brb ne reçoit ni ne conserve aucune donnée bancaire.",
-            "Le paiement doit être effectué avec l'adresse email du compte Brb : c'est elle qui relie le paiement au voyage ou au compte. Avec une autre adresse, l'activation n'est pas automatique ; contactez le support avec l'adresse utilisée (et l'identifiant du voyage pour un pass à l'unité)."
+            "L'acheteur choisit un pass ou un lot sur la page « Mes pass voyage » (accessible depuis son compte ou depuis la page d'un voyage), accepte les présentes CGV, puis paie sur la page Buy Me a Coffee du vendeur. Le paiement est traité par Buy Me a Coffee et son prestataire de paiement : Biirb ne reçoit ni ne conserve aucune donnée bancaire.",
+            "Le paiement doit être effectué avec l'adresse email du compte Biirb : c'est elle qui relie le paiement au voyage ou au compte. Avec une autre adresse, l'activation n'est pas automatique ; contactez le support avec l'adresse utilisée (et l'identifiant du voyage pour un pass à l'unité)."
           ]
         },
         {
@@ -2704,7 +2704,7 @@
         {
           "title": "9. Arrêt du service",
           "paragraphs": [
-            "Si Brb devait fermer, les utilisateurs seraient prévenus par un message sur le site au moins 30 jours avant l'arrêt, et la vente du pass serait suspendue dès cette annonce.",
+            "Si Biirb devait fermer, les utilisateurs seraient prévenus par un message sur le site au moins 30 jours avant l'arrêt, et la vente du pass serait suspendue dès cette annonce.",
             "Les pass achetés moins de 12 mois avant la date d'arrêt seraient remboursés au prorata : le prix payé multiplié par le nombre de mois entiers restant à courir sur ces 12 mois, divisé par 12. Exemple : un pass acheté 2 mois avant l'arrêt serait remboursé de 10/12 de son prix. Le remboursement passe par Buy Me a Coffee, sur le moyen de paiement utilisé."
           ]
         },
@@ -2731,13 +2731,13 @@
         {
           "title": "Éditeur du site",
           "paragraphs": [
-            "Brb est édité par l'équipe Brb, projet étudiant indépendant développé par des étudiants de l'IIM (Paris – La Défense), sans structure juridique à ce jour."
+            "Biirb est édité par l'équipe Biirb, projet étudiant indépendant développé par des étudiants de l'IIM (Paris – La Défense), sans structure juridique à ce jour."
           ]
         },
         {
           "title": "Directeur de la publication",
           "paragraphs": [
-            "L'équipe Brb."
+            "L'équipe Biirb."
           ]
         },
         {
@@ -2749,7 +2749,7 @@
         {
           "title": "Propriété intellectuelle",
           "paragraphs": [
-            "La marque Brb, le logo et la conception du site appartiennent à leurs auteurs. Les récits et photos appartiennent aux utilisateurs qui les publient. Toute reproduction sans autorisation est interdite.",
+            "La marque Biirb, le logo et la conception du site appartiennent à leurs auteurs. Les récits et photos appartiennent aux utilisateurs qui les publient. Toute reproduction sans autorisation est interdite.",
             "Noms et coordonnées des lieux : GeoNames (www.geonames.org), sous licence Creative Commons Attribution 4.0 (CC BY 4.0), adaptés par Biirb (sélection des lieux, noms en français et en anglais). Prévisions météo : MET Norway, sous licence CC BY 4.0. Drapeaux affichés sur Windows : dessins Twemoji (police « Twemoji Country Flags » de TalkJS), sous licence CC BY 4.0."
           ]
         },
@@ -2769,7 +2769,7 @@
         {
           "title": "Responsable du traitement",
           "paragraphs": [
-            "Le responsable du traitement est l'équipe Brb, projet étudiant indépendant développé par des étudiants de l'IIM (Paris – La Défense), sans structure juridique à ce jour. Contact : la page Support du site (ticket)."
+            "Le responsable du traitement est l'équipe Biirb, projet étudiant indépendant développé par des étudiants de l'IIM (Paris – La Défense), sans structure juridique à ce jour. Contact : la page Support du site (ticket)."
           ]
         },
         {
@@ -2778,7 +2778,7 @@
             "Compte : adresse email, mot de passe (stocké uniquement sous forme chiffrée irréversible), nom affiché, pseudo, photo ou avatar, ville facultative, préférences de confidentialité, langue de l'interface, date d'acceptation des CGU.",
             "Contenus : récits, photos, commentaires, mentions « j'aime » et enregistrements, signalements, tickets de support.",
             "Planificateur : voyages, activités, checklist, budget, dépenses partagées (y compris le nom des participants sans compte que vous ajoutez), messages échangés avec l'IA.",
-            "Position (facultative) : pendant un voyage, avec « Que faire maintenant ? », la position de votre appareil, seulement si vous cliquez sur « Utiliser ma position » et l'autorisez dans votre navigateur, arrondie à environ 1 km, ou le lieu que vous écrivez vous-même, ainsi que votre niveau d'énergie si vous l'indiquez. Ils servent uniquement à répondre à cette question : Brb ne les enregistre pas et ne les écrit pas dans ses journaux.",
+            "Position (facultative) : pendant un voyage, avec « Que faire maintenant ? », la position de votre appareil, seulement si vous cliquez sur « Utiliser ma position » et l'autorisez dans votre navigateur, arrondie à environ 1 km, ou le lieu que vous écrivez vous-même, ainsi que votre niveau d'énergie si vous l'indiquez. Ils servent uniquement à répondre à cette question : Biirb ne les enregistre pas et ne les écrit pas dans ses journaux.",
             "Pass voyage : empreinte chiffrée et aperçu masqué de l'email de paiement, montant, date, consentements donnés. Aucune donnée bancaire.",
             "Technique : journaux du serveur (erreurs, adresse IP utilisée temporairement pour limiter les abus).",
             "Mesure d'audience : pages consultées (sans leurs paramètres ni leur fragment, qui peuvent contenir une recherche ou un code d'invitation), page de provenance, type d'appareil, navigateur, langue, pays et ville approximatifs (déduits de l'adresse IP, qui n'est pas conservée). Événements anonymes : inscription, lecture et publication d'un récit, création d'un voyage, utilisation de Biirbou, invitation d'un compagnon, commande et achat du pass, accompagnés seulement de catégories et de nombres (type de récit, pays de destination, durée du voyage, montant). Jamais d'email, de pseudo ni d'identifiant de compte, de récit ou de voyage."
@@ -2814,7 +2814,7 @@
         {
           "title": "Cookies et stockage local",
           "paragraphs": [
-            "Brb n'utilise aucune publicité. Deux cookies strictement nécessaires : brb_refresh maintient votre connexion, brb_device reconnaît un appareil où vous vous êtes déjà connecté (pour qu'un tiers ne puisse pas bloquer votre compte en multipliant les essais). La mesure d'audience (Umami) ne dépose aucun cookie et n'écrit rien dans votre navigateur : les statistiques sont anonymes et réservées à l'équipe Brb. Vous pouvez vous y opposer en activant l'option « Ne pas me suivre » (Do Not Track) de votre navigateur : aucune page vue ni aucun événement de votre navigateur n'est alors mesuré. Les actions enregistrées par le serveur (inscription, publication d'un récit, création d'un voyage, achat du pass…) restent comptées, sans aucun lien avec vous ni avec votre navigateur. Le navigateur garde aussi votre profil affiché et, pour la consultation hors ligne, une copie de vos voyages, effacée à la déconnexion. Ces éléments ne nécessitent pas de consentement."
+            "Biirb n'utilise aucune publicité. Deux cookies strictement nécessaires : brb_refresh maintient votre connexion, brb_device reconnaît un appareil où vous vous êtes déjà connecté (pour qu'un tiers ne puisse pas bloquer votre compte en multipliant les essais). La mesure d'audience (Umami) ne dépose aucun cookie et n'écrit rien dans votre navigateur : les statistiques sont anonymes et réservées à l'équipe Biirb. Vous pouvez vous y opposer en activant l'option « Ne pas me suivre » (Do Not Track) de votre navigateur : aucune page vue ni aucun événement de votre navigateur n'est alors mesuré. Les actions enregistrées par le serveur (inscription, publication d'un récit, création d'un voyage, achat du pass…) restent comptées, sans aucun lien avec vous ni avec votre navigateur. Le navigateur garde aussi votre profil affiché et, pour la consultation hors ligne, une copie de vos voyages, effacée à la déconnexion. Ces éléments ne nécessitent pas de consentement."
           ]
         },
         {

@@ -1,6 +1,6 @@
 // Version en vigueur de chaque document (date de publication) : enregistrée avec chaque consentement, comme preuve.
 // Modifier un texte = changer sa version ici.
-export const LEGAL_VERSIONS = { terms: "2026-12-04", sales: "2026-12-04" } as const;
+export const LEGAL_VERSIONS = { terms: "2026-12-10", sales: "2026-12-10" } as const;
 
 export const LEGAL_PAGES = ["terms", "sales", "notice", "privacy"] as const;
 export type LegalPage = (typeof LEGAL_PAGES)[number];

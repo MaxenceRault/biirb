@@ -1,5 +1,6 @@
 "use client";
 
+import { POPOVER_CLASS_NAME } from "@/components/ui/Popover";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
@@ -78,7 +79,7 @@ export function ReportButton({ postId, authorId }: { postId: number; authorId: s
         <form
           id={panelId}
           onSubmit={handleSubmit}
-          className="absolute top-full right-0 z-50 mt-2 flex w-[min(90vw,320px)] flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-lg"
+          className={`absolute top-full right-0 z-50 mt-2 flex w-[min(90vw,320px)] flex-col gap-3 p-4 ${POPOVER_CLASS_NAME}`}
         >
           <div className="flex flex-col gap-1">
             <p className="font-display text-label-lg text-ink">{t("title")}</p>

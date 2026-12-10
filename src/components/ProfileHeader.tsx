@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SEGMENTED_TRACK_CLASS_NAME, segmentClassName } from "@/components/ui/segmented";
 import { useTranslations } from "next-intl";
 import { RoleBadge } from "@/components/RoleBadge";
 import { Avatar } from "@/components/ui/Avatar";
@@ -82,13 +83,11 @@ export function ProfileStat({ label, icon, children }: { label: string; icon: Ic
   );
 }
 
-// Barre et onglets du profil (boutons dans ProfileView, liens sur un profil public).
-export const PROFILE_TABS_CLASS_NAME =
-  "flex w-full flex-wrap gap-1 rounded-lg border border-line bg-surface-muted p-1.5 sm:w-fit";
-
+// Barre et onglets du profil (onglets dans ProfileView, liens sur un profil public) : style commun des commutateurs.
 // Sur mobile, les onglets se partagent la largeur et passent à la ligne au lieu d'être coupés.
+export const PROFILE_TABS_CLASS_NAME = `flex w-full flex-wrap border border-line sm:w-fit ${SEGMENTED_TRACK_CLASS_NAME}`;
+export const PROFILE_TAB_EXTRA = "flex-1 sm:flex-none";
+
 export function profileTabClassName(active: boolean) {
-  return `flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2 font-display text-label-lg whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none sm:flex-none ${
-    active ? "bg-surface text-ink shadow-xs" : "text-ink-soft hover:text-ink"
-  }`;
+  return `${segmentClassName(active)} ${PROFILE_TAB_EXTRA}`;
 }

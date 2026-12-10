@@ -101,6 +101,6 @@ test.describe("Reprendre un récit en voyage (#85, #86)", () => {
   test("CGU (#114) : nouvelle version acceptée à l'inscription", async ({ request }) => {
     const user = await createUser(request);
     const [row] = await sql<{ terms_version: string }>("select terms_version from users where id = $1", [user.id]);
-    expect(row.terms_version).toBe("2026-12-04");
+    expect(row.terms_version).toBe("2026-12-10");
   });
 });

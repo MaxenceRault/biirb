@@ -1,5 +1,6 @@
 "use client";
 
+import { POPOVER_CLASS_NAME } from "@/components/ui/Popover";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
@@ -65,7 +66,7 @@ export function TravelCredit() {
         <Icon name="info" className="size-4" />
       </button>
       {open && (
-        <p id={sourcesId} className="absolute top-full left-0 z-10 mt-1 max-w-xs rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-lg">
+        <p id={sourcesId} className={`absolute top-full left-0 z-10 mt-1 max-w-xs px-3 py-2 text-ink ${POPOVER_CLASS_NAME}`}>
           {t.rich("credit", {
             ors: link("https://openrouteservice.org/"),
             osm: link("https://www.openstreetmap.org/copyright"),
