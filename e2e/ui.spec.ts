@@ -157,4 +157,25 @@ test.describe("Parcours dans l'interface", () => {
     await expect(page.getByRole("button", { name: "Ajouter une activité", exact: true })).toBeEnabled();
     await expect(page.getByRole("status").filter({ hasText: "Hors ligne" })).toBeHidden();
   });
+
+  test("hors ligne (PWA) : un voyage ouvert par un lien de l'app se recharge sans réseau", async ({ page, request, context }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await page.goto("/login");
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.getByRole("checkbox", { name: "Rester connecté sur cet appareil" }).check();
+    await login(page, user, { stay: true });
+    await page.goto("/planner");
+
+    // Navigation de Next (jamais un chargement complet) : la page n'arrive pas d'elle-même dans le cache.
+    await page.locator(`a[href="/planner/${tripId}"]`).first().click();
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate((path) => caches.match(path, { cacheName: "brb-pages" }).then(Boolean), `/planner/${tripId}`))
+      .toBe(true);
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
+  });
 });

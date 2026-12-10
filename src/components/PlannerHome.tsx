@@ -24,7 +24,7 @@ import { TripFromPost, type PostTripChoice } from "@/components/TripFromPost";
 import type { Place } from "@/client/hooks/usePlaceSearch";
 import { Link } from "@/i18n/navigation";
 import { TRIP_MAX_TRAVELERS } from "@/schemas/trip-share.schema";
-import { apiFetch, canOpenTrips } from "@/client/session";
+import { apiFetch, canOpenTrips, keepPagesOffline } from "@/client/session";
 import { plannerError, type PlannerError } from "@/components/TripPlanner";
 
 type AiQuota = { used: number; limit: number | null };
@@ -100,6 +100,7 @@ export function PlannerHome({
     apiFetch<{ trips: TripSummary[]; aiQuota: AiQuota; suggestedPreferences: SuggestedPreferences }>("/api/v1/trips").then((result) => {
       if ("data" in result) {
         const { suggestedPreferences, ...data } = result.data;
+        keepPagesOffline(["/planner", ...data.trips.map((trip) => `/planner/${trip.id}`)]);
         if (!initialDemo && suggestedPreferences && Object.keys(suggestedPreferences.preferences).length > 0) {
           setPreferences(suggestedPreferences.preferences);
           setSuggestedFrom(suggestedPreferences.fromTrip);
