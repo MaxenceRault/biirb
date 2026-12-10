@@ -95,6 +95,13 @@ export async function deleteNotifications(userId: string) {
   await db.query("delete from notification where user_id = $1", [userId]);
 }
 
+// Une notification de l'utilisateur ; false : inconnue ou à quelqu'un d'autre.
+export async function deleteNotification(userId: string, id: number): Promise<boolean> {
+  const db = await getDb();
+  const { rowCount } = await db.query("delete from notification where id = $2 and user_id = $1", [userId, id]);
+  return rowCount === 1;
+}
+
 export async function deleteOldNotifications(userId: string, days: number) {
   const db = await getDb();
   await db.query("delete from notification where user_id = $1 and created_at < now() - make_interval(days => $2)", [userId, days]);

@@ -105,6 +105,8 @@ const ICONS = {
       <path d="M4 18l4.5-4.5 3 3 4.5-5 4.5 4.5" />
     </>
   ),
+  // Plus d'actions (menu) : trois points, trait plus épais pour rester lisibles.
+  more: <path strokeWidth={3} d="M5 12h.01M12 12h.01M19 12h.01" />,
   delete: (
     <>
       <path d="M4 6.5h16M9.5 6.5V5a1.5 1.5 0 011.5-1.5h2A1.5 1.5 0 0114.5 5v1.5" />

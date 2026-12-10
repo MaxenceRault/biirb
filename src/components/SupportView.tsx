@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { LoginLink } from "@/components/LoginLink";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { TicketStatusBadge } from "@/components/TicketStatusBadge";
@@ -55,9 +55,9 @@ export function SupportView() {
     return (
       <Card className="flex flex-col items-start gap-3 p-6">
         <p className="text-body-md text-ink-soft">{t("loginRequired")}</p>
-        <Link href="/login" className={buttonClassName("md")}>
+        <LoginLink className={buttonClassName("md")}>
           {t("login")}
-        </Link>
+        </LoginLink>
       </Card>
     );
   }

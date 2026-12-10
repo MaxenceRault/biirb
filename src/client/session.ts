@@ -220,6 +220,12 @@ export function nextPathAfterLogin(fallback = "/") {
   return next.replace(/^\/(fr|en)(?=\/|$)/, "") || "/";
 }
 
+// Connexion demandée depuis une page : on y revient ensuite (?next=, revérifié par nextPathAfterLogin).
+export function loginPath() {
+  const { pathname, search } = window.location;
+  return `/login?next=${encodeURIComponent(pathname.replace(/^\/(fr|en)(?=\/|$)/, "") + search)}`;
+}
+
 export type ApiResult<T> = { data: T } | { error: string };
 
 // Access token refusé (401) : renouvelé une fois, puis l'appel est rejoué.

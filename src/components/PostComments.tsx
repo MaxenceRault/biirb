@@ -1,6 +1,7 @@
 "use client";
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { LoginLink } from "@/components/LoginLink";
+import { useRouter } from "@/i18n/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { ProfileAvatarLink, ProfileNameLink } from "@/components/ProfileLink";
@@ -12,7 +13,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Textarea } from "@/components/ui/Textarea";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import type { UserRole } from "@/lib/roles";
-import { apiFetch, getSessionSnapshot, parseSessionUser, subscribeSession } from "@/client/session";
+import { apiFetch, getSessionSnapshot, loginPath, parseSessionUser, subscribeSession } from "@/client/session";
 
 export type PostComment = {
   id: number;
@@ -128,9 +129,9 @@ export function PostComments({ postId, initialComments }: { postId: number; init
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-muted p-4">
           <p className="text-body-md text-ink-soft">{t("loginPrompt")}</p>
-          <Link href="/login" className={buttonClassName("sm")}>
+          <LoginLink className={buttonClassName("sm")}>
             {t("login")}
-          </Link>
+          </LoginLink>
         </div>
       )}
     </section>
@@ -239,7 +240,7 @@ function CommentForm({
       setDraft("");
       return onCreated(result.data.comment);
     }
-    if (result.error === "UNAUTHORIZED") return router.push("/login");
+    if (result.error === "UNAUTHORIZED") return router.push(loginPath());
     setError(ERRORS.find((code) => code === result.error) ?? "INTERNAL_ERROR");
   }
 

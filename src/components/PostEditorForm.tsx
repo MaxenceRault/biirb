@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { RichTextEditor, type RichTextEditorHandle } from "@/components/RichTextEditor";
 import { TripContextBar } from "@/components/TripContextBar";
 import type { Archetype } from "@/lib/posts";
-import { apiFetch, getSessionSnapshot } from "@/client/session";
+import { apiFetch, getSessionSnapshot, loginPath } from "@/client/session";
 import { shrinkPhoto } from "@/client/photo";
 import { PHOTO_MAX_BYTES } from "@/schemas/post.schema";
 import { usePlaceSearch, type Place } from "@/client/hooks/usePlaceSearch";
@@ -64,7 +64,7 @@ const TITLE_MAX = 100;
 const PHOTO_ALT_MAX = 200;
 const SHORT_DESCRIPTION_MAX = 252;
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
-const API_ERRORS = ["EMPTY_BODY", "INVALID_INPUT", "TOO_MANY_REQUESTS", "PAYLOAD_TOO_LARGE", "CONTENT_REJECTED", "INTERNAL_ERROR"] as const;
+const API_ERRORS = ["EMPTY_BODY", "INVALID_INPUT", "TOO_MANY_REQUESTS", "PAYLOAD_TOO_LARGE", "CONTENT_REJECTED", "UNAUTHORIZED", "INTERNAL_ERROR"] as const;
 type ApiError = (typeof API_ERRORS)[number];
 const DRAFT_ERRORS = ["DAILY_LIMIT_REACHED", "TOO_MANY_REQUESTS", "AI_DISABLED", "AI_UNAVAILABLE", "INVALID_INPUT"] as const;
 type DraftError = (typeof DRAFT_ERRORS)[number];
@@ -127,6 +127,7 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
   const bodyEditor = useRef<RichTextEditorHandle>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const [photoMissing, setPhotoMissing] = useState(false);
   const [pending, setPending] = useState(false);
   const [pendingReview, setPendingReview] = useState(false);
   const confirm = useConfirm();
@@ -153,7 +154,7 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
 
   // Confort uniquement : la vraie protection est la vérification du JWT par l'API.
   useEffect(() => {
-    if (!getSessionSnapshot()) router.replace("/login");
+    if (!getSessionSnapshot()) router.replace(loginPath());
   }, [router]);
 
   useEffect(() => {
@@ -164,6 +165,7 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
 
   function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
+    setPhotoMissing(false);
     setPhotoPreview(file ? URL.createObjectURL(file) : null);
   }
 
@@ -176,6 +178,13 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = new FormData(event.currentTarget);
+    // Champ fichier masqué (sr-only) : la bulle du navigateur s'y accrocherait sans être vue, l'erreur va dans la zone photo.
+    const photo = body.get("photo");
+    if (!(photo instanceof File) || photo.size === 0) {
+      setPhotoMissing(true);
+      document.getElementById("post-photo-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     const story = bodyEditor.current?.getPayload();
     if (!story) return setError("EMPTY_BODY");
     body.set("body", story.body);
@@ -193,7 +202,7 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
     setPending(false);
 
     if ("error" in result) {
-      if (result.error === "UNAUTHORIZED") return router.push("/login");
+      // Session expirée : le récit reste à l'écran (reconnexion dans un autre onglet, puis « Publier » à nouveau).
       return setError(API_ERRORS.find((code) => code === result.error) ?? "INTERNAL_ERROR");
     }
     // Masqué en attente de modération : la page du récit n'existe pas encore pour le public.
@@ -249,7 +258,7 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
             type="file"
             accept={PHOTO_TYPES}
             onChange={handlePhotoChange}
-            required
+            aria-describedby={photoMissing ? "post-photo-error" : undefined}
             className="peer sr-only"
           />
           {photoPreview ? (
@@ -287,6 +296,11 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
               required
             />
           </Field>
+          {photoMissing && (
+            <span id="post-photo-error">
+              <FormError>{t("photo.required")}</FormError>
+            </span>
+          )}
         </Card>
       </section>
 
@@ -323,7 +337,17 @@ function PostEditorFields({ archetypes, prefill }: { archetypes: readonly Archet
       </section>
 
       <div className="flex flex-col items-end gap-3">
-        <FormError>{error && t(`errors.${error}`)}</FormError>
+        <FormError>
+          {error === "UNAUTHORIZED"
+            ? t.rich("errors.UNAUTHORIZED", {
+                link: (chunks) => (
+                  <Link href="/login" target="_blank" rel="noopener" className="font-medium underline">
+                    {chunks}
+                  </Link>
+                ),
+              })
+            : error && t(`errors.${error}`)}
+        </FormError>
         {pendingReview ? (
           <p role="status" className="text-body-md text-ink-soft">
             {t("moderation.pendingReview")}{" "}

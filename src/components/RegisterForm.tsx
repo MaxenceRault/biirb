@@ -78,7 +78,11 @@ export function RegisterForm() {
           minLength={8}
           maxLength={72}
           required
+          aria-describedby="register-password-rule"
         />
+        <p id="register-password-rule" className="text-label-sm text-ink-soft">
+          {t("fields.passwordRule")}
+        </p>
       </Field>
 
       <Field id="register-confirm-password" label={t("fields.confirmPassword")}>

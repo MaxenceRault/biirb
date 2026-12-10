@@ -21,7 +21,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { countryName, flagEmoji } from "@/lib/country";
 import type { Archetype } from "@/lib/posts";
-import { apiDownload, apiFetch, canOpenTrips } from "@/client/session";
+import { apiDownload, apiFetch, canOpenTrips, loginPath } from "@/client/session";
 import { CopilotCard, CopilotLauncher, TripCopilot, TripWishesEditor, type CopilotAsk, type CopilotRequest } from "@/components/TripCopilot";
 import { TripConflictDialog, type TripConflict } from "@/components/TripConflictDialog";
 import { TripExpenses } from "@/components/TripExpenses";
@@ -232,7 +232,8 @@ type TripView = "plan" | "table" | "today" | "expenses" | "recap" | "wrapped";
 
 // Onglets de chaque vue : avant, on prépare ; pendant, la journée et les dépenses ; après, le bilan.
 const PHASE_VIEWS: Record<TripPhase, TripView[]> = {
-  before: ["plan", "table"],
+  // Dépenses dès la préparation : acomptes, billets, « À payer ».
+  before: ["plan", "table", "expenses"],
   during: ["today", "expenses"],
   after: ["recap", "wrapped", "expenses"],
 };
@@ -269,13 +270,18 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   const [passFeature, setPassFeature] = useState<TripPassFeature | null>(null);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [copilotRequest, setCopilotRequest] = useState<CopilotRequest | null>(null);
+  // Erreur d'une action lancée plus bas (budget, checklist…) : le bandeau, en haut, revient à l'écran.
+  const errorBanner = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error && !copilotOpen) errorBanner.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [error, copilotOpen]);
   const [conflict, setConflict] = useState<TripConflict | null>(null);
   const conflictAnswer = useRef<((keepMine: boolean) => void) | null>(null);
   const online = useOnline();
   const basePath = `/api/v1/trips/${tripId}`;
 
   useEffect(() => {
-    if (!canOpenTrips()) return router.replace("/login");
+    if (!canOpenTrips()) return router.replace(loginPath());
 
     apiFetch<TripDetail>(`/api/v1/trips/${tripId}`).then((result) => {
       if ("data" in result) {
@@ -293,7 +299,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         }
         return;
       }
-      if (result.error === "UNAUTHORIZED") return router.replace("/login");
+      if (result.error === "UNAUTHORIZED") return router.replace(loginPath());
       setState({ status: "error", error: plannerError(result.error) });
     });
   }, [router, tripId]);
@@ -342,7 +348,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
       return true;
     }
     if (result.error === "CONFLICT") return resolveConflict(path, method, body);
-    if (result.error === "UNAUTHORIZED") router.replace("/login");
+    if (result.error === "UNAUTHORIZED") router.replace(loginPath());
     // Verrouillée entre-temps par un autre membre : on relit le planning pour afficher le cadenas.
     if (result.error === "ITEM_LOCKED") await reloadTrip();
     // Limite atteinte sur un voyage sans pass : on propose le pass plutôt qu'un simple message d'erreur.
@@ -536,7 +542,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
       )}
 
       {error && (
-        <div role="alert">
+        <div ref={errorBanner} role="alert" className="scroll-mt-24">
           <FormError>{t(`errors.${error}`)}</FormError>
         </div>
       )}
@@ -665,6 +671,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
             {state.data.group && state.data.group.votes.length > 0 && (
               <OnlineOnly>
                 <TripGroupVotes
+                  tripId={tripId}
                   votes={state.data.group.votes}
                   members={state.data.group.members}
                   days={tripDays(trip.start_date, trip.end_date)}
@@ -734,6 +741,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         mutate={mutate}
         onReload={reloadTrip}
         onUpsell={setPassFeature}
+        pageError={copilotOpen ? error : null}
       />
       {/* Carnet de voyage : programme figé, Biirbou n'a plus rien à proposer (et son bouton cacherait « Finaliser »). */}
       {online && !copilotOpen && view !== "recap" && (
@@ -1570,15 +1578,18 @@ function ItemRow({
                 onClick={onAsk}
               />
             )}
-            <IconButton
-              icon={item.pinned ? "lock" : "lockOpen"}
-              label={t(item.pinned ? "item.unpin" : "item.pin", { title: item.title })}
-              hint={t(item.pinned ? "item.hints.unpin" : "item.hints.pin")}
-              pressed={item.pinned}
-              iconClassName={item.pinned && justPinned ? "motion-safe:[&_.icon-shackle]:animate-icon-shackle" : ""}
-              onClick={togglePin}
-            />
-            {!item.pinned && (
+            {/* Visée par un vote en cours : ni verrouillée, ni modifiée, ni supprimée d'ici la décision (comme le menu mobile). */}
+            {!voting && (
+              <IconButton
+                icon={item.pinned ? "lock" : "lockOpen"}
+                label={t(item.pinned ? "item.unpin" : "item.pin", { title: item.title })}
+                hint={t(item.pinned ? "item.hints.unpin" : "item.hints.pin")}
+                pressed={item.pinned}
+                iconClassName={item.pinned && justPinned ? "motion-safe:[&_.icon-shackle]:animate-icon-shackle" : ""}
+                onClick={togglePin}
+              />
+            )}
+            {!item.pinned && !voting && (
               <>
                 <IconButton
                   icon="edit"
@@ -1595,17 +1606,15 @@ function ItemRow({
               </>
             )}
           </div>
-          {/* Clavier et lecteur d'écran sur mobile : le même menu, sans toucher la carte. */}
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            onClick={() => setMenuOpen((open) => !open)}
-            className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:right-2 focus-visible:rounded-lg focus-visible:bg-surface focus-visible:px-2 focus-visible:py-1 focus-visible:text-label-sm sm:hidden"
-          >
-            {t("item.actions", { title: item.title })}
-          </button>
+          {/* Mobile : bouton « ⋯ » visible (toucher la carte ouvre aussi le menu). */}
+          <span className="shrink-0 self-start sm:hidden">
+            <IconButton
+              icon="more"
+              label={t("item.actions", { title: item.title })}
+              menu={{ open: menuOpen, id: menuId }}
+              onClick={() => setMenuOpen((open) => !open)}
+            />
+          </span>
           {menuOpen && (
             <ul
               id={menuId}

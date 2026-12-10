@@ -17,7 +17,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { ReasoningText } from "@/components/ui/ReasoningText";
 import { Textarea } from "@/components/ui/Textarea";
 import { countryName } from "@/lib/country";
-import { apiFetch, getSessionSnapshot, parseSessionUser } from "@/client/session";
+import { apiFetch, getSessionSnapshot, loginPath, parseSessionUser } from "@/client/session";
 import type { TripPassFeature } from "@/components/TripPassCard";
 import {
   CATEGORY_ICONS,
@@ -235,6 +235,7 @@ export function TripCopilot({
   mutate,
   onReload,
   onUpsell,
+  pageError,
 }: {
   open: boolean;
   onClose: () => void;
@@ -246,6 +247,8 @@ export function TripCopilot({
   // Après un message : la mémoire du voyage a pu changer.
   onReload: () => Promise<unknown>;
   onUpsell: (feature: TripPassFeature) => void;
+  // Erreur d'une action lancée depuis le panneau (accepter, voter…) : affichée ici, le bandeau du planning est caché dessous.
+  pageError: PlannerError | null;
 }) {
   const t = useTranslations("Planner");
   const format = useFormatter();
@@ -359,7 +362,7 @@ export function TripCopilot({
     () =>
       apiFetch<MessagePage>(`${basePath}/messages`).then((result) => {
         if ("data" in result) return applyLatest(result.data);
-        if (result.error === "UNAUTHORIZED") return router.replace("/login");
+        if (result.error === "UNAUTHORIZED") return router.replace(loginPath());
         setError(plannerError(result.error));
       }),
     [applyLatest, basePath, router],
@@ -427,7 +430,7 @@ export function TripCopilot({
       return true;
     }
     if (result.error === "UNAUTHORIZED") {
-      router.replace("/login");
+      router.replace(loginPath());
       return false;
     }
     if (result.error === "DAILY_LIMIT_REACHED" && aiQuota.limit !== null) setCounter({ base: aiQuota.used, sent: aiQuota.limit - aiQuota.used });
@@ -516,8 +519,10 @@ export function TripCopilot({
   async function vote(suggestion: TripSuggestion, value: boolean | null) {
     wake();
     const path = `${basePath}/suggestions/${suggestion.id}/vote`;
+    setError(null);
     const result = value === null ? await apiFetch<MessagePage>(path, { method: "DELETE" }) : await apiFetch<MessagePage>(path, { method: "PUT", body: { vote: value } });
     if ("data" in result) applyLatest(result.data);
+    else setError(plannerError(result.error));
     await onReload();
   }
 
@@ -703,7 +708,7 @@ export function TripCopilot({
           </Button>
         )}
 
-        {error && <FormError>{t(`errors.${error}`)}</FormError>}
+        {(error ?? pageError) && <FormError>{t(`errors.${error ?? pageError}`)}</FormError>}
 
         {!canEdit ? (
           <p className="text-body-sm text-ink-soft">{t("share.viewerChat")}</p>

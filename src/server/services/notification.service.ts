@@ -8,6 +8,7 @@ import { logError } from "@/server/logger";
 import {
   countUnreadNotifications,
   deleteGonePushSubscription,
+  deleteNotification,
   deleteNotifications,
   deleteOldNotifications,
   deletePushSubscription,
@@ -44,6 +45,11 @@ export async function listNotifications(userId: string) {
 
 export async function readAllNotifications(userId: string) {
   await markNotificationsRead(userId);
+}
+
+// false : inconnue ou à quelqu'un d'autre (404, sans dire laquelle des deux).
+export async function removeNotification(userId: string, id: number) {
+  return deleteNotification(userId, id);
 }
 
 export async function clearNotifications(userId: string) {

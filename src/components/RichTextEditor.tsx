@@ -145,7 +145,7 @@ export function RichTextEditor({
           active={state.underline}
           onClick={() => editor.chain().focus().toggleUnderline().run()}
         />
-        <label className="flex items-center gap-1 rounded-lg px-2 text-ink-soft">
+        <label className="flex items-center gap-1 rounded-lg px-2 text-ink-soft focus-within:ring-2 focus-within:ring-accent/25">
           <Icon name="formatSize" className="size-5" />
           <span className="sr-only">{t("size")}</span>
           <select
@@ -171,7 +171,7 @@ export function RichTextEditor({
           active={state.bulletList}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
         />
-        <label className="flex items-center gap-1 rounded-lg px-2 text-ink-soft">
+        <label className="flex items-center gap-1 rounded-lg px-2 text-ink-soft focus-within:ring-2 focus-within:ring-accent/25">
           <Icon name="book" className="size-5" />
           <span className="sr-only">{t("layouts.label")}</span>
           <select

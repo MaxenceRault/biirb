@@ -1762,6 +1762,21 @@ export function buildOpenApiDocument() {
           responses: { 204: { description: "Marquées comme lues" }, 401: unauthorized, 500: internalError },
         },
       },
+      "/users/me/notifications/{id}": {
+        delete: {
+          tags: ["Utilisateurs"],
+          summary: "Effacer une de mes notifications",
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+          security: [{ bearerAuth: [] }],
+          responses: {
+            204: { description: "Effacée" },
+            400: invalidInput,
+            401: unauthorized,
+            404: error("Notification inconnue ou à un autre compte", ["NOT_FOUND"]),
+            500: internalError,
+          },
+        },
+      },
       "/users/me/reactions": {
         get: {
           tags: ["Réactions"],

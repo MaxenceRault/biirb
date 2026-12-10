@@ -5,6 +5,7 @@ import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 import { CATEGORY_ICONS, parseDay, type ItemCategory } from "@/components/TripPlanner";
 import { timeLabel } from "@/lib/tripDates";
 
@@ -60,7 +61,7 @@ export function VoteButtons({
           aria-pressed={mine === value}
           disabled={disabled || pending}
           onClick={() => void vote(value)}
-          className={`rounded-full border px-2.5 py-0.5 text-label-sm transition disabled:cursor-default ${
+          className={`rounded-full border px-3 py-1.5 text-label-sm transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none disabled:cursor-default ${
             mine === value ? "border-ink bg-ink text-surface" : "border-line text-ink-soft hover:text-ink disabled:hover:text-ink-soft"
           }`}
         >
@@ -96,12 +97,27 @@ export function VoteStatus({ status, deadline, decidedAt }: { status: GroupVote[
 }
 
 // Voyage de groupe : chaque proposition (de Biirbou ou d'un membre) s'applique seulement si le groupe vote pour.
+// Résultats retirés de la carte par le voyageur, propres à ce navigateur (le résultat reste dans la discussion de Biirbou).
+const dismissedKey = (tripId: string) => `biirb-dismissed-votes:${tripId}`;
+const DISMISSED_MAX = 100;
+
+function readDismissed(tripId: string): number[] {
+  try {
+    const ids: unknown = JSON.parse(window.localStorage.getItem(dismissedKey(tripId)) ?? "[]");
+    return Array.isArray(ids) ? ids.filter((id): id is number => Number.isInteger(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function TripGroupVotes({
+  tripId,
   votes,
   members,
   days,
   onVote,
 }: {
+  tripId: string;
   votes: GroupVote[];
   members: number;
   days: string[];
@@ -110,7 +126,22 @@ export function TripGroupVotes({
   const t = useTranslations("Planner.groupVotes");
   const tc = useTranslations("Planner.chat");
   const format = useFormatter();
+  const [dismissed, setDismissed] = useState(() => readDismissed(tripId));
+  const shown = votes.filter((vote) => vote.status === "pending" || !dismissed.includes(vote.id));
   const open = votes.filter((vote) => vote.status === "pending").length;
+
+  // Un vote décidé (adopté, refusé ou plus applicable) se retire de la carte ; un vote en cours, jamais.
+  function dismiss(vote: GroupVote) {
+    const next = [...dismissed, vote.id].slice(-DISMISSED_MAX);
+    setDismissed(next);
+    try {
+      window.localStorage.setItem(dismissedKey(tripId), JSON.stringify(next));
+    } catch {
+      // Stockage indisponible (navigation privée) : retiré pour cette visite seulement.
+    }
+  }
+
+  if (shown.length === 0) return null;
 
   return (
     <Card className="flex flex-col gap-4 p-5">
@@ -119,17 +150,20 @@ export function TripGroupVotes({
         <p className="text-body-sm text-ink-soft">{t("rule", { members })}</p>
       </div>
       <ul className="flex flex-col gap-2">
-        {votes.map((vote) => (
+        {shown.map((vote) => (
           <li key={vote.id} className={`flex flex-col gap-1.5 rounded-lg border border-line p-3 ${vote.status === "pending" ? "" : "opacity-70"}`}>
-            <span className="flex flex-wrap items-center gap-1.5 text-label-sm text-ink-soft">
-              <Badge tone={vote.action === "delete" ? "danger" : vote.action === "update" ? "accent" : "neutral"}>{tc(`actions.${vote.action}`)}</Badge>
-              <Icon name={CATEGORY_ICONS[vote.category]} className="size-4" />
-              {tc("suggestionWhen", {
-                number: days.indexOf(vote.day) + 1,
-                date: format.dateTime(parseDay(vote.day), { day: "numeric", month: "short" }),
-                time: timeLabel(vote.start_time, vote.duration_minutes),
-              })}
-            </span>
+            <div className="flex items-start justify-between gap-2">
+              <span className="flex flex-wrap items-center gap-1.5 text-label-sm text-ink-soft">
+                <Badge tone={vote.action === "delete" ? "danger" : vote.action === "update" ? "accent" : "neutral"}>{tc(`actions.${vote.action}`)}</Badge>
+                <Icon name={CATEGORY_ICONS[vote.category]} className="size-4" />
+                {tc("suggestionWhen", {
+                  number: days.indexOf(vote.day) + 1,
+                  date: format.dateTime(parseDay(vote.day), { day: "numeric", month: "short" }),
+                  time: timeLabel(vote.start_time, vote.duration_minutes),
+                })}
+              </span>
+              {vote.status !== "pending" && <IconButton icon="close" label={t("dismiss", { title: vote.title })} onClick={() => dismiss(vote)} />}
+            </div>
             <span className={`font-display text-label-lg text-ink ${vote.action === "delete" ? "line-through" : ""}`}>{vote.title}</span>
             {vote.action === "update" && vote.target && (
               <span className="text-label-sm text-ink-soft">

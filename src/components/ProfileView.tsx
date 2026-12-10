@@ -4,7 +4,7 @@ import { CreatorPanel, type CreatorState } from "@/components/CreatorPanel";
 import { SavedCollections, type SavedCollection } from "@/components/SavedCollections";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ProfileEditForm, type EditableProfile } from "@/components/ProfileEditForm";
 import { ProfileSettings } from "@/components/ProfileSettings";
@@ -15,7 +15,7 @@ import { Button, buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { apiFetch, updateSessionUser } from "@/client/session";
+import { apiFetch, loginPath, updateSessionUser } from "@/client/session";
 import { ProfileBadgePicker } from "@/components/ProfileBadgePicker";
 import { ProfileWorldMap } from "@/components/ProfileWorldMap";
 
@@ -66,7 +66,7 @@ export function ProfileView() {
     apiFetch<ProfileData>("/api/v1/users/me").then((result) => {
       if (cancelled) return;
       if (!("error" in result)) return setState({ status: "ready", profile: result.data });
-      if (result.error === "UNAUTHORIZED") return router.replace("/login");
+      if (result.error === "UNAUTHORIZED") return router.replace(loginPath());
       setState({ status: "error" });
     });
 
@@ -133,6 +133,11 @@ function Profile({
   const [chosen, setChosen] = useState<{ param: string | null; tab: Tab } | null>(null);
   const tab = chosen && chosen.param === tabParam ? chosen.tab : parseTab(tabParam);
   const setTab = (next: Tab) => setChosen({ param: tabParam, tab: next });
+  // Onglet demandé par l'URL (menu du compte → Paramètres) : les onglets reviennent à l'écran, sous la carte et les badges.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (tabParam) tabs.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [tabParam]);
   const [trips, setTrips] = useState<TripsState>("loading");
 
   useEffect(() => {
@@ -225,7 +230,7 @@ function Profile({
 
       <CreatorPanel creator={profile.creator} />
 
-      <section className="flex flex-col gap-6">
+      <section ref={tabs} className="flex scroll-mt-24 flex-col gap-6">
         <div
           role="tablist"
           aria-label={t("tabsLabel")}
@@ -303,7 +308,7 @@ function ProfileStory({ story, onStoryHiddenChange, onStoryDeleted }: { story: S
   const titleId = storyTitleId(story.id);
 
   function handleError(code: string) {
-    if (code === "UNAUTHORIZED") return router.replace("/login");
+    if (code === "UNAUTHORIZED") return router.replace(loginPath());
     setError(STORY_ERRORS.find((known) => known === code) ?? "INTERNAL_ERROR");
   }
 

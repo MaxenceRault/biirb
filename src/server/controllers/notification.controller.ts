@@ -8,13 +8,14 @@ import {
   getTripNotificationSettings,
   listNotifications,
   readAllNotifications,
+  removeNotification,
   subscribePush,
   unsubscribePush,
   updateTripNotificationSettings,
 } from "@/server/services/notification.service";
 import { resolveTripId, TripAccessError } from "@/server/services/trip-access.service";
 import { pushSubscriptionSchema, pushUnsubscribeSchema, tripNotificationSettingsSchema } from "@/schemas/notification.schema";
-import { tripIdParamSchema } from "@/schemas/trip.schema";
+import { idParamSchema, tripIdParamSchema } from "@/schemas/trip.schema";
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
@@ -50,6 +51,21 @@ export async function clearNotificationsController(request: Request) {
 
   try {
     await clearNotifications(userId);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return internalError(error);
+  }
+}
+
+// DELETE /api/v1/users/me/notifications/[id] (Bearer) → 204 : une notification effacée (404 si elle n'est pas à lui).
+export async function deleteNotificationController(request: Request, { params }: { params: Params }) {
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+  const id = idParamSchema.safeParse((await params).id);
+  if (!id.success) return errorResponse(400, "INVALID_INPUT");
+
+  try {
+    if (!(await removeNotification(userId, id.data))) return errorResponse(404, "NOT_FOUND");
     return new Response(null, { status: 204 });
   } catch (error) {
     return internalError(error);

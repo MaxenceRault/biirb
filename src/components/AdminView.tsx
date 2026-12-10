@@ -17,7 +17,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
 import { useConfirm, type ConfirmOptions } from "@/components/ui/ConfirmDialog";
 import { USER_ROLES, type UserRole } from "@/lib/roles";
-import { apiFetch, getSessionSnapshot, parseSessionUser, subscribeSession, type ApiResult } from "@/client/session";
+import { apiFetch, type ApiResult, getSessionSnapshot, loginPath, parseSessionUser, subscribeSession } from "@/client/session";
 import { CAMPAIGN_NAME_MAX, TRIP_PASS_GIFT_MAX } from "@/schemas/trip.schema";
 
 type Dashboard = {
@@ -194,10 +194,10 @@ export function AdminView() {
 
   // Interface seulement : l'API revérifie le rôle en base à chaque appel.
   useEffect(() => {
-    if (!getSessionSnapshot()) return router.replace("/login");
+    if (!getSessionSnapshot()) return router.replace(loginPath());
     apiFetch(`${API}/dashboard`).then((result) => {
       if ("data" in result) return setAccess("granted");
-      if (result.error === "UNAUTHORIZED") return router.replace("/login");
+      if (result.error === "UNAUTHORIZED") return router.replace(loginPath());
       setAccess("denied");
     });
   }, [router]);
@@ -207,7 +207,7 @@ export function AdminView() {
       setError(null);
       const result: ApiResult<T> = await apiFetch<T>(`${API}${path}`, init);
       if ("data" in result) return result.data ?? ({} as T);
-      if (result.error === "UNAUTHORIZED") router.replace("/login");
+      if (result.error === "UNAUTHORIZED") router.replace(loginPath());
       setError(adminError(result.error));
       return null;
     },

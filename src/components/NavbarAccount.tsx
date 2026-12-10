@@ -1,5 +1,6 @@
 "use client";
 
+import { LoginLink } from "@/components/LoginLink";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
@@ -49,9 +50,9 @@ export function NavbarAccount() {
   const user = parseSessionUser(snapshot);
   if (!user) {
     return (
-      <Link href="/login" className={buttonClassName("sm")}>
+      <LoginLink className={buttonClassName("sm")}>
         {t("login")}
-      </Link>
+      </LoginLink>
     );
   }
 
@@ -110,28 +111,28 @@ function AccountMenu({ user }: { user: SessionUser }) {
             <p className="font-display text-label-lg text-ink">{user.display_name}</p>
             <p className="text-body-sm text-ink-soft/70">@{user.username}</p>
           </div>
-          <Link href="/profile" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink">
+          <Link href="/profile" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none">
             <Icon name="person" className="size-4" />
             {t("profile")}
           </Link>
           <Link
             href={{ pathname: "/profile", query: { tab: "settings" } }}
-            className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink"
+            className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none"
           >
             <Icon name="settings" className="size-4" />
             {t("settings")}
           </Link>
-          <Link href="/passes" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink">
+          <Link href="/passes" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none">
             <Icon name="sparkles" className="size-4" />
             {t("passes")}
           </Link>
-          <Link href="/support" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink">
+          <Link href="/support" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none">
             <Icon name="help" className="size-4" />
             {t("support")}
           </Link>
           {/* Affichage seulement : l'API vérifie le rôle en base. */}
           {user.role === "admin" && (
-            <Link href="/admin" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink">
+            <Link href="/admin" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none">
               <Icon name="shield" className="size-4" />
               {t("admin")}
             </Link>
@@ -140,7 +141,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink"
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink focus-visible:bg-canvas focus-visible:text-ink focus-visible:outline-none"
             >
               <Icon name="logout" className="size-4" />
               {t("logout")}

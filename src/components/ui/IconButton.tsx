@@ -5,6 +5,8 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 // pressed : bouton à bascule (aria-pressed), en accent quand il est enfoncé.
 // hint : infobulle courte (survol et clavier) qui remplace le libellé à l'écran ; le libellé reste lu par le lecteur d'écran.
 // iconClassName : animation de l'icône après une action (ex. cadenas qui se referme).
+// menu : bouton qui ouvre un menu (aria-haspopup, aria-expanded, aria-controls).
+// Écran tactile : zone de 36 px au lieu de 28 (doigt), sans changer l'affichage à la souris.
 export function IconButton({
   icon,
   label,
@@ -12,6 +14,7 @@ export function IconButton({
   onClick,
   pressed,
   iconClassName = "",
+  menu,
 }: {
   icon: IconName;
   label: string;
@@ -19,6 +22,7 @@ export function IconButton({
   onClick: () => void;
   pressed?: boolean;
   iconClassName?: string;
+  menu?: { open: boolean; id: string };
 }) {
   const hintId = useId();
   return (
@@ -28,9 +32,12 @@ export function IconButton({
         onClick={onClick}
         aria-label={label}
         aria-pressed={pressed}
+        aria-haspopup={menu ? "menu" : undefined}
+        aria-expanded={menu?.open}
+        aria-controls={menu?.id}
         aria-describedby={hint ? hintId : undefined}
         title={hint ? undefined : label}
-        className={`rounded-lg p-1.5 transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${
+        className={`rounded-lg p-1.5 transition pointer-coarse:p-2.5 hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${
           pressed ? "text-accent" : "text-ink-soft hover:text-ink"
         }`}
       >
