@@ -7,7 +7,7 @@ const USABLE = `${ACTIVE} and trip_id is null and user_id is not null and (expir
 
 export type TripPassPurchase = {
   bmcPaymentId: number;
-  // null : aucun compte Brb avec l'email du paiement.
+  // null : aucun compte Biirb avec l'email du paiement.
   userId: string | null;
   currency: string;
   // null : email absent du paiement.

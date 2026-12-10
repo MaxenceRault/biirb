@@ -2313,7 +2313,7 @@ export function buildOpenApiDocument() {
       "/admin/trip-passes": {
         get: adminRoute("Pass voyage : achats à rattacher, pass actifs et pass des comptes", {
           description:
-            "Achat à rattacher : payé avec un email sans compte Brb (avec un compte, il va dans ses pass). wallet : pass possédés par un " +
+            "Achat à rattacher : payé avec un email sans compte Biirb (avec un compte, il va dans ses pass). wallet : pass possédés par un " +
             "compte, pas encore activés (expires_at : date limite). Email jamais renvoyé, seulement un aperçu masqué.",
         }),
         post: adminRoute("Rattacher un achat à un voyage, ou offrir un pass", {

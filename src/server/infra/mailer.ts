@@ -27,7 +27,7 @@ function getTransporter(config: MailConfig) {
 // Texte brut uniquement : aucun HTML construit avec des données utilisateur.
 export async function sendTextMail(config: MailConfig, message: { to: string; subject: string; text: string }) {
   await getTransporter(config).sendMail({
-    from: { name: "Brb", address: config.user },
+    from: { name: "Biirb", address: config.user },
     to: message.to,
     subject: message.subject,
     text: message.text,
