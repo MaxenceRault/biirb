@@ -1,4 +1,5 @@
 import "server-only";
+import { isGroupTrip, refusedByGroup } from "@/server/services/trip-vote.service";
 import { serverLocale } from "@/server/locale";
 import { trackServerEvent } from "@/server/services/analytics.service";
 import { getTranslations } from "next-intl/server";
@@ -154,7 +155,9 @@ export async function regenerateTrip(userId: string, tripId: number) {
   });
   const group = await groupForPrompt(tripId);
   const generated = await generatePlan({ ...tripContext(trip), group, posts, keptItems: items.filter((item) => item.pinned || past(item.day)), nights });
-  generated.plan.items = generated.plan.items.filter((item) => !past(item.day));
+  // Voyage de groupe : un ajout refusé par le vote ne revient pas par une réimagination.
+  const refused = (await isGroupTrip(tripId)) ? (await refusedByGroup(tripId)).matches : null;
+  generated.plan.items = generated.plan.items.filter((item) => !past(item.day) && !refused?.(item));
   generated.plan.days = [...generated.plan.days.filter((entry) => !booked.some((kept) => kept.day === entry.day)), ...booked].filter(
     (entry) => !past(entry.day),
   );
@@ -183,7 +186,8 @@ export async function regenerateTripDay(userId: string, tripId: number, day: str
     otherItems: items.filter((item) => item.day !== day),
     keptItems: items.filter((item) => item.day === day && item.pinned),
   });
-  await replaceTripDayItems(tripId, day, dayItems);
+  const refused = (await isGroupTrip(tripId)) ? (await refusedByGroup(tripId)).matches : null;
+  await replaceTripDayItems(tripId, day, refused ? dayItems.filter((item) => !refused(item)) : dayItems);
   if (anecdote) await saveDayAnecdotes(tripId, [anecdote]);
   await trackServerEvent("ai_generation_completed", { kind: "day" });
   await notifyTripMembers(tripId, userId, "day_regenerated", day);

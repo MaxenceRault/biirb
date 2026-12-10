@@ -17,17 +17,18 @@ export type NotificationRow = {
 // Membres du voyage (propriétaire + membres) sauf l'auteur du changement. Même changement répété dans les 10 minutes
 // (même membre, même activité) et pas encore lu : une seule notification, pour ne pas inonder le centre.
 // Renvoie les destinataires réellement notifiés (doublons exclus) : seuls eux reçoivent aussi le push et l'email.
-export async function insertTripNotifications(tripId: number, actorId: string, kind: NotificationKind, detail: string | null): Promise<string[]> {
+// actorId null : changement sans auteur (décision d'un vote), tous les membres sont prévenus.
+export async function insertTripNotifications(tripId: number, actorId: string | null, kind: NotificationKind, detail: string | null): Promise<string[]> {
   const db = await getDb();
   const { rows } = await db.query<{ user_id: string }>(
     // Types explicites : chaque paramètre sert deux fois, Postgres ne doit pas en déduire deux types différents.
     `insert into notification (user_id, trip_id, actor_id, kind, detail)
      select r.user_id, $1::int, $2::uuid, $3::notification_kind, $4::varchar
      from (select user_id from trip where id = $1::int union select user_id from trip_member where trip_id = $1::int) r
-     where r.user_id <> $2::uuid
+     where r.user_id is distinct from $2::uuid
        and not exists (
          select 1 from notification n
-         where n.user_id = r.user_id and n.trip_id = $1::int and n.actor_id = $2::uuid and n.kind = $3::notification_kind
+         where n.user_id = r.user_id and n.trip_id = $1::int and n.actor_id is not distinct from $2::uuid and n.kind = $3::notification_kind
            and n.detail is not distinct from $4::varchar and n.read_at is null and n.created_at > now() - interval '10 minutes'
        )
      returning user_id`,
@@ -127,7 +128,7 @@ export async function findNotificationChannels(tripId: number, userIds: string[]
 }
 
 // Texte d'une notification envoyée hors de l'app : voyage (identifiant public) et nom du membre à l'origine.
-export async function findNotificationContext(tripId: number, actorId: string) {
+export async function findNotificationContext(tripId: number, actorId: string | null) {
   const db = await getDb();
   const { rows } = await db.query<{ trip_public_id: string; trip_title: string; actor_name: string | null }>(
     `select t.public_id as trip_public_id, t.title as trip_title, (select display_name from users where id = $2) as actor_name

@@ -770,8 +770,9 @@ export function buildOpenApiDocument() {
             200: json("Voyage à jour", tripDetail),
             404: error("Rien à annuler (aucun changement de Biirbou depuis 24 h)", ["NOTHING_TO_UNDO"]),
             409: error(
-              "Planning modifié à la main depuis ce changement, ou activité verrouillée que l'annulation supprimerait ou changerait : rien n'est restauré",
-              ["PLAN_CHANGED", "ITEM_LOCKED"],
+              "Planning modifié à la main depuis ce changement, activité verrouillée que l'annulation supprimerait ou changerait, " +
+                "ou décision du groupe (proposition votée dans un voyage à plusieurs) : rien n'est restauré",
+              ["PLAN_CHANGED", "ITEM_LOCKED", "VOTED_CHANGE"],
             ),
           },
           description:
@@ -1144,25 +1145,30 @@ export function buildOpenApiDocument() {
           description:
             "Propositions en attente de cette réponse, appliquées en une transaction : un seul « Annuler » les défait toutes. " +
             "Une proposition périmée (activité disparue ou gardée depuis) est refusée, les autres sont appliquées. " +
-            "404 si aucune n'est en attente, 409 SUGGESTION_OUTDATED si toutes sont périmées.",
+            "404 si aucune n'est en attente, 409 SUGGESTION_OUTDATED si toutes sont périmées. Voyage de groupe (deux membres ou " +
+            "plus) : « Voter pour tout », une voix pour chaque proposition en attente ; seul le vote décide.",
         }),
       },
       "/trips/{id}/suggestions/{suggestionId}": {
         patch: tripRoute("Accepter ou refuser une proposition de l'IA", {
           params: ["id", "suggestionId"],
           body: answerTripSuggestionSchema,
-          description: "Acceptée : l'activité est ajoutée au planning. 404 si la proposition a déjà reçu une réponse.",
+          description:
+            "Acceptée : l'activité est ajoutée au planning. 404 si la proposition a déjà reçu une réponse. Voyage de groupe : " +
+            "accepter ou refuser, c'est voter pour ou contre (voir /vote) ; un éditeur ne décide jamais seul.",
         }),
       },
       "/trips/{id}/suggestions/{suggestionId}/vote": {
-        put: tripRoute("Voter sur une proposition de Biirbou (voyage de groupe)", {
+        put: tripRoute("Voter sur une proposition (voyage de groupe)", {
           params: ["id", "suggestionId"],
           body: suggestionVoteSchema,
           description:
-            "Voix consultative d'un membre, lecteur compris (true : pour, false : contre) ; remplace sa voix précédente. Rien ne " +
-            "s'applique tout seul : un éditeur ou le propriétaire accepte ou refuse. Réponse : dernière page de la discussion, " +
-            "chaque proposition avec votes { in_favor, against, mine } (membres actuels seulement). 404 si la proposition " +
-            "n'est pas de ce voyage ou a déjà reçu une réponse.",
+            "Voix d'un membre, lecteur compris (true : pour, false : contre) ; remplace sa voix précédente. Le vote décide : " +
+            "majorité des membres actuels, appliquée dès qu'un camp ne peut plus perdre ; égalité tranchée par le camp du " +
+            "propriétaire. Fin du vote (vote_deadline) : 48 h au plus et avant le jour concerné, 30 min le jour même ; ensuite " +
+            "majorité des voix exprimées (égalité sans voix du propriétaire : refusée). Réponse : dernière page de la discussion, " +
+            "chaque proposition avec votes { in_favor, against, mine }, vote_deadline et decided_at. 404 si la proposition " +
+            "n'est pas de ce voyage, est déjà décidée ou si son vote est fini.",
         }),
         delete: tripRoute("Retirer sa voix sur une proposition", {
           params: ["id", "suggestionId"],
@@ -1181,7 +1187,14 @@ export function buildOpenApiDocument() {
         }),
       },
       "/trips/{id}/items": {
-        post: tripRoute("Ajouter une activité", { body: createTripItemSchema, ok: { 201: json("Voyage à jour", tripDetail) } }),
+        post: tripRoute("Ajouter une activité", {
+          body: createTripItemSchema,
+          ok: {
+            201: json("Voyage à jour (proposed: false)", tripDetail),
+            202: json("Voyage de groupe : ajout mis au vote avec la voix « pour » de son auteur, rien n'est encore ajouté (proposed: true)", tripDetail),
+            409: error("Activité refusée par le vote du groupe il y a moins de 7 jours", ["VOTE_REFUSED"]),
+          },
+        }),
       },
       "/trips/{id}/items/{itemId}": {
         patch: tripRoute("Modifier une activité", {
@@ -1191,12 +1204,17 @@ export function buildOpenApiDocument() {
           description:
             "pinned : activité verrouillée (cadenas) ; Biirbou ne la modifie ni ne la supprime jamais (discussion, jour re-généré, voyage réimaginé). Verrouillée, seul { pinned: false } est accepté : tout autre champ (couleur comprise) → 409 ITEM_LOCKED. " +
             "outdoor : activité en extérieur (alerte météo), null : inconnu ; seul, il ne rend pas l'activité « manuel » et ne notifie pas. " +
-            "Titre changé sans outdoor : l'indication de Biirbou est effacée (null).",
+            "Titre changé sans outdoor : l'indication de Biirbou est effacée (null). Voyage de groupe : un changement du contenu " +
+            "(jour, heure, durée, titre, description, catégorie) est mis au vote (202, proposed: true) ; couleur, verrou et extérieur " +
+            "s'appliquent tout de suite. Activité visée par un vote en cours : ni modifiée ni verrouillée (409 VOTE_PENDING) ; " +
+            "titre refusé par le groupe depuis moins de 7 jours : 409 VOTE_REFUSED.",
         }),
         delete: tripRoute("Supprimer une activité", {
           params: ["id", "itemId"],
           versioned: true,
-          description: "Activité verrouillée → 409 ITEM_LOCKED (la déverrouiller d'abord).",
+          description:
+            "Activité verrouillée → 409 ITEM_LOCKED (la déverrouiller d'abord). Voyage de groupe : suppression mise au vote " +
+            "(202, proposed: true), 409 VOTE_PENDING si un vote vise déjà cette activité.",
         }),
       },
       "/trips/{id}/items/{itemId}/note": {

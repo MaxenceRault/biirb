@@ -75,7 +75,7 @@ export async function unsubscribePush(userId: string, endpoint: string) {
 }
 
 // Jamais bloquant : le changement est déjà enregistré, une notification manquée ne doit pas le faire échouer.
-export async function notifyTripMembers(tripId: number, actorId: string, kind: NotificationKind, detail: string | null = null) {
+export async function notifyTripMembers(tripId: number, actorId: string | null, kind: NotificationKind, detail: string | null = null) {
   try {
     const recipients = await insertTripNotifications(tripId, actorId, kind, detail?.slice(0, NOTIFICATION_DETAIL_MAX) ?? null);
     if (recipients.length > 0) await sendOutsideApp(tripId, actorId, kind, detail, recipients);
@@ -86,7 +86,7 @@ export async function notifyTripMembers(tripId: number, actorId: string, kind: N
 
 // Push et email pour les membres qui les ont choisis sur ce voyage. Attendus (Cloud Run coupe le CPU après la réponse),
 // mais chaque envoi échoue seul : jamais d'erreur renvoyée au membre qui a fait le changement.
-async function sendOutsideApp(tripId: number, actorId: string, kind: NotificationKind, detail: string | null, recipients: string[]) {
+async function sendOutsideApp(tripId: number, actorId: string | null, kind: NotificationKind, detail: string | null, recipients: string[]) {
   const pushConfig = getPushConfig();
   const mailConfig = getMailConfig();
   if (!pushConfig && !mailConfig) return;

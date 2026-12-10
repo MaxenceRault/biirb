@@ -197,12 +197,7 @@ function Profile({
         </ProfileStats>
       </ProfileHeader>
 
-      <ProfileWorldMap countries={profile.world.countries} cities={profile.world.cities} />
-
-      <ProfileBadgePicker onChange={(badge) => applyUser({ ...user, badge })} />
-
-      <CreatorPanel creator={profile.creator} />
-
+      {/* Juste sous l'en-tête et son bouton « Modifier » : le formulaire s'ouvre là où on l'a demandé. */}
       {saved && (
         <p role="status" className="-mt-6 text-body-md text-ink-soft">
           {t("form.saved")}
@@ -222,6 +217,12 @@ function Profile({
           <DeleteAccountSection />
         </>
       )}
+
+      <ProfileWorldMap countries={profile.world.countries} cities={profile.world.cities} />
+
+      <ProfileBadgePicker onChange={(badge) => applyUser({ ...user, badge })} />
+
+      <CreatorPanel creator={profile.creator} />
 
       <section className="flex flex-col gap-6">
         <div

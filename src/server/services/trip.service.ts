@@ -23,6 +23,8 @@ import { findGroupPreferences } from "@/server/repositories/trip-group.repositor
 import { findTravelProfile } from "@/server/repositories/travel-profile.repository";
 import { GROUP_MIN_ANSWERS, groupSynthesis, type GroupSynthesis } from "@/lib/tripGroup";
 import { recordAiFilterBlock } from "@/server/repositories/ai-filter.repository";
+import { groupVotes, isGroupTrip, openVoteTargets, proposeChange, refusedByGroup, settleExpiredVotes } from "@/server/services/trip-vote.service";
+import { type TripProposal } from "@/server/repositories/trip.repository";
 
 export class TripError extends Error {
   constructor(
@@ -58,6 +60,11 @@ export class TripError extends Error {
       | "JOURNAL_LOCKED"
       // Plus d'un mois après la fin : carnet, avis et retour figés.
       | "AFTER_TRIP_CLOSED"
+      // Vote du groupe : activité visée par un vote en cours, ajout refusé récemment par le groupe, ou « Annuler » d'une
+      // décision du groupe.
+      | "VOTE_PENDING"
+      | "VOTE_REFUSED"
+      | "VOTED_CHANGE"
       // Quota IA (ai-quota.service).
       | "FORBIDDEN"
       | "AI_DISABLED"
@@ -102,6 +109,8 @@ export async function getCurrentTrip(userId: string, day: string) {
 // pass : état du pass voyage ; mapsUrls (itinéraire de chaque jour) seulement avec le pass.
 export async function getTrip(userId: string, tripId: number) {
   const { trip, role } = await findTripFor(userId, tripId, "viewer");
+  // Votes arrivés à leur fin : décidés (et appliqués) avant d'afficher le planning.
+  await settleExpiredVotes(tripId, () => planLock(trip).lockedBefore);
   const [items, tasks, pass, change, spending, impacts, lodgings, journal, feedback, story, group] = await Promise.all([
     findTripItems(tripId),
     findTripTasks(tripId),
@@ -117,7 +126,8 @@ export async function getTrip(userId: string, tripId: number) {
     tripGroup(tripId, userId),
   ]);
   const lock = planLock(trip, items);
-  const undo = change && !undoLocked(lock, change.created_at) ? change : null;
+  // Voyage de groupe : une décision du groupe (proposition votée) ne s'annule pas.
+  const undo = change && !undoLocked(lock, change.created_at) && !(group && change.kind === "suggestion") ? change : null;
   const currency = spending?.currency ?? "EUR";
   return {
     trip: publicTrip(trip),
@@ -195,6 +205,7 @@ export async function undoPlanChange(userId: string, tripId: number) {
   if (lock.frozen) throw new TripError("TRIP_FROZEN");
   const change = await findUndoablePlanChange(tripId);
   if (change && undoLocked(lock, change.created_at)) throw new TripError("PAST_LOCKED");
+  if (change?.kind === "suggestion" && (await isGroupTrip(tripId))) throw new TripError("VOTED_CHANGE");
   const result = await undoLastPlanChange(tripId);
   if (result === "none") throw new TripError("NOTHING_TO_UNDO");
   if (result === "changed") throw new TripError("PLAN_CHANGED");
@@ -262,9 +273,16 @@ export async function addTripItem(userId: string, tripId: number, input: CreateT
   if (!isDuringTrip(trip.start_date, trip.end_date, input.day)) throw new TripError("INVALID_INPUT");
   requireEditable(trip);
 
-  await insertTripItem(tripId, { ...input, start_time: input.startTime, duration_minutes: input.durationMinutes ?? null });
+  const fields = { ...input, start_time: input.startTime, duration_minutes: input.durationMinutes ?? null };
+  if (await isGroupTrip(tripId)) {
+    if ((await refusedByGroup(tripId)).matches(fields)) throw new TripError("VOTE_REFUSED");
+    const proposal: TripProposal = { ...fields, outdoor: input.outdoor ?? null, source_post_id: null, place_name: null, action: "add", target_item_id: null };
+    await proposeChange(userId, tripId, proposal, planLock(trip), null);
+    return { ...(await getTrip(userId, tripId)), proposed: true };
+  }
+  await insertTripItem(tripId, fields);
   await notifyTripMembers(tripId, userId, "item_added", input.title);
-  return getTrip(userId, tripId);
+  return { ...(await getTrip(userId, tripId)), proposed: false };
 }
 
 export async function updateTripItem(userId: string, tripId: number, itemId: number, input: UpdateTripItemInput, expectedVersion?: number) {
@@ -275,6 +293,23 @@ export async function updateTripItem(userId: string, tripId: number, itemId: num
   const { startTime, durationMinutes, ...fields } = input;
   // Contenu changé à la main (pas seulement la couleur, l'épingle ou l'extérieur) : l'activité n'est plus celle proposée par Biirbou.
   const edited = Object.keys(input).some((key) => key !== "color" && key !== "pinned" && key !== "outdoor");
+  if (await isGroupTrip(tripId)) {
+    // Verrouiller une activité visée par un vote bloquerait la décision du groupe.
+    const targets = edited || input.pinned ? await openVoteTargets(tripId) : null;
+    if (targets?.has(itemId)) throw new TripError("VOTE_PENDING");
+    if (edited) {
+      const proposal = await proposedUpdate(tripId, itemId, input, expectedVersion);
+      if (proposal) {
+        await proposeChange(userId, tripId, proposal.change, planLock(trip), proposal.targetDay);
+        return { ...(await getTrip(userId, tripId)), proposed: true };
+      }
+      // Contenu inchangé : seuls la couleur, l'épingle ou l'extérieur s'appliquent, sans vote.
+      const { color, pinned, outdoor } = input;
+      const rest = Object.fromEntries(Object.entries({ color, pinned, outdoor }).filter(([, value]) => value !== undefined));
+      if (Object.keys(rest).length === 0) return { ...(await getTrip(userId, tripId)), proposed: false };
+      return updateTripItem(userId, tripId, itemId, rest, expectedVersion);
+    }
+  }
   // Verrouillée : seul le déverrouillage passe (vérifié dans la même requête que l'écriture).
   const unlockOnly = Object.keys(input).every((key) => key === "pinned");
   const result = await updateTripItemRow(
@@ -294,7 +329,43 @@ export async function updateTripItem(userId: string, tripId: number, itemId: num
   if (result === "conflict") throw new TripError("CONFLICT");
   // Couleur, épingle ou extérieur seuls : pas un changement du programme.
   if (edited) await notifyTripMembers(tripId, userId, "item_updated", input.title ?? (await findTripItemTitle(tripId, itemId)));
-  return getTrip(userId, tripId);
+  return { ...(await getTrip(userId, tripId)), proposed: false };
+}
+
+// Activité de CE voyage que le groupe peut encore changer par un vote (ni verrouillée, ni modifiée depuis la version lue).
+async function votableItem(tripId: number, itemId: number, expectedVersion?: number) {
+  const item = (await findTripItems(tripId)).find((candidate) => candidate.id === itemId);
+  if (!item) throw new TripError("NOT_FOUND");
+  if (item.pinned) throw new TripError("ITEM_LOCKED");
+  if (expectedVersion !== undefined && item.version !== expectedVersion) throw new TripError("CONFLICT");
+  return item;
+}
+
+// Modification d'une activité dans un voyage de groupe : l'activité entière telle qu'elle serait (le vote l'applique
+// d'un bloc) ; null si rien ne change dans le contenu (formulaire renvoyé tel quel).
+async function proposedUpdate(tripId: number, itemId: number, input: UpdateTripItemInput, expectedVersion?: number) {
+  const item = await votableItem(tripId, itemId, expectedVersion);
+  const next = {
+    day: input.day ?? item.day,
+    start_time: input.startTime ?? item.start_time,
+    duration_minutes: input.durationMinutes !== undefined ? input.durationMinutes : item.duration_minutes,
+    title: input.title ?? item.title,
+    description: input.description !== undefined ? input.description : item.description,
+    category: input.category ?? item.category,
+  };
+  if ((Object.keys(next) as (keyof typeof next)[]).every((key) => next[key] === item[key])) return null;
+  const renamed = next.title !== item.title;
+  if (renamed && (await refusedByGroup(tripId)).matches({ title: next.title })) throw new TripError("VOTE_REFUSED");
+  // Titre changé : le lieu et l'extérieur donnés par Biirbou ne correspondent plus (comme une modification directe).
+  const change: TripProposal = {
+    ...next,
+    outdoor: input.outdoor !== undefined ? input.outdoor : renamed ? null : item.outdoor,
+    place_name: renamed ? null : item.place_name,
+    source_post_id: item.source_post?.id ?? null,
+    action: "update",
+    target_item_id: item.id,
+  };
+  return { change, targetDay: item.day };
 }
 
 // Note d'une activité (éditeurs) : texte du voyageur, affiché comme texte, jamais envoyé à Biirbou. Permise sur une activité
@@ -306,14 +377,22 @@ export async function setTripItemNote(userId: string, tripId: number, itemId: nu
 }
 
 export async function deleteTripItem(userId: string, tripId: number, itemId: number, expectedVersion?: number) {
-  requireEditable((await findTripFor(userId, tripId, "editor")).trip);
+  const { trip } = await findTripFor(userId, tripId, "editor");
+  requireEditable(trip);
+  if (await isGroupTrip(tripId)) {
+    if ((await openVoteTargets(tripId)).has(itemId)) throw new TripError("VOTE_PENDING");
+    const item = await votableItem(tripId, itemId, expectedVersion);
+    const change: TripProposal = { ...item, source_post_id: item.source_post?.id ?? null, action: "delete", target_item_id: item.id };
+    await proposeChange(userId, tripId, change, planLock(trip), null);
+    return { ...(await getTrip(userId, tripId)), proposed: true };
+  }
   const title = await findTripItemTitle(tripId, itemId);
   const result = await deleteTripItemRow(tripId, itemId, expectedVersion);
   if (result === "not_found") throw new TripError("NOT_FOUND");
   if (result === "locked") throw new TripError("ITEM_LOCKED");
   if (result === "conflict") throw new TripError("CONFLICT");
   await notifyTripMembers(tripId, userId, "item_deleted", title);
-  return getTrip(userId, tripId);
+  return { ...(await getTrip(userId, tripId)), proposed: false };
 }
 
 export async function addTripTask(userId: string, tripId: number, label: string) {
@@ -353,6 +432,8 @@ async function tripGroup(tripId: number, userId: string) {
     // Pas encore réglées : style de voyage choisi à l'accueil (/welcome), pour préremplir ; jamais compté sans enregistrer.
     suggested: mine ? null : ((await findTravelProfile(userId))?.style ?? null),
     synthesis: groupSynthesis(answers),
+    // Votes en cours et résultats récents : le groupe décide de chaque proposition.
+    votes: await groupVotes(tripId, userId),
   };
 }
 

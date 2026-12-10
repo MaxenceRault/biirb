@@ -168,6 +168,18 @@ export type TripSuggestionRow = Omit<TripItemRow, "color" | "origin"> & {
   status: TripSuggestionStatus;
   action: TripSuggestionAction;
   target: { id: number; day: string; start_time: string; title: string } | null;
+  // Vote du groupe : fin du vote (null : pas mise au vote) et moment de la décision (null : en attente ou plus applicable).
+  vote_deadline: string | null;
+  decided_at: string | null;
+};
+
+// Proposition d'une activité : mêmes champs que trip_item, plus l'action et l'activité visée.
+export type TripProposal = TripItemFields & {
+  source_post_id: number | null;
+  place_name: string | null;
+  outdoor: boolean | null;
+  action: TripSuggestionAction;
+  target_item_id: number | null;
 };
 
 export type TripMessageRow = {
@@ -200,13 +212,8 @@ export type NewTripExchange = {
   user_content: string;
   assistant_content: string;
   off_topic: boolean;
-  suggestions: (TripItemFields & {
-    source_post_id: number | null;
-    place_name: string | null;
-    outdoor: boolean | null;
-    action: TripSuggestionAction;
-    target_item_id: number | null;
-  })[];
+  // vote_deadline : voyage de groupe, la proposition est mise au vote dès sa création.
+  suggestions: (TripProposal & { vote_deadline: Date | null })[];
   disruption?: TripDisruptionRecord | null;
 };
 
@@ -647,6 +654,7 @@ export async function findTripMessages(tripId: number, before?: number): Promise
          (select json_agg(json_build_object(
              'id', s.id, 'day', to_char(s.day, 'YYYY-MM-DD'), 'start_time', to_char(s.start_time, 'HH24:MI'), 'duration_minutes', s.duration_minutes,
              'title', s.title, 'description', s.description, 'category', s.category, 'status', s.status, 'action', s.action,
+             'vote_deadline', s.vote_deadline, 'decided_at', s.decided_at,
              'source_post', case when p.id is null then null else json_build_object('id', p.id, 'title', p.title, 'slug', p.slug) end,
              'target', case when t.id is null then null else json_build_object(
                'id', t.id, 'day', to_char(t.day, 'YYYY-MM-DD'), 'start_time', to_char(t.start_time, 'HH24:MI'), 'title', t.title) end
@@ -722,9 +730,9 @@ export async function insertTripExchange(tripId: number, authorId: string, excha
     if (suggestions.length > 0) {
       await client.query(
         `insert into trip_suggestion (trip_id, message_id, day, start_time, title, description, category, source_post_id, action, target_item_id,
-           place_name, duration_minutes, outdoor)
+           place_name, duration_minutes, outdoor, vote_deadline)
          select $1, $2, * from unnest($3::date[], $4::time[], $5::varchar[], $6::varchar[], $7::trip_item_category[], $8::int[],
-           $9::trip_suggestion_action[], $10::int[], $11::varchar[], $12::smallint[], $13::boolean[])`,
+           $9::trip_suggestion_action[], $10::int[], $11::varchar[], $12::smallint[], $13::boolean[], $14::timestamptz[])`,
         [
           tripId,
           rows[0].id,
@@ -739,6 +747,7 @@ export async function insertTripExchange(tripId: number, authorId: string, excha
           suggestions.map((item) => item.place_name),
           suggestions.map((item) => item.duration_minutes),
           suggestions.map((item) => item.outdoor),
+          suggestions.map((item) => item.vote_deadline),
         ],
       );
     }
@@ -824,6 +833,110 @@ export async function acceptMessageSuggestions(tripId: number, messageId: number
   }
 }
 
+export type VoteTally = { members: number; in_favor: number; against: number; owner_vote: boolean | null; expired: boolean };
+export type VoteOutcome = { outcome: "accepted" | "rejected" | "outdated"; title: string };
+
+// Proposition d'un membre dans un voyage de groupe, mise au vote avec sa voix « pour ».
+export async function insertMemberProposal(tripId: number, proposerId: string, proposal: TripProposal, voteDeadline: Date): Promise<number> {
+  const client = await (await getDb()).connect();
+  try {
+    await client.query("begin");
+    const { rows } = await client.query<{ id: number }>(
+      `insert into trip_suggestion (trip_id, proposer_id, day, start_time, title, description, category, source_post_id, action, target_item_id,
+         place_name, duration_minutes, outdoor, vote_deadline)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       returning id`,
+      [
+        tripId,
+        proposerId,
+        proposal.day,
+        proposal.start_time,
+        proposal.title,
+        proposal.description,
+        proposal.category,
+        proposal.source_post_id,
+        proposal.action,
+        proposal.target_item_id,
+        proposal.place_name,
+        proposal.duration_minutes,
+        proposal.outdoor,
+        voteDeadline,
+      ],
+    );
+    await client.query("insert into trip_suggestion_vote (suggestion_id, user_id, vote) values ($1, $2, true)", [rows[0].id, proposerId]);
+    await client.query("commit");
+    return rows[0].id;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+// Décision d'un vote ouvert, proposition verrouillée : deux lectures simultanées ne décident jamais deux fois. decide :
+// règle du service (null : pas encore décidé), appliquée aux voix des membres actuels. Adoptée : appliquée au planning
+// dans la même transaction ; "outdated" si elle ne s'applique plus (activité disparue, gardée, jour passé).
+export async function settleSuggestionVote(
+  tripId: number,
+  suggestionId: number,
+  decide: (tally: VoteTally) => boolean | null,
+  lockedBefore: string | null,
+): Promise<VoteOutcome | null> {
+  const client = await (await getDb()).connect();
+  try {
+    await client.query("begin");
+    const { rows } = await client.query<{ action: TripSuggestionAction; target_item_id: number | null; title: string; expired: boolean }>(
+      `select action, target_item_id, title, vote_deadline <= now() as expired from trip_suggestion
+       where id = $1 and trip_id = $2 and status = 'pending' and vote_deadline is not null
+       for update`,
+      [suggestionId, tripId],
+    );
+    const suggestion = rows[0];
+    if (!suggestion) {
+      await client.query("rollback");
+      return null;
+    }
+    const { rows: tallies } = await client.query<Omit<VoteTally, "expired">>(
+      `with members as (select t.user_id from trip t where t.id = $2 union select m.user_id from trip_member m where m.trip_id = $2)
+       select (select count(*)::int from members) as members,
+         (count(*) filter (where v.vote))::int as in_favor,
+         (count(*) filter (where not v.vote))::int as against,
+         bool_or(v.vote) filter (where v.user_id = (select t.user_id from trip t where t.id = $2)) as owner_vote
+       from trip_suggestion_vote v
+       where v.suggestion_id = $1 and v.user_id in (select user_id from members)`,
+      [suggestionId, tripId],
+    );
+    const accepted = decide({ ...tallies[0], expired: suggestion.expired });
+    if (accepted === null) {
+      await client.query("rollback");
+      return null;
+    }
+    const finish = (status: TripSuggestionStatus, decided: boolean) =>
+      client.query(`update trip_suggestion set status = $2, decided_at = ${decided ? "now()" : "null"} where id = $1`, [suggestionId, status]);
+    if (!accepted) {
+      await finish("rejected", true);
+      await client.query("commit");
+      return { outcome: "rejected", title: suggestion.title };
+    }
+    const before = await beginPlanChange(client, tripId, "suggestion");
+    if (!(await applySuggestion(client, tripId, suggestionId, suggestion, lockedBefore))) {
+      await finish("rejected", false);
+      await client.query("commit");
+      return { outcome: "outdated", title: suggestion.title };
+    }
+    await endPlanChange(client, tripId, "suggestion", before, suggestionId);
+    await finish("accepted", true);
+    await client.query("commit");
+    return { outcome: "accepted", title: suggestion.title };
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 // L'activité visée doit appartenir au même voyage (la proposition vient de l'IA : jamais d'id d'un autre voyage).
 async function applySuggestion(
   client: PoolClient,
@@ -832,10 +945,12 @@ async function applySuggestion(
   { action, target_item_id: targetId }: { action: TripSuggestionAction; target_item_id: number | null },
   lockedBefore: string | null,
 ): Promise<boolean> {
+  // Proposition d'un membre (voyage de groupe) : saisie à la main, l'activité reste « manuel » une fois votée.
   if (action === "add") {
     const { rowCount } = await client.query(
-      `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes, outdoor)
-       select trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes, outdoor
+      `insert into trip_item (trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes, outdoor, origin)
+       select trip_id, day, start_time, title, description, category, source_post_id, place_name, duration_minutes, outdoor,
+         (case when proposer_id is null then 'ai' else 'manual' end)::trip_item_origin
        from trip_suggestion where id = $1 and ($2::date is null or day >= $2)`,
       [suggestionId, lockedBefore],
     );
@@ -853,7 +968,8 @@ async function applySuggestion(
   const { rowCount } = await client.query(
     `update trip_item i
      set day = s.day, start_time = s.start_time, duration_minutes = s.duration_minutes, title = s.title, description = s.description, category = s.category,
-       source_post_id = s.source_post_id, place_name = s.place_name, outdoor = s.outdoor, origin = 'ai', version = i.version + 1
+       source_post_id = s.source_post_id, place_name = s.place_name, outdoor = s.outdoor,
+       origin = (case when s.proposer_id is null then 'ai' else 'manual' end)::trip_item_origin, version = i.version + 1
      from trip_suggestion s
      where s.id = $1 and i.id = $2 and i.trip_id = $3 and not i.pinned
        and ($4::date is null or (i.day >= $4 and s.day >= $4))`,

@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TripPreferenceSliders } from "@/components/TripPreferenceSliders";
+import type { GroupVote } from "@/components/TripGroupVotes";
 import type { GroupSynthesis } from "@/lib/tripGroup";
 import type { TripPreferences } from "@/schemas/trip.schema";
 
 // Renvoyé par GET /trips/[id] (null : voyage à un seul membre). suggested : style choisi à l'accueil, pour préremplir.
-export type TripGroupData = { members: number; mine: TripPreferences | null; suggested: TripPreferences | null; synthesis: GroupSynthesis };
+// votes : propositions au vote du groupe (en cours, puis résultats récents).
+export type TripGroupData = { members: number; mine: TripPreferences | null; suggested: TripPreferences | null; synthesis: GroupSynthesis; votes: GroupVote[] };
 
 // Voyage de groupe (#44, #45) : chacun règle les mêmes curseurs qu'à la création (jamais de texte ni de donnée de santé) ;
 // synthèse anonyme (nombres, jamais qui a choisi quoi), la même que celle que reçoit Biirbou, qui propose des compromis

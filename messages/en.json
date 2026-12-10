@@ -17,7 +17,7 @@
     "plan": "Plan",
     "login": "Log in",
     "accountMenu": "Account menu",
-    "settings": "Settings",
+    "profile": "Profile",
     "passes": "My trip passes",
     "logout": "Log out",
     "logoutFailed": "Couldn't log out: check your connection and try again.",
@@ -808,6 +808,12 @@
         "edit": "Edit",
         "delete": "Delete"
       },
+      "propose": "Propose to the group",
+      "proposeDeleteConfirm": {
+        "title": "Propose removing this activity?",
+        "message": "The group votes: “{title}” will be removed only if the majority agrees.",
+        "action": "Propose"
+      },
       "deleteConfirm": {
         "title": "Delete this activity?",
         "message": "“{title}” will be removed from the schedule. This deletion can't be undone.",
@@ -851,6 +857,7 @@
     },
     "chat": {
       "acceptAll": "Accept all ({count})",
+      "voteAll": "Vote for all ({count})",
       "disruption": {
         "label": "Hiccup spotted by Biirbou",
         "day": "day {number} ({date})",
@@ -876,12 +883,6 @@
       "suggestionWhen": "Day {number} · {date} · {time}",
       "yes": "Yes",
       "no": "No",
-      "vote": {
-        "label": "Travelers' opinions",
-        "inFavor": "For · {count}",
-        "against": "Against · {count}",
-        "hint": "The group's opinion: an editor decides."
-      },
       "rejected": "Declined",
       "actions": {
         "add": "Addition",
@@ -969,6 +970,9 @@
       "PASS_REQUIRED": "This feature is part of the trip pass.",
       "PASS_ALREADY_ACTIVE": "This trip already has the trip pass.",
       "PASS_UNAVAILABLE": "The trip pass isn't on sale at the moment.",
+      "VOTE_PENDING": "The group is already voting on a change to this activity: wait for the decision.",
+      "VOTE_REFUSED": "The group rejected this activity less than 7 days ago.",
+      "VOTED_CHANGE": "A group decision can't be undone: propose a new change to a vote.",
       "SUGGESTION_OUTDATED": "This suggestion is no longer valid: the activity it concerns has been edited or deleted in the meantime.",
       "NOTHING_TO_UNDO": "There's nothing left to undo: the 24-hour window has passed.",
       "PLAN_CHANGED": "The schedule has been edited since: this change by Biirbou can no longer be undone.",
@@ -1274,6 +1278,23 @@
       "duplicate": "Already on the schedule: “{title}”, day {number} at {time}.",
       "maybeDuplicate": "Possible duplicate of “{title}”, day {number} at {time}.",
       "sameTime": "At the same time as “{title}”."
+    },
+    "groupVotes": {
+      "title": "{count, plural, =0 {Group votes} one {# open vote} other {# open votes}}",
+      "rule": "The group decides: majority of the {members} travelers, viewers included; in a tie, the owner's choice wins.",
+      "label": "My vote",
+      "inFavor": "For · {count}",
+      "against": "Against · {count}",
+      "endsIn": "Voting ends {when}",
+      "passed": "Approved by the group",
+      "rejected": "Rejected by the group",
+      "outdated": "No longer applicable",
+      "by": "Proposed by {name}",
+      "byBiirbou": "Proposed by Biirbou",
+      "item": "Vote in progress",
+      "itemHint": "The group is voting on a change to this activity: it stays as it is until the decision.",
+      "proposed": "Sent to a group vote: the change will apply if the majority agrees.",
+      "proposedClose": "Close"
     },
     "group": {
       "title": "Group wishes",
@@ -1825,7 +1846,10 @@
       "item_added": "{actor} added “{detail}” to “{trip}”.",
       "item_updated": "{actor} edited “{detail}” in “{trip}”.",
       "item_deleted": "{actor} removed “{detail}” from “{trip}”.",
-      "trip_updated": "{actor} changed the title or budget of “{trip}”."
+      "trip_updated": "{actor} changed the title or budget of “{trip}”.",
+      "vote_opened": "{actor} put “{detail}” to a vote in “{trip}”.",
+      "vote_passed": "The group approved “{detail}” in “{trip}”.",
+      "vote_rejected": "The group rejected “{detail}” in “{trip}”."
     }
   },
   "NotificationEmail": {
@@ -1840,7 +1864,10 @@
       "item_added": "A member added an activity to one of your trips.",
       "item_updated": "A member edited an activity in one of your trips.",
       "item_deleted": "A member removed an activity from one of your trips.",
-      "trip_updated": "A member changed the title or budget of one of your trips."
+      "trip_updated": "A member changed the title or budget of one of your trips.",
+      "vote_opened": "A member put a change to a vote in one of your trips.",
+      "vote_passed": "The group approved a proposal in one of your trips.",
+      "vote_rejected": "The group rejected a proposal in one of your trips."
     }
   },
   "DateRangePicker": {

@@ -111,8 +111,8 @@ function AccountMenu({ user }: { user: SessionUser }) {
             <p className="text-body-sm text-ink-soft/70">@{user.username}</p>
           </div>
           <Link href="/profile" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink">
-            <Icon name="settings" className="size-4" />
-            {t("settings")}
+            <Icon name="person" className="size-4" />
+            {t("profile")}
           </Link>
           <Link href="/passes" className="flex items-center gap-2 px-3 py-2 text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink">
             <Icon name="sparkles" className="size-4" />
