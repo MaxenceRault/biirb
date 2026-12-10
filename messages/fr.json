@@ -1283,7 +1283,7 @@
     },
     "groupVotes": {
       "title": "{count, plural, =0 {Votes du groupe} one {# vote en cours} other {# votes en cours}}",
-      "rule": "Le groupe décide : majorité des {members} voyageurs, lecteurs compris ; en cas d'égalité, le choix du propriétaire l'emporte.",
+      "rule": "Le groupe décide : rien ne s'applique avant que les {members} voyageurs aient voté, lecteurs compris (ou à la fin du vote). La majorité l'emporte ; en cas d'égalité, le choix du propriétaire.",
       "label": "Mon vote",
       "inFavor": "Pour · {count}",
       "against": "Contre · {count}",

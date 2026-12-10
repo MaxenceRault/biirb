@@ -66,11 +66,16 @@ test.describe("Voyage de groupe", () => {
     };
     const hasCruise = async () => (await getTrip(request, owner, tripId)).items.some((item: { title: string }) => item.title === "Croisière de test");
 
-    // Un lecteur pour, le propriétaire n'a pas voté : il peut encore faire égalité et la trancher, rien n'est décidé.
+    // Voyage à deux : le propriétaire vote pour seul, rien ne s'applique tant que l'autre n'a pas voté.
+    expect(await current(await vote(owner, true))).toMatchObject({ status: "pending", votes: { in_favor: 1, against: 0, mine: true } });
+    expect(await hasCruise()).toBe(false);
+    expect(await current(await vote(owner, null))).toMatchObject({ status: "pending", votes: { in_favor: 0 } });
+
+    // Un lecteur pour, le propriétaire n'a pas voté : tant que tout le monde n'a pas voté, rien n'est décidé.
     expect(await current(await vote(friend, true))).toMatchObject({ status: "pending", votes: { in_favor: 1, against: 0, mine: true } });
     expect(await current(await vote(friend, null))).toMatchObject({ status: "pending", votes: { in_favor: 0, against: 0, mine: null } });
     expect(await current(await vote(friend, true))).toMatchObject({ status: "pending" });
-    // Refuser (éditeur), c'est voter contre : 1 contre 1, le camp du propriétaire gagne, même face à un « oui » d'éditeur ensuite.
+    // Refuser (éditeur), c'est voter contre : tout le monde a voté, 1 contre 1, le camp du propriétaire gagne ; un « oui » ensuite ne change rien.
     expect((await request.patch(`/api/v1/trips/${tripId}/suggestions/${suggestion.id}`, { headers: auth(owner), data: { accepted: false } })).ok()).toBe(true);
     expect(await hasCruise()).toBe(false);
     expect((await request.patch(`/api/v1/trips/${tripId}/suggestions/${suggestion.id}`, { headers: auth(owner), data: { accepted: true } })).status()).toBe(404);
@@ -114,10 +119,11 @@ test.describe("Voyage de groupe", () => {
     const addVote = await pending();
     expect(addVote).toMatchObject({ action: "add", in_favor: 1, against: 0, mine: null });
 
-    // 1 pour, 1 contre, le propriétaire peut encore trancher ; il vote pour : 2 contre 1, ajoutée (saisie à la main).
-    expect((await vote(reader, addVote.id, false)).ok()).toBe(true);
-    expect(await picnic()).toBeUndefined();
+    // Le propriétaire vote pour : 2 pour sur 3, mais le lecteur n'a pas voté, rien ne s'applique (pas de décision seul).
     expect((await vote(owner, addVote.id, true)).ok()).toBe(true);
+    expect(await picnic()).toBeUndefined();
+    // Tout le monde a voté : 2 contre 1, ajoutée (saisie à la main).
+    expect((await vote(reader, addVote.id, false)).ok()).toBe(true);
     const item = await picnic();
     expect(item).toMatchObject({ origin: "manual" });
 
