@@ -157,7 +157,7 @@ src/
 │   ├── LandingCopilotDemo.tsx # Démo « Biirbou, ton copilote » de l'accueil (client) : Accepter / Refuser cliquables, Biirbou réfléchit puis répond (content ou déçu) comme dans le panneau du planning ; rien n'est envoyé, « Rejouer » remet la démo
 │   ├── InstallAppButton.tsx   # « Installer l'app » dans le dernier bloc de l'accueil (client) : installation en un clic (Chrome, Edge, Android) ou explication (iPhone, iPad), masqué si installée ou non compatible
 │   ├── CreateTripLink.tsx     # Bouton « Créer mon voyage gratuitement » (visiteur → inscription puis /planner, mesuré : create_trip_clicked)
-│   ├── HomeSidebar.tsx        # Colonnes latérales d'Explorer (grand écran) : types de récit (toutes les pastilles, sans repli, tri gardé), destinations tendance, invitation au planificateur
+│   ├── HomeSidebar.tsx        # Colonnes latérales d'Explorer (grand écran) : types de récit (les 6 premiers, les autres repliés dans un `<details>` natif ouvert d'office si le type choisi y est, tri gardé), destinations tendance, invitation au planificateur
 │   ├── FeedSortControl.tsx    # Tri du fil d'Explorer (client) : onglets dès la tablette, liste native sur téléphone ; garde le type de récit
 │   ├── FeedFilterLink.tsx     # Lien de filtre du feed (type de récit, client) : ne remonte pas en haut de la page, revient au début du feed s'il est hors écran
 │   ├── BackToTop.tsx          # Bouton « Revenir en haut » de l'accueil (desktop, client : apparaît après défilement)

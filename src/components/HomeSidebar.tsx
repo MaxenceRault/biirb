@@ -25,33 +25,52 @@ function SidebarSection({ title, children }: { title: string; children: ReactNod
   );
 }
 
-// Colonne de gauche (grand écran) : tous les types de récit d'un coup, en liste compacte, sans rien à déplier ; le tri choisi
-// est gardé. active : undefined = tous les récits ; null = aucun (résultats de recherche).
+// Types visibles d'office (« Tous les récits » compris) ; les autres se déplient.
+const ARCHETYPES_SHOWN = 6;
+
+// Colonne de gauche (grand écran) : les premiers types de récit, puis les autres repliés (<details> natif, sans script ;
+// ouvert d'office si le type choisi est dedans). Le tri choisi est gardé. active : undefined = tous les récits ; null =
+// aucun (résultats de recherche).
 export function HomeArchetypeNav({ archetypes, active, sort }: { archetypes: Archetype[]; active: string | null | undefined; sort: FeedSort }) {
   const t = useTranslations("Home");
   const links = [
     { key: "all", label: t("allArchetypes"), href: exploreHref({ sort }), isActive: active === undefined },
     ...archetypes.map(({ slug, label }) => ({ key: slug, label, href: exploreHref({ archetype: slug, sort }), isActive: active === slug })),
   ];
+  const shown = links.slice(0, ARCHETYPES_SHOWN);
+  const folded = links.slice(ARCHETYPES_SHOWN);
+  const list = (entries: typeof links) => (
+    <ul className="-mx-1 flex flex-col gap-0.5">
+      {entries.map((link) => (
+        <li key={link.key}>
+          <FeedFilterLink
+            href={link.href}
+            aria-current={link.isActive ? "page" : undefined}
+            className={`block rounded-lg px-3 py-1.5 font-display text-label-md transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
+              link.isActive ? "bg-ink text-surface" : "text-ink-soft hover:bg-surface-muted hover:text-ink"
+            }`}
+          >
+            {link.label}
+          </FeedFilterLink>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <SidebarSection title={t("archetypesTitle")}>
-      <nav aria-label={t("archetypesLabel")}>
-        <ul className="-mx-1 flex flex-col gap-0.5">
-          {links.map((link) => (
-            <li key={link.key}>
-              <FeedFilterLink
-                href={link.href}
-                aria-current={link.isActive ? "page" : undefined}
-                className={`block rounded-lg px-3 py-1.5 font-display text-label-md transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
-                  link.isActive ? "bg-ink text-surface" : "text-ink-soft hover:bg-surface-muted hover:text-ink"
-                }`}
-              >
-                {link.label}
-              </FeedFilterLink>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label={t("archetypesLabel")} className="flex flex-col gap-0.5">
+        {list(shown)}
+        {folded.length > 0 && (
+          <details open={folded.some((link) => link.isActive)} className="group">
+            <summary className="-mx-1 flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-label-md text-accent transition hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+              <Icon name="chevronDown" className="size-4 transition-transform group-open:rotate-180" />
+              <span className="group-open:hidden">{t("moreArchetypes", { count: folded.length })}</span>
+              <span className="hidden group-open:inline">{t("fewerArchetypes")}</span>
+            </summary>
+            {list(folded)}
+          </details>
+        )}
       </nav>
     </SidebarSection>
   );

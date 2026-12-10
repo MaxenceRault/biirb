@@ -39,6 +39,8 @@
     "archetypesLabel": "Filtrer par type de récit",
     "allArchetypes": "Tous les récits",
     "archetypesTitle": "Types de récit",
+    "moreArchetypes": "{count, plural, one {# autre type} other {# autres types}}",
+    "fewerArchetypes": "Moins de types",
     "sort": {
       "label": "Trier par",
       "recent": "Récents",
