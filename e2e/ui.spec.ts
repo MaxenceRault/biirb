@@ -85,6 +85,19 @@ test.describe("Parcours dans l'interface", () => {
     await expect(page.getByText(/peut-être dépassées/).first()).toBeVisible();
   });
 
+  test("partage du voyage dans une fenêtre : ouverte par « Partager », fermée par Échap", async ({ page, request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    await page.getByRole("button", { name: "Partager" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Partager le voyage" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("list", { name: "Membres du voyage" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
   test("ajout d'une activité avec sa durée depuis le formulaire", async ({ page, request }) => {
     const user = await createUser(request);
     const tripId = await createTrip(request, user);
