@@ -10,6 +10,10 @@ export const NOTIFICATION_KINDS = [
   "item_updated",
   "item_deleted",
   "trip_updated",
+  // Vote du groupe : proposition mise au vote, adoptée ou refusée (décision : sans auteur, tous les membres prévenus).
+  "vote_opened",
+  "vote_passed",
+  "vote_rejected",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

@@ -12,7 +12,8 @@ import { currencyDecimals } from "@/schemas/trip-expense.schema";
 import { acceptMessageSuggestions as acceptMessageSuggestionsRows, answerTripSuggestion as answerTripSuggestionRow, findTripItems, findTripLodgings, findTripMessages, insertTripExchange, type TripDisruptionRecord, type TripItemRow, type TripLodgingRow, type TripMessageRow, type TripRow, updateTrip as updateTripRow } from "@/server/repositories/trip.repository";
 import { TRIP_MEMORY_MAX, type TripDisruption, type TripEnergyLevel, type TripMessageContext, type TripSuggestionAction, type TripWeatherKind } from "@/schemas/trip.schema";
 import { chargeAiCall, countFilterBlock, findTripFor, getTrip, groupForPrompt, logAiError, planLock, plannedBudgetMinor, TripError } from "@/server/services/trip.service";
-import { findSuggestionVotes } from "@/server/repositories/trip-group.repository";
+import { findSuggestionDays, findSuggestionVotes } from "@/server/repositories/trip-group.repository";
+import { castVote, isGroupTrip, openVoteTargets, refusedByGroup, settleExpiredVotes, voteDeadline, type VoteLock } from "@/server/services/trip-vote.service";
 import { allTripDays, isDuringTrip, PARIS_TIME, timeRange, tripLength, utcDay } from "@/server/tripDays";
 import { itemWarnings } from "@/lib/tripChecks";
 import { addDays, minutesOf } from "@/lib/tripDates";
@@ -37,11 +38,12 @@ const DISRUPTION_MAX_IMPACTED = 20;
 // Heure envoyée par l'appareil : ignorée si elle s'écarte trop de l'heure du serveur (horloge fausse ou inventée).
 const CLIENT_TIME_TOLERANCE_MS = 15 * 60 * 1000;
 export async function getTripMessages(userId: string, tripId: number, before?: number) {
-  await findTripFor(userId, tripId, "viewer");
+  const { trip } = await findTripFor(userId, tripId, "viewer");
+  await settleExpiredVotes(tripId, () => planLock(trip).lockedBefore);
   return withVotes(userId, tripId, await findTripMessages(tripId, before));
 }
 
-// Voix des membres sur chaque proposition (#47) : consultatives, un éditeur ou le propriétaire décide toujours.
+// Voix des membres sur chaque proposition (voyage de groupe : le vote décide).
 async function withVotes(userId: string, tripId: number, page: Awaited<ReturnType<typeof findTripMessages>>) {
   const ids = page.messages.flatMap((message) => message.suggestions.map((suggestion) => suggestion.id));
   const votes = new Map((await findSuggestionVotes(tripId, ids, userId)).map((entry) => [entry.suggestion_id, entry]));
@@ -84,10 +86,11 @@ export async function sendTripMessage(userId: string, tripId: number, content: s
     findSpendingByCategory(tripId),
     findTripLodgings(tripId),
   ]);
-  const [plannedMinor, weather, group] = await Promise.all([
+  const [plannedMinor, weather, group, inGroup] = await Promise.all([
     plannedBudgetMinor(trip, spending?.currency ?? "EUR"),
     chatWeather(trip, items),
     groupForPrompt(tripId),
+    isGroupTrip(tripId),
   ]);
   const { memory, ...answer } = await generateChatAnswer({
     ...tripContext(trip),
@@ -99,12 +102,26 @@ export async function sendTripMessage(userId: string, tripId: number, content: s
     message: content,
     now: { ...(await tripNow(tripId, trip, items, context)), ...citedDays(content, trip.start_date, trip.end_date) },
     cityOf: cityOfDay(trip, items),
+    refused: inGroup ? (await refusedByGroup(tripId)).matches : null,
     nightOf: await nightLabels(trip, items, lodgings, [content, ...messages.filter((message) => message.role === "user" && !message.off_topic).slice(-2).map((message) => message.content)]),
     budget: budgetContext(trip, spending, plannedMinor),
     weather,
   });
 
-  await insertTripExchange(tripId, userId, { user_content: content, ...answer });
+  // Voyage de groupe : chaque proposition est mise au vote dès sa création (sauf celles qui visent une activité déjà au vote).
+  const lock = planLock(trip, items);
+  const targets = inGroup ? await openVoteTargets(tripId) : new Set<number>();
+  const suggestions = answer.suggestions
+    .filter((suggestion) => suggestion.target_item_id === null || !targets.has(suggestion.target_item_id))
+    .map((suggestion) => {
+      const target = suggestion.target_item_id === null ? undefined : items.find((item) => item.id === suggestion.target_item_id);
+      return { ...suggestion, vote_deadline: inGroup ? voteDeadline(target ? [suggestion.day, target.day] : [suggestion.day], lock) : null };
+    });
+  await insertTripExchange(tripId, userId, { user_content: content, ...answer, suggestions });
+  if (inGroup && suggestions.length > 0) {
+    const more = suggestions.length > 1 ? ` (+${suggestions.length - 1})` : "";
+    await notifyTripMembers(tripId, userId, "vote_opened", `${suggestions[0].title}${more}`);
+  }
   if (memory !== trip.memory) await updateTripRow(tripId, { memory });
   await trackServerEvent("ai_generation_completed", { kind: "chat" });
   return withVotes(userId, tripId, await findTripMessages(tripId));
@@ -114,6 +131,11 @@ export async function answerTripSuggestion(userId: string, tripId: number, sugge
   const { trip } = await findTripFor(userId, tripId, "editor");
   const { frozen, lockedBefore } = planLock(trip);
   if (frozen && accepted) throw new TripError("TRIP_FROZEN");
+  // Voyage de groupe : accepter ou refuser, c'est voter ; seul le vote décide.
+  if (await isGroupTrip(tripId)) {
+    if (!(await voteFor(userId, tripId, trip, suggestionId, accepted))) throw new TripError("NOT_FOUND");
+    return getTrip(userId, tripId);
+  }
   const answered = await answerTripSuggestionRow(tripId, suggestionId, accepted, lockedBefore);
   if (!answered) throw new TripError("NOT_FOUND");
   if (answered === "outdated") throw new TripError("SUGGESTION_OUTDATED");
@@ -126,11 +148,28 @@ export async function acceptMessageSuggestions(userId: string, tripId: number, m
   const { trip } = await findTripFor(userId, tripId, "editor");
   const { frozen, lockedBefore } = planLock(trip);
   if (frozen) throw new TripError("TRIP_FROZEN");
+  // Voyage de groupe : « Pour tout », une voix pour chaque proposition en attente de cette réponse.
+  if (await isGroupTrip(tripId)) {
+    const pending = (await findTripMessages(tripId)).messages
+      .find((message) => message.id === messageId)
+      ?.suggestions.filter((suggestion) => suggestion.status === "pending");
+    if (!pending?.length) throw new TripError("NOT_FOUND");
+    for (const suggestion of pending) await voteFor(userId, tripId, trip, suggestion.id, true);
+    return getTrip(userId, tripId);
+  }
   const applied = await acceptMessageSuggestionsRows(tripId, messageId, lockedBefore);
   if (applied === null) throw new TripError("NOT_FOUND");
   if (applied === 0) throw new TripError("SUGGESTION_OUTDATED");
   await notifyTripMembers(tripId, userId, "suggestion_accepted");
   return getTrip(userId, tripId);
+}
+
+// Voix d'un membre sur une proposition de CE voyage ; false : inconnue ou déjà décidée.
+export async function voteFor(userId: string, tripId: number, trip: TripRow, suggestionId: number, vote: boolean) {
+  const days = await findSuggestionDays(tripId, suggestionId);
+  if (!days) return false;
+  const lock: VoteLock = planLock(trip);
+  return castVote(userId, tripId, suggestionId, vote, lock, days);
 }
 
 // « jour 18 », « j3 », « jours 4 et 5 » → dates du voyage, calculées ici : le modèle confondait le 18e jour et le 18 du mois.
@@ -267,6 +306,8 @@ type ChatRequest = Omit<PlanRequest, "posts"> & {
   nightOf: (day: string) => string | null;
   budget: ReturnType<typeof budgetContext>;
   weather: ForecastResult | null;
+  // Voyage de groupe : ajout refusé récemment par le vote (jamais reproposé) ; null : voyage à un seul membre.
+  refused: ((suggestion: { title: string; place_name?: string | null }) => boolean) | null;
 };
 
 // Position estimée par le modèle : sert seulement à vérifier les trajets, jamais enregistrée ni affichée.
@@ -310,7 +351,17 @@ async function generateChatAnswer(request: ChatRequest) {
     (retry.suggestions.length > 0 || locked.length > 0) &&
     retry.locked.length + planProblems(retry.suggestions, retry.points, request).length < problems.length;
   const { memory, assistant_content, off_topic, disruption, suggestions } = better ? retry : first;
-  return { memory, assistant_content, off_topic, disruption, suggestions: suggestions.filter((suggestion) => !isRepeat(suggestion, suggestions, request)) };
+  return {
+    memory,
+    assistant_content,
+    off_topic,
+    disruption,
+    suggestions: suggestions.filter((suggestion) => !isRepeat(suggestion, suggestions, request) && !refusedAdd(suggestion, request)),
+  };
+}
+
+function refusedAdd(suggestion: ChatSuggestion, { refused }: ChatRequest) {
+  return suggestion.action === "add" && refused !== null && refused(suggestion);
 }
 
 type Point = { latitude: number; longitude: number };
@@ -354,7 +405,12 @@ function planAfter(suggestions: ChatSuggestion[], items: TripItemRow[], except: 
   ];
 }
 
-function planProblems(suggestions: ChatSuggestion[], points: ChatPoints, { items }: ChatRequest) {
+function planProblems(suggestions: ChatSuggestion[], points: ChatPoints, request: ChatRequest) {
+  const { items } = request;
+  // Annoncer une activité que le serveur écarte tromperait le voyageur : signalé à la seconde passe.
+  const refused = suggestions.flatMap((suggestion) =>
+    refusedAdd(suggestion, request) ? [`« ${suggestion.title} » a été refusée par le vote du groupe : ne la propose plus`] : [],
+  );
   const problems = suggestions
     .filter((suggestion) => suggestion.action !== "delete")
     .flatMap((suggestion) =>
@@ -365,7 +421,7 @@ function planProblems(suggestions: ChatSuggestion[], points: ChatPoints, { items
         return suggestion.action === "add" && warning.exact ? [`${label} répète ${other}`] : [];
       }),
     );
-  return [...new Set([...problems, ...travelProblems(suggestions, points, items)])].map((problem) => withoutTags(problem));
+  return [...new Set([...refused, ...problems, ...travelProblems(suggestions, points, items)])].map((problem) => withoutTags(problem));
 }
 
 // Ajout du même lieu, le même jour, qu'une activité déjà prévue : jamais montré.

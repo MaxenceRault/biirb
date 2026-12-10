@@ -371,7 +371,9 @@ export function createTripItemController(request: Request, { params }: { params:
   return withTrip(request, params, async (userId, tripId) => {
     const body = await parseBody(request, createTripItemSchema);
     if (!body) return errorResponse(400, "INVALID_INPUT");
-    return json(await addTripItem(userId, tripId, body), 201);
+    // Voyage de groupe : mise au vote (202), rien n'est encore ajouté.
+    const result = await addTripItem(userId, tripId, body);
+    return json(result, result.proposed ? 202 : 201);
   });
 }
 
@@ -382,7 +384,8 @@ export function updateTripItemController(request: Request, { params }: { params:
     const body = await parseBody(request, updateTripItemSchema);
     const version = parseIfMatch(request);
     if (!itemId.success || !body || version === false) return errorResponse(400, "INVALID_INPUT");
-    return json(await updateTripItem(userId, tripId, itemId.data, body, version));
+    const result = await updateTripItem(userId, tripId, itemId.data, body, version);
+    return json(result, result.proposed ? 202 : 200);
   });
 }
 
@@ -402,7 +405,8 @@ export function deleteTripItemController(request: Request, { params }: { params:
     const itemId = idParamSchema.safeParse(routeParams.itemId);
     const version = parseIfMatch(request);
     if (!itemId.success || version === false) return errorResponse(400, "INVALID_INPUT");
-    return json(await deleteTripItem(userId, tripId, itemId.data, version));
+    const result = await deleteTripItem(userId, tripId, itemId.data, version);
+    return json(result, result.proposed ? 202 : 200);
   });
 }
 
@@ -516,6 +520,7 @@ function handleError(error: unknown) {
     if (error.code === "PLAN_CHANGED") return errorResponse(409, "PLAN_CHANGED");
     if (error.code === "CONFLICT") return errorResponse(412, "CONFLICT");
     if (error.code === "ITEM_LOCKED") return errorResponse(409, "ITEM_LOCKED");
+    if (["VOTE_PENDING", "VOTE_REFUSED", "VOTED_CHANGE"].includes(error.code)) return errorResponse(409, error.code);
     if (["TRIP_FROZEN", "PAST_LOCKED", "TRIP_NOT_OVER", "JOURNAL_LOCKED", "AFTER_TRIP_CLOSED"].includes(error.code)) return errorResponse(409, error.code);
     if (error.code === "DAILY_LIMIT_REACHED") return errorResponse(429, "DAILY_LIMIT_REACHED");
     if (error.code === "AI_DISABLED") return errorResponse(503, "AI_DISABLED");

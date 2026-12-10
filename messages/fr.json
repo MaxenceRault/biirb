@@ -17,7 +17,7 @@
     "plan": "Planifier",
     "login": "Se connecter",
     "accountMenu": "Menu du compte",
-    "settings": "Paramètres",
+    "profile": "Profil",
     "passes": "Mes pass voyage",
     "logout": "Se déconnecter",
     "logoutFailed": "Déconnexion impossible : vérifiez votre connexion puis réessayez.",
@@ -805,6 +805,12 @@
         "edit": "Modifier",
         "delete": "Supprimer"
       },
+      "propose": "Proposer au groupe",
+      "proposeDeleteConfirm": {
+        "title": "Proposer de retirer cette activité ?",
+        "message": "Le groupe vote : « {title} » sera retirée seulement si la majorité est pour.",
+        "action": "Proposer"
+      },
       "deleteConfirm": {
         "title": "Supprimer cette activité ?",
         "message": "« {title} » sera retirée du planning. Cette suppression ne pourra pas être annulée.",
@@ -848,6 +854,7 @@
     },
     "chat": {
       "acceptAll": "Tout accepter ({count})",
+      "voteAll": "Voter pour tout ({count})",
       "disruption": {
         "label": "Imprévu repéré par Biirbou",
         "day": "jour {number} ({date})",
@@ -871,12 +878,6 @@
       "suggestionWhen": "Jour {number} · {date} · {time}",
       "yes": "Oui",
       "no": "Non",
-      "vote": {
-        "label": "Avis des voyageurs",
-        "inFavor": "Pour · {count}",
-        "against": "Contre · {count}",
-        "hint": "Avis du groupe : un éditeur décide."
-      },
       "rejected": "Refusée",
       "older": "Voir les messages précédents",
       "loadingOlder": "Chargement…",
@@ -966,6 +967,9 @@
       "PASS_REQUIRED": "Cette fonction fait partie du pass voyage.",
       "PASS_ALREADY_ACTIVE": "Ce voyage a déjà le pass voyage.",
       "PASS_UNAVAILABLE": "Le pass voyage n'est pas en vente pour le moment.",
+      "VOTE_PENDING": "Le groupe vote déjà sur un changement de cette activité : attends la décision.",
+      "VOTE_REFUSED": "Le groupe a refusé cette activité il y a moins de 7 jours.",
+      "VOTED_CHANGE": "Une décision du groupe ne s'annule pas : propose un nouveau changement au vote.",
       "SUGGESTION_OUTDATED": "Cette proposition n'est plus valable : l'activité concernée a été modifiée ou supprimée entre-temps.",
       "NOTHING_TO_UNDO": "Il n'y a plus rien à annuler : le délai de 24 heures est passé.",
       "PLAN_CHANGED": "Le planning a été modifié depuis : ce changement de Biirbou ne peut plus être annulé.",
@@ -1270,6 +1274,23 @@
       "duplicate": "Déjà au programme : « {title} », jour {number} à {time}.",
       "maybeDuplicate": "Doublon possible avec « {title} », jour {number} à {time}.",
       "sameTime": "En même temps que « {title} »."
+    },
+    "groupVotes": {
+      "title": "{count, plural, =0 {Votes du groupe} one {# vote en cours} other {# votes en cours}}",
+      "rule": "Le groupe décide : majorité des {members} voyageurs, lecteurs compris ; en cas d'égalité, le choix du propriétaire l'emporte.",
+      "label": "Mon vote",
+      "inFavor": "Pour · {count}",
+      "against": "Contre · {count}",
+      "endsIn": "Fin du vote {when}",
+      "passed": "Adoptée par le groupe",
+      "rejected": "Refusée par le groupe",
+      "outdated": "Plus applicable",
+      "by": "Proposée par {name}",
+      "byBiirbou": "Proposée par Biirbou",
+      "item": "Vote en cours",
+      "itemHint": "Le groupe vote sur un changement de cette activité : elle reste telle quelle jusqu'à la décision.",
+      "proposed": "C'est parti au vote du groupe : le changement s'appliquera si la majorité est pour.",
+      "proposedClose": "Fermer"
     },
     "group": {
       "title": "Envies du groupe",
@@ -1821,7 +1842,10 @@
       "item_added": "{actor} a ajouté « {detail} » à « {trip} ».",
       "item_updated": "{actor} a modifié « {detail} » dans « {trip} ».",
       "item_deleted": "{actor} a retiré « {detail} » de « {trip} ».",
-      "trip_updated": "{actor} a modifié le titre ou le budget de « {trip} »."
+      "trip_updated": "{actor} a modifié le titre ou le budget de « {trip} ».",
+      "vote_opened": "{actor} propose « {detail} » au vote dans « {trip} ».",
+      "vote_passed": "Le groupe a adopté « {detail} » dans « {trip} ».",
+      "vote_rejected": "Le groupe a refusé « {detail} » dans « {trip} »."
     }
   },
   "NotificationEmail": {
@@ -1836,7 +1860,10 @@
       "item_added": "Un membre a ajouté une activité à un de vos voyages.",
       "item_updated": "Un membre a modifié une activité d'un de vos voyages.",
       "item_deleted": "Un membre a retiré une activité d'un de vos voyages.",
-      "trip_updated": "Un membre a modifié le titre ou le budget d'un de vos voyages."
+      "trip_updated": "Un membre a modifié le titre ou le budget d'un de vos voyages.",
+      "vote_opened": "Un membre a proposé un changement au vote dans un de vos voyages.",
+      "vote_passed": "Le groupe a adopté une proposition dans un de vos voyages.",
+      "vote_rejected": "Le groupe a refusé une proposition dans un de vos voyages."
     }
   },
   "DateRangePicker": {

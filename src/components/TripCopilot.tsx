@@ -35,6 +35,7 @@ import { currencyDecimals } from "@/schemas/trip-expense.schema";
 import { FilterBar, FilterChip } from "@/components/ui/FilterChip";
 import { ENERGY_ICONS, WhatNowDialog } from "@/components/TripWhatNow";
 import { TripChangePreview } from "@/components/TripChangePreview";
+import { VoteButtons, VoteStatus } from "@/components/TripGroupVotes";
 import {
   TRIP_DISRUPTIONS,
   TRIP_ENERGY_LEVELS,
@@ -53,8 +54,11 @@ type TripSuggestion = Omit<TripItem, "id" | "color" | "origin" | "version"> & {
   action: "add" | "update" | "delete";
   // Activité modifiée ou supprimée, telle qu'elle est maintenant (null : ajout, ou activité déjà supprimée).
   target: { id: number; day: string; start_time: string; title: string } | null;
-  // Voix consultatives des membres (#47) ; mine : la mienne (null : pas votée).
+  // Voix des membres (voyage de groupe : le vote décide) ; mine : la mienne (null : pas votée).
   votes?: { in_favor: number; against: number; mine: boolean | null };
+  // Fin du vote (null : pas mise au vote) et décision (null : en attente, ou plus applicable).
+  vote_deadline: string | null;
+  decided_at: string | null;
 };
 
 type TripMessage = {
@@ -508,12 +512,13 @@ export function TripCopilot({
     );
   }
 
-  // Voix consultative (#47), lecteurs compris : la même voix une seconde fois la retire.
-  async function vote(suggestion: TripSuggestion, value: boolean) {
+  // Voyage de groupe, lecteurs compris ; null : voix retirée. Le vote peut décider tout de suite : planning relu.
+  async function vote(suggestion: TripSuggestion, value: boolean | null) {
+    wake();
     const path = `${basePath}/suggestions/${suggestion.id}/vote`;
-    const result =
-      suggestion.votes?.mine === value ? await apiFetch<MessagePage>(path, { method: "DELETE" }) : await apiFetch<MessagePage>(path, { method: "PUT", body: { vote: value } });
+    const result = value === null ? await apiFetch<MessagePage>(path, { method: "DELETE" }) : await apiFetch<MessagePage>(path, { method: "PUT", body: { vote: value } });
     if ("data" in result) applyLatest(result.data);
+    await onReload();
   }
 
   return (
@@ -608,7 +613,8 @@ export function TripCopilot({
                             ? itemWarnings(suggestion, detail.items, suggestion.target?.id)
                             : []
                         }
-                        onAnswer={canEdit ? (accepted) => answer(suggestion, accepted) : undefined}
+                        // Voyage de groupe : pas d'« Accepter » d'un éditeur, seul le vote décide.
+                        onAnswer={canEdit && !detail.group ? (accepted) => answer(suggestion, accepted) : undefined}
                         onVote={detail.group ? (value) => vote(suggestion, value) : undefined}
                       />
                     ))}
@@ -619,7 +625,7 @@ export function TripCopilot({
                     {canEdit && message.suggestions.filter((item) => item.status === "pending").length > 1 && (
                       <Button size="sm" onClick={() => void acceptAll(message)} className="gap-1.5">
                         <Icon name="check" className="size-4" />
-                        {t("chat.acceptAll", { count: message.suggestions.filter((item) => item.status === "pending").length })}
+                        {t(detail.group ? "chat.voteAll" : "chat.acceptAll", { count: message.suggestions.filter((item) => item.status === "pending").length })}
                       </Button>
                     )}
                     <Button size="sm" variant="secondary" onClick={() => setPreviewId(message.id)} className="gap-1.5">
@@ -758,8 +764,9 @@ export function TripCopilot({
           items={detail.items}
           days={days}
           suggestions={previewPending}
+          // Voyage de groupe : chacun vote sur les cartes, rien ne s'accepte d'ici.
           onAccept={
-            canEdit
+            canEdit && !detail.group
               ? () => {
                   setPreviewId(null);
                   void (previewPending.length === 1 ? answer(previewPending[0], true) : acceptAll(previewMessage));
@@ -973,8 +980,8 @@ function SuggestionCard({
   warnings: ItemWarning[];
   // Absent : lecteur, la proposition est affichée sans boutons.
   onAnswer?: (accepted: boolean) => Promise<unknown>;
-  // Voyage de groupe : avis de chaque membre, consultatif (un éditeur décide).
-  onVote?: (value: boolean) => Promise<unknown>;
+  // Voyage de groupe : voix de chaque membre, le vote décide.
+  onVote?: (value: boolean | null) => Promise<unknown>;
 }) {
   const t = useTranslations("Planner");
   const format = useFormatter();
@@ -1038,27 +1045,18 @@ function SuggestionCard({
         </p>
       )}
 
-      {onVote && (suggestion.status === "pending" || (suggestion.votes && suggestion.votes.in_favor + suggestion.votes.against > 0)) && (
-        <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label={t("chat.vote.label")}>
-          {([true, false] as const).map((value) => (
-            <button
-              key={String(value)}
-              type="button"
-              aria-pressed={suggestion.votes?.mine === value}
-              disabled={suggestion.status !== "pending"}
-              onClick={() => void onVote(value)}
-              className={`rounded-full border px-2.5 py-0.5 text-label-sm transition disabled:cursor-default ${
-                suggestion.votes?.mine === value ? "border-ink bg-ink text-surface" : "border-line text-ink-soft hover:text-ink disabled:hover:text-ink-soft"
-              }`}
-            >
-              {t(value ? "chat.vote.inFavor" : "chat.vote.against", { count: value ? (suggestion.votes?.in_favor ?? 0) : (suggestion.votes?.against ?? 0) })}
-            </button>
-          ))}
-          <span className="text-label-sm text-ink-soft">{t("chat.vote.hint")}</span>
+      {onVote && (suggestion.status === "pending" || suggestion.vote_deadline) ? (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          <VoteButtons
+            inFavor={suggestion.votes?.in_favor ?? 0}
+            against={suggestion.votes?.against ?? 0}
+            mine={suggestion.votes?.mine ?? null}
+            disabled={suggestion.status !== "pending"}
+            onVote={onVote}
+          />
+          {suggestion.vote_deadline && <VoteStatus status={suggestion.status} deadline={suggestion.vote_deadline} decidedAt={suggestion.decided_at} />}
         </div>
-      )}
-
-      {suggestion.status === "pending" && !onAnswer ? null : suggestion.status === "pending" ? (
+      ) : suggestion.status === "pending" && !onAnswer ? null : suggestion.status === "pending" ? (
         <div className="mt-1 flex items-center gap-2">
           <span className="mr-auto text-label-sm text-ink-soft">{t(`chat.questions.${suggestion.action}`)}</span>
           <Button size="sm" variant="secondary" disabled={pending} onClick={() => void handleAnswer(false)}>

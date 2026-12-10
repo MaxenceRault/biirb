@@ -21,7 +21,7 @@ test.describe("Voyages partagés", () => {
     expect((await request.delete(`/api/v1/trips/${tripId}`, { headers: auth(friend) })).status()).toBe(403);
   });
 
-  test("un éditeur modifie le planning, seul le propriétaire gère les membres", async ({ request }) => {
+  test("un éditeur propose un changement au vote, seul le propriétaire gère les membres", async ({ request }) => {
     const [owner, editor, third] = [await createUser(request), await createUser(request), await createUser(request)];
     const tripId = await createTrip(request, owner);
     await request.post(`/api/v1/trips/${tripId}/members`, { headers: auth(owner), data: { username: editor.username, role: "editor" } });
@@ -32,7 +32,9 @@ test.describe("Voyages partagés", () => {
       headers: auth(editor),
       data: { day: day(31), startTime: "10:00", durationMinutes: 60, title: "Ajout de l'éditeur", description: "", category: "activity" },
     });
-    expect(add.status()).toBe(201);
+    // Voyage de groupe : l'ajout part au vote (202) ; le propriétaire peut encore trancher une égalité, rien n'est ajouté.
+    expect(add.status()).toBe(202);
+    expect((await add.json()).items.some((item: { title: string }) => item.title === "Ajout de l'éditeur")).toBe(false);
     const invite = await request.post(`/api/v1/trips/${tripId}/members`, { headers: auth(editor), data: { username: third.username, role: "viewer" } });
     expect(invite.status()).toBe(403);
   });

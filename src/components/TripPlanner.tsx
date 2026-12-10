@@ -42,6 +42,7 @@ import { useDayTravel } from "@/client/hooks/useDayTravel";
 import { useTripWeather } from "@/client/hooks/useTripWeather";
 import { DayWeatherLine } from "@/components/TripWeather";
 import { LodgingBlock, type TripLodging } from "@/components/TripLodging";
+import { TripGroupVotes } from "@/components/TripGroupVotes";
 import { TripGroupCard, type TripGroupData } from "@/components/TripGroupPreferences";
 import { currentPhase, TripPhaseTimeline, type TripPhase } from "@/components/TripPhases";
 import {
@@ -188,6 +189,9 @@ const PLANNER_ERRORS = [
   "PASS_REQUIRED",
   "PASS_ALREADY_ACTIVE",
   "PASS_UNAVAILABLE",
+  "VOTE_PENDING",
+  "VOTE_REFUSED",
+  "VOTED_CHANGE",
   "NOT_FOUND",
   "UNAUTHORIZED",
   "INTERNAL_ERROR",
@@ -252,6 +256,8 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   const [sharing, setSharing] = useState(false);
   // Pass tout juste activé : invitation à faire venir les compagnons (ils en profitent sans payer).
   const [passWelcome, setPassWelcome] = useState(false);
+  // Voyage de groupe : le dernier changement fait à la main est parti au vote (rien n'est encore appliqué).
+  const [proposed, setProposed] = useState(false);
   // Vue Avant / Pendant / Après (null : celle du moment) et onglet ouvert dans cette vue (null : le premier).
   // Jour de l'appareil, fixé à l'ouverture : la phase du moment et le jour mis en avant.
   const [today] = useState(() => localDay(new Date()));
@@ -328,11 +334,13 @@ export function TripPlanner({ tripId }: { tripId: string }) {
 
   const mutate: Mutate = async (path, method, body, version) => {
     setError(null);
+    setProposed(false);
     writes.current += 1;
-    const result = await apiFetch<TripDetail>(`${basePath}${path}`, { method, body, ifMatch: version });
+    const result = await apiFetch<TripDetail & { proposed?: boolean }>(`${basePath}${path}`, { method, body, ifMatch: version });
     writes.current += 1;
     if ("data" in result) {
       setState({ status: "ready", data: result.data });
+      if (result.data.proposed) setProposed(true);
       return true;
     }
     if (result.error === "CONFLICT") return resolveConflict(path, method, body);
@@ -400,6 +408,17 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   function celebrate() {
     setCheer(true);
     setTimeout(() => setCheer(false), CHEER_MS);
+  }
+
+  // Voix sur une proposition au vote du groupe (lecteur compris) ; null : voix retirée. Le vote peut décider tout de
+  // suite : planning et discussion relus.
+  async function voteOn(voteId: number, value: boolean | null) {
+    setError(null);
+    const path = `${basePath}/suggestions/${voteId}/vote`;
+    const result = value === null ? await apiFetch(path, { method: "DELETE" }) : await apiFetch(path, { method: "PUT", body: { vote: value } });
+    if (!("data" in result)) setError(plannerError(result.error));
+    await reloadTrip();
+    setChatVersion((version) => version + 1);
   }
 
   // Une réimagination remplace tout le planning : on confirme avant de revenir en arrière.
@@ -501,6 +520,14 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         <OnlineOnly>
           <UndoBanner change={lastChange} pending={undoing} onUndo={() => void undo(lastChange.kind)} />
         </OnlineOnly>
+      )}
+
+      {proposed && (
+        <p role="status" className="flex items-center gap-2 rounded-lg bg-accent/10 px-4 py-3 text-body-sm text-ink">
+          <Icon name="group" className="size-4.5 shrink-0 text-accent" />
+          <span className="flex-1">{t("groupVotes.proposed")}</span>
+          <IconButton icon="close" label={t("groupVotes.proposedClose")} onClick={() => setProposed(false)} />
+        </p>
       )}
 
       {error && (
@@ -630,7 +657,19 @@ export function TripPlanner({ tripId }: { tripId: string }) {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="flex min-w-0 flex-col gap-6">
+            {state.data.group && state.data.group.votes.length > 0 && (
+              <OnlineOnly>
+                <TripGroupVotes
+                  votes={state.data.group.votes}
+                  members={state.data.group.members}
+                  days={tripDays(trip.start_date, trip.end_date)}
+                  onVote={(vote, value) => voteOn(vote.id, value)}
+                />
+              </OnlineOnly>
+            )}
             <DayPlanner
+              group={state.data.group !== null}
+              voting={new Set(state.data.group?.votes.flatMap((vote) => (vote.status === "pending" && vote.target ? [vote.target.id] : [])))}
               trip={trip}
               simple={simplePlan}
               onSimpleChange={setSimplePlan}
@@ -1044,6 +1083,8 @@ function ExportMenuItem({ label, hint, locked = false, disabled = false, onClick
 const WEATHER_HORIZON_DAYS = 9;
 
 function DayPlanner({
+  group,
+  voting,
   trip,
   simple,
   onSimpleChange,
@@ -1060,6 +1101,9 @@ function DayPlanner({
   onBusyChange,
   onDone,
 }: {
+  // Voyage de groupe : chaque changement à la main part au vote ; voting : activités visées par un vote en cours.
+  group: boolean;
+  voting: Set<number>;
   trip: Trip;
   // Planning simple : tous les jours d'un coup d'œil, en lecture ; sinon un jour à la fois, modifiable.
   simple: boolean;
@@ -1286,6 +1330,8 @@ function DayPlanner({
               <Fragment key={item.id}>
                 <ItemRow
                   item={item}
+                  group={group}
+                  voting={voting.has(item.id)}
                   impact={impacts.find((impact) => impact.item_id === item.id)?.reason}
                   warnings={itemWarnings(item, items, item.id)}
                   weatherRisk={weather?.risks.find((risk) => risk.itemId === item.id)?.kind}
@@ -1316,6 +1362,7 @@ function DayPlanner({
           <ItemForm
             days={days}
             initial={{ day, start_time: "09:00", duration_minutes: 60, title: "", description: null, category: "activity", outdoor: null }}
+            group={group}
             onCancel={() => setAdding(false)}
             onSubmit={async (body) => {
               if (await mutate("/items", "POST", body)) setAdding(false);
@@ -1346,6 +1393,8 @@ function DayPlanner({
 
 function ItemRow({
   item,
+  group,
+  voting,
   impact,
   warnings,
   weatherRisk,
@@ -1357,6 +1406,9 @@ function ItemRow({
   onAsk,
 }: {
   item: TripItem;
+  group: boolean;
+  // Visée par un vote en cours : ni modifiée, ni retirée, ni verrouillée d'ici la décision.
+  voting: boolean;
   // Raison donnée par Biirbou si l'activité est touchée par le dernier imprévu.
   impact?: string;
   warnings: ItemWarning[];
@@ -1389,6 +1441,7 @@ function ItemRow({
         <ItemForm
           days={days}
           initial={item}
+          group={group}
           onCancel={() => setEditingVersion(null)}
           onSubmit={async (body) => {
             if (await mutate(`/items/${item.id}`, "PATCH", body, editingVersion)) setEditingVersion(null);
@@ -1405,22 +1458,34 @@ function ItemRow({
   // Verrouillée : plus aucune action, sauf la déverrouiller (le serveur refuse le reste, ITEM_LOCKED).
   const actions: { icon: IconName; label: string; hint: string; run: () => void; danger?: boolean }[] = item.pinned
     ? [{ icon: "lockOpen", label: t("item.menu.unpin"), hint: t("item.hints.unpin"), run: togglePin }]
-    : [
-        { icon: "sparkles", label: t("item.menu.ask"), hint: t("item.hints.ask"), run: onAsk },
-        { icon: "lock", label: t("item.menu.pin"), hint: t("item.hints.pin"), run: togglePin },
-        { icon: "edit", label: t("item.menu.edit"), hint: t("item.hints.edit"), run: () => setEditingVersion(item.version) },
-        { icon: "delete", label: t("item.menu.delete"), hint: t("item.hints.delete"), run: () => void remove(), danger: true },
-      ];
+    : voting
+      ? [{ icon: "sparkles", label: t("item.menu.ask"), hint: t("item.hints.ask"), run: onAsk }]
+      : [
+          { icon: "sparkles", label: t("item.menu.ask"), hint: t("item.hints.ask"), run: onAsk },
+          { icon: "lock", label: t("item.menu.pin"), hint: t("item.hints.pin"), run: togglePin },
+          { icon: "edit", label: t("item.menu.edit"), hint: t("item.hints.edit"), run: () => setEditingVersion(item.version) },
+          { icon: "delete", label: t("item.menu.delete"), hint: t("item.hints.delete"), run: () => void remove(), danger: true },
+        ];
 
   // Une suppression à la main ne s'annule pas (« Annuler » ne concerne que les changements de Biirbou).
   async function remove() {
-    const confirmed = await confirm({
-      title: t("item.deleteConfirm.title"),
-      message: t("item.deleteConfirm.message", { title: item.title }),
-      confirmLabel: t("item.deleteConfirm.action"),
-      icon: "delete",
-      danger: true,
-    });
+    // Voyage de groupe : retirer, c'est proposer au vote (rien ne disparaît sans la majorité).
+    const confirmed = await confirm(
+      group
+        ? {
+            title: t("item.proposeDeleteConfirm.title"),
+            message: t("item.proposeDeleteConfirm.message", { title: item.title }),
+            confirmLabel: t("item.proposeDeleteConfirm.action"),
+            icon: "group",
+          }
+        : {
+            title: t("item.deleteConfirm.title"),
+            message: t("item.deleteConfirm.message", { title: item.title }),
+            confirmLabel: t("item.deleteConfirm.action"),
+            icon: "delete",
+            danger: true,
+          },
+    );
     // Version affichée au moment de confirmer : un changement d'un autre membre entre-temps ouvre l'écran de choix.
     if (confirmed) await mutate(`/items/${item.id}`, "DELETE", undefined, item.version);
   }
@@ -1455,6 +1520,12 @@ function ItemRow({
             <Badge tone="accent" title={t("item.pinnedHint")}>
               <Icon name="lock" className="size-3" />
               {t("item.pinned")}
+            </Badge>
+          )}
+          {voting && (
+            <Badge title={t("groupVotes.itemHint")}>
+              <Icon name="group" className="size-3" />
+              {t("groupVotes.item")}
             </Badge>
           )}
         </span>
@@ -1611,11 +1682,14 @@ export function durationText(t: ReturnType<typeof useTranslations<"Planner">>, m
 function ItemForm({
   days,
   initial,
+  group = false,
   onSubmit,
   onCancel,
 }: {
   days: string[];
   initial: ItemFormValues;
+  // Voyage de groupe : l'enregistrement part au vote.
+  group?: boolean;
   onSubmit: (body: Record<string, string | number | boolean | null>) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -1718,7 +1792,7 @@ function ItemForm({
           {t("item.cancel")}
         </Button>
         <Button type="submit" size="sm" disabled={pending}>
-          {t("item.save")}
+          {t(group ? "item.propose" : "item.save")}
         </Button>
       </div>
     </form>

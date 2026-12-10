@@ -43,34 +43,101 @@ test.describe("Voyage de groupe", () => {
     expect(JSON.stringify(group)).not.toContain(owner.username);
   });
 
-  test("vote consultatif sur une proposition : lecteur compris, rien ne s'applique tout seul", async ({ request }) => {
+  test("vote décisionnel sur une proposition de Biirbou : égalité tranchée par le propriétaire, refus définitif", async ({ request }) => {
     const owner = await createUser(request);
     const friend = await createUser(request);
     const tripId = await createTrip(request, owner);
     await addMember(request, owner, tripId, friend, "viewer");
 
-    // Faux Gemini : « ajoute » donne une proposition d'ajout (« Croisière de test »).
+    // Faux Gemini : « ajoute » donne une proposition d'ajout (« Croisière de test »), mise au vote dès sa création.
     const sent = await request.post(`/api/v1/trips/${tripId}/messages`, { headers: auth(owner), data: { content: "Ajoute une croisière" } });
     expect(sent.ok()).toBe(true);
     const suggestion = (await sent.json()).messages.flatMap((message: { suggestions: { id: number }[] }) => message.suggestions)[0];
     expect(suggestion.votes).toEqual({ in_favor: 0, against: 0, mine: null });
+    expect(Date.parse(suggestion.vote_deadline) - Date.now()).toBeLessThanOrEqual(48 * 3600 * 1000);
     const vote = (user: TestUser, value: boolean | null) =>
       value === null
         ? request.delete(`/api/v1/trips/${tripId}/suggestions/${suggestion.id}/vote`, { headers: auth(user) })
         : request.put(`/api/v1/trips/${tripId}/suggestions/${suggestion.id}/vote`, { headers: auth(user), data: { vote: value } });
-    const votesOf = async (response: Awaited<ReturnType<typeof vote>>) => {
+    const current = async (response: Awaited<ReturnType<typeof vote>>) => {
       expect(response.ok()).toBe(true);
       const { messages } = await response.json();
-      return messages.flatMap((message: { suggestions: { id: number; votes: unknown }[] }) => message.suggestions).find((item: { id: number }) => item.id === suggestion.id).votes;
+      return messages.flatMap((message: { suggestions: { id: number }[] }) => message.suggestions).find((item: { id: number }) => item.id === suggestion.id);
     };
+    const hasCruise = async () => (await getTrip(request, owner, tripId)).items.some((item: { title: string }) => item.title === "Croisière de test");
 
-    expect(await votesOf(await vote(friend, true))).toEqual({ in_favor: 1, against: 0, mine: true });
-    expect(await votesOf(await vote(owner, false))).toEqual({ in_favor: 1, against: 1, mine: false });
-    expect(await votesOf(await vote(friend, null))).toEqual({ in_favor: 0, against: 1, mine: null });
-    // Consultatif : la majorité ne l'applique pas, la proposition attend toujours un éditeur.
-    expect((await getTrip(request, owner, tripId)).items.some((item: { title: string }) => item.title === "Croisière de test")).toBe(false);
-
-    expect((await request.patch(`/api/v1/trips/${tripId}/suggestions/${suggestion.id}`, { headers: auth(owner), data: { accepted: true } })).ok()).toBe(true);
+    // Un lecteur pour, le propriétaire n'a pas voté : il peut encore faire égalité et la trancher, rien n'est décidé.
+    expect(await current(await vote(friend, true))).toMatchObject({ status: "pending", votes: { in_favor: 1, against: 0, mine: true } });
+    expect(await current(await vote(friend, null))).toMatchObject({ status: "pending", votes: { in_favor: 0, against: 0, mine: null } });
+    expect(await current(await vote(friend, true))).toMatchObject({ status: "pending" });
+    // Refuser (éditeur), c'est voter contre : 1 contre 1, le camp du propriétaire gagne, même face à un « oui » d'éditeur ensuite.
+    expect((await request.patch(`/api/v1/trips/${tripId}/suggestions/${suggestion.id}`, { headers: auth(owner), data: { accepted: false } })).ok()).toBe(true);
+    expect(await hasCruise()).toBe(false);
+    expect((await request.patch(`/api/v1/trips/${tripId}/suggestions/${suggestion.id}`, { headers: auth(owner), data: { accepted: true } })).status()).toBe(404);
     expect((await vote(friend, true)).status()).toBe(404);
+    expect((await getTrip(request, owner, tripId)).group.votes[0]).toMatchObject({ id: suggestion.id, status: "rejected", proposer: null });
+
+    // Refusée par le groupe : ni remise par Biirbou, ni ajoutée à la main pendant 7 jours.
+    const again = await request.post(`/api/v1/trips/${tripId}/messages`, { headers: auth(owner), data: { content: "Ajoute une croisière" } });
+    expect(again.ok()).toBe(true);
+    const { messages } = await again.json();
+    expect(messages.at(-1).suggestions).toEqual([]);
+    const { trip } = await getTrip(request, owner, tripId);
+    const manual = { day: trip.start_date, startTime: "10:00", title: "Croisière de test", description: "", category: "activity" };
+    const added = await request.post(`/api/v1/trips/${tripId}/items`, { headers: auth(owner), data: manual });
+    expect(added.status()).toBe(409);
+    expect((await added.json()).error).toBe("VOTE_REFUSED");
+    expect(await hasCruise()).toBe(false);
+  });
+
+  test("changement à la main dans un voyage de groupe : mis au vote, appliqué seulement par la majorité", async ({ request }) => {
+    const owner = await createUser(request);
+    const editor = await createUser(request);
+    const reader = await createUser(request);
+    const tripId = await createTrip(request, owner);
+    await addMember(request, owner, tripId, editor, "editor");
+    await addMember(request, owner, tripId, reader, "viewer");
+    const { trip } = await getTrip(request, owner, tripId);
+    const picnic = () => getTrip(request, owner, tripId).then((detail) => detail.items.find((item: { title: string }) => item.title === "Pique-nique du groupe"));
+    const pending = async () => (await getTrip(request, owner, tripId)).group.votes.find((vote: { status: string }) => vote.status === "pending");
+    const vote = (user: TestUser, id: number, value: boolean) =>
+      request.put(`/api/v1/trips/${tripId}/suggestions/${id}/vote`, { headers: auth(user), data: { vote: value } });
+
+    // Ajout d'un éditeur : 202, rien n'est ajouté, sa voix « pour » est comptée.
+    const added = await request.post(`/api/v1/trips/${tripId}/items`, {
+      headers: auth(editor),
+      data: { day: trip.start_date, startTime: "12:00", title: "Pique-nique du groupe", description: "", category: "food" },
+    });
+    expect(added.status()).toBe(202);
+    expect((await added.json()).proposed).toBe(true);
+    expect(await picnic()).toBeUndefined();
+    const addVote = await pending();
+    expect(addVote).toMatchObject({ action: "add", in_favor: 1, against: 0, mine: null });
+
+    // 1 pour, 1 contre, le propriétaire peut encore trancher ; il vote pour : 2 contre 1, ajoutée (saisie à la main).
+    expect((await vote(reader, addVote.id, false)).ok()).toBe(true);
+    expect(await picnic()).toBeUndefined();
+    expect((await vote(owner, addVote.id, true)).ok()).toBe(true);
+    const item = await picnic();
+    expect(item).toMatchObject({ origin: "manual" });
+
+    // Décision du groupe : pas d'« Annuler » d'un éditeur.
+    expect((await getTrip(request, editor, tripId)).undo).toBeNull();
+    const undone = await request.post(`/api/v1/trips/${tripId}/undo`, { headers: auth(editor) });
+    expect(undone.status()).toBe(409);
+    expect((await undone.json()).error).toBe("VOTED_CHANGE");
+
+    // Suppression : mise au vote, l'activité reste, et personne ne la modifie ni ne la verrouille d'ici la décision.
+    expect((await request.delete(`/api/v1/trips/${tripId}/items/${item.id}`, { headers: auth(editor) })).status()).toBe(202);
+    expect(await picnic()).toBeDefined();
+    const locked = await request.patch(`/api/v1/trips/${tripId}/items/${item.id}`, { headers: auth(owner), data: { pinned: true } });
+    expect(locked.status()).toBe(409);
+    expect((await locked.json()).error).toBe("VOTE_PENDING");
+    const deleteVote = await pending();
+    expect(deleteVote).toMatchObject({ action: "delete", in_favor: 1 });
+    expect((await vote(owner, deleteVote.id, false)).ok()).toBe(true);
+    expect((await vote(reader, deleteVote.id, false)).ok()).toBe(true);
+    expect(await picnic()).toBeDefined();
+    expect((await getTrip(request, owner, tripId)).group.votes.find((entry: { id: number }) => entry.id === deleteVote.id)).toMatchObject({ status: "rejected" });
   });
 });
