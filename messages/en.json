@@ -39,6 +39,8 @@
     "archetypesLabel": "Filter by story type",
     "allArchetypes": "All stories",
     "archetypesTitle": "Story types",
+    "moreArchetypes": "{count, plural, one {# more type} other {# more types}}",
+    "fewerArchetypes": "Fewer types",
     "sort": {
       "label": "Sort by",
       "recent": "Latest",
