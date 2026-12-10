@@ -16,6 +16,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { RoleBadge } from "@/components/RoleBadge";
 import { ShareButton } from "@/components/ShareButton";
 import { TrackEvent } from "@/components/TrackEvent";
+import { PostViewCounter } from "@/components/PostViewCounter";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -108,6 +109,8 @@ async function PostContent({ params }: Pick<PageProps<"/[locale]/post/[slug]">, 
   return (
     <>
       <TrackEvent event="story_viewed" data={{ archetype: post.archetype.slug, country: destination.countryCode }} />
+      {/* Statistiques du créateur : compteur anonyme, sans IP ni identifiant. */}
+      <PostViewCounter postId={post.id} />
       {/* Photo du récit en haut de page : floutée, elle s'efface vers le bas et laisse place au fond global.
           absolute (et non fixed) : elle défile avec la page. */}
       <div

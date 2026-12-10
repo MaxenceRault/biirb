@@ -4,13 +4,16 @@ import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { ProfileWorldMap } from "@/components/ProfileWorldMap";
 import { PROFILE_TABS_CLASS_NAME, ProfileHeader, ProfileStat, ProfileStats, profileTabClassName } from "@/components/ProfileHeader";
 import { StoryCard, StoryGrid } from "@/components/StoryCard";
+import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { countryName, flagEmoji } from "@/lib/country";
+import { linkHost } from "@/lib/creator";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { getPublicProfile, ProfileError, type PublicProfile } from "@/server/services/user.service";
@@ -107,6 +110,8 @@ async function PublicProfileContent({ params, searchParams }: Pick<PageProps<"/[
         </ProfileStats>
       </ProfileHeader>
 
+      {profile.creator && <CreatorAbout creator={profile.creator} />}
+
       <ProfileWorldMap countries={profile.countries} />
 
       <section className="flex flex-col gap-6">
@@ -143,5 +148,37 @@ async function PublicProfileContent({ params, searchParams }: Pick<PageProps<"/[
         )}
       </section>
     </div>
+  );
+}
+
+// Profil créateur (5 récits visibles ou plus) : biographie et liens (texte et liens de l'utilisateur : affichés tels
+// quels, jamais en HTML ; liens nofollow, ouverts à part), pays les plus racontés.
+async function CreatorAbout({ creator }: { creator: NonNullable<Extract<PublicProfile, { isPrivate: false }>["creator"]> }) {
+  const t = await getTranslations("Creator");
+  const locale = await getLocale();
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <Badge tone="accent" className="self-start">
+        <Icon name="sparkles" className="size-3.5" />
+        {t("badge")}
+      </Badge>
+      {creator.bio && <p className="text-body-md whitespace-pre-line text-ink">{creator.bio}</p>}
+      {creator.links.length > 0 && (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label={t("linksLabel")}>
+          {creator.links.map((link) => (
+            <li key={link}>
+              <a href={link} target="_blank" rel="nofollow ugc noopener noreferrer" className="text-body-sm font-medium text-accent hover:underline">
+                {(linkHost(link) ?? link).replace(/^www\./, "")}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {creator.favoriteCountries.length > 0 && (
+        <p className="text-body-sm text-ink-soft">
+          {t("favorites", { countries: creator.favoriteCountries.map((code) => `${flagEmoji(code)} ${countryName(code, locale)}`).join(" · ") })}
+        </p>
+      )}
+    </Card>
   );
 }

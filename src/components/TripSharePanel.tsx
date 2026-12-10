@@ -6,7 +6,6 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
 import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
@@ -132,20 +131,14 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
   }
 
   if (!sharing) {
-    return error ? <FormError>{t(`errors.${error}`)}</FormError> : <Card className="h-40 animate-pulse bg-surface-muted" />;
+    return error ? <FormError>{t(`errors.${error}`)}</FormError> : <div className="h-40 animate-pulse rounded-lg bg-surface-muted" />;
   }
 
   const isOwner = sharing.role === "owner";
 
   return (
-    <Card className="flex flex-col gap-5 p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="flex items-center gap-2 font-display text-headline-sm text-ink">
-          <Icon name="share" className="size-5 text-accent" />
-          {t("title")}
-        </h2>
-        <p className="text-body-sm text-ink-soft">{t(isOwner ? "hintOwner" : "hintMember")}</p>
-      </div>
+    <div className="flex flex-col gap-5">
+      <p className="text-body-sm text-ink-soft">{t(isOwner ? "hintOwner" : "hintMember")}</p>
 
       <ul className="flex flex-col gap-2" aria-label={t("membersLabel")}>
         {sharing.members.map((member) => (
@@ -273,7 +266,7 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
       )}
 
       <FormError>{error && t(`errors.${error}`)}</FormError>
-    </Card>
+    </div>
   );
 }
 

@@ -9,6 +9,7 @@ import { ReasoningText } from "@/components/ui/ReasoningText";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -313,10 +314,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   // Après le paiement : true si le pass est maintenant actif.
   async function reloadPass() {
     const active = (await reloadTrip())?.pass.active ?? false;
-    if (active) {
-      setPassWelcome(true);
-      setSharing(true);
-    }
+    if (active) setPassWelcome(true);
     return active;
   }
 
@@ -489,7 +487,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         onLocked={setPassFeature}
         regenerating={regenerating}
         sharing={sharing}
-        onToggleSharing={() => setSharing((open) => !open)}
+        onOpenSharing={() => setSharing(true)}
         onRegenerate={regenerate}
         onDelete={handleDelete}
       />
@@ -506,15 +504,22 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         <p role="status" className="flex items-center gap-2 rounded-lg bg-accent/10 px-4 py-3 text-body-sm text-ink">
           <Icon name="sparkles" className="size-4.5 shrink-0 text-accent" />
           <span className="flex-1">{t("pass.welcome")}</span>
+          <Button size="sm" variant="secondary" onClick={() => setSharing(true)} className="gap-1.5">
+            <Icon name="share" className="size-4" />
+            {t("share.open")}
+          </Button>
           <IconButton icon="close" label={t("pass.welcomeClose")} onClick={() => setPassWelcome(false)} />
         </p>
       )}
 
-      {sharing && (
-        <OnlineOnly>
-          <TripSharePanel tripId={tripId} />
-        </OnlineOnly>
-      )}
+      {/* Fenêtre : membres et invitations chargés seulement à l'ouverture. */}
+      <Dialog open={sharing} onClose={() => setSharing(false)} title={t("share.title")} closeLabel={t("share.close")}>
+        {sharing && (
+          <OnlineOnly>
+            <TripSharePanel tripId={tripId} />
+          </OnlineOnly>
+        )}
+      </Dialog>
 
       {canEdit && lastChange && (
         <OnlineOnly>
@@ -766,7 +771,7 @@ function TripHeader({
   onLocked,
   regenerating,
   sharing,
-  onToggleSharing,
+  onOpenSharing,
   onRegenerate,
   onDelete,
 }: {
@@ -781,7 +786,7 @@ function TripHeader({
   onLocked: (feature: TripPassFeature) => void;
   regenerating: boolean;
   sharing: boolean;
-  onToggleSharing: () => void;
+  onOpenSharing: () => void;
   onRegenerate: () => void;
   onDelete: () => void;
 }) {
@@ -880,7 +885,7 @@ function TripHeader({
           <OnlineOnly>
             <TripNotificationSettings tripId={trip.id} compact />
           </OnlineOnly>
-          <Button variant="secondary" size="sm" onClick={onToggleSharing} aria-expanded={sharing} aria-label={t("share.open")} className="gap-1.5 max-sm:px-2.5">
+          <Button variant="secondary" size="sm" onClick={onOpenSharing} aria-haspopup="dialog" aria-expanded={sharing} aria-label={t("share.open")} className="gap-1.5 max-sm:px-2.5">
             <Icon name="share" className="size-4" />
             <span className="max-sm:sr-only">{t("share.open")}</span>
           </Button>
