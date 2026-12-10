@@ -1037,6 +1037,7 @@
     "share": {
       "open": "Partager",
       "title": "Partager le voyage",
+      "close": "Fermer",
       "hintOwner": "Invitez vos compagnons de voyage : éditeur (modifie le planning et les dépenses) ou lecteur (consulte et ajoute ses propres dépenses).",
       "hintMember": "Les personnes qui ont accès à ce voyage.",
       "membersLabel": "Membres du voyage",
