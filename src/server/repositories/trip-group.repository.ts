@@ -172,3 +172,16 @@ export async function findSuggestionDays(tripId: number, suggestionId: number): 
   if (!rows[0]) return null;
   return rows[0].target_day ? [rows[0].day, rows[0].target_day] : [rows[0].day];
 }
+
+// Voyages de l'utilisateur (propriétaire ou membre) avec un vote fini pas encore décidé.
+export async function findTripsWithExpiredVotes(userId: string): Promise<number[]> {
+  const db = await getDb();
+  const { rows } = await db.query<{ trip_id: number }>(
+    `select distinct s.trip_id from trip_suggestion s
+     join trip t on t.id = s.trip_id
+     where s.status = 'pending' and s.vote_deadline <= now()
+       and (t.user_id = $1 or exists (select 1 from trip_member m where m.trip_id = t.id and m.user_id = $1))`,
+    [userId],
+  );
+  return rows.map((row) => row.trip_id);
+}

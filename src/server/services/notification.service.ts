@@ -16,6 +16,7 @@ import {
   findNotificationContext,
   findNotifications,
   findTripNotificationSetting,
+  findInviteeMail,
   insertInvitationNotification,
   insertTripNotifications,
   markNotificationsRead,
@@ -92,9 +93,17 @@ export async function notifyTripMembers(tripId: number, actorId: string | null, 
 }
 
 // Invitation par pseudo : centre de notifications de l'invité, jamais bloquant pour l'invitation.
+// Email aussi (texte fixe : ni nom, ni titre du voyage, que l'invitant choisit), seulement pour une notification
+// réellement créée : une invitation renvoyée en boucle n'envoie pas un email à chaque fois.
 export async function notifyInvitation(tripId: number, inviteeId: string, actorId: string) {
   try {
-    await insertInvitationNotification(tripId, inviteeId, actorId);
+    if (!(await insertInvitationNotification(tripId, inviteeId, actorId))) return;
+    const mailConfig = getMailConfig();
+    const invitee = mailConfig ? await findInviteeMail(inviteeId) : null;
+    if (!mailConfig || !invitee) return;
+    const t = await getTranslations({ locale: invitee.locale, namespace: "NotificationEmail.invitation" });
+    const text = mailConfig.appUrl ? t("body", { link: `${mailConfig.appUrl}${localePath(invitee.locale, "/planner")}` }) : t("bodyNoLink");
+    await sendTextMail(mailConfig, { to: invitee.email, subject: t("subject"), text });
   } catch (error) {
     logError("notifications", error);
   }

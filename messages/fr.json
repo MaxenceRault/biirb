@@ -849,7 +849,12 @@
       "addLabel": "Nouvelle tâche",
       "addPlaceholder": "Ajouter une tâche ou un rappel…",
       "add": "Ajouter",
-      "delete": "Supprimer la tâche {label}"
+      "delete": "Supprimer la tâche {label}",
+      "deleteConfirm": {
+        "title": "Supprimer « {label} » ?",
+        "message": "La tâche disparaît de la checklist pour tous les voyageurs.",
+        "action": "Supprimer"
+      }
     },
     "budget": {
       "title": "Budget estimé",
@@ -1194,10 +1199,16 @@
       "markPaid": "Marquer comme remboursé",
       "tasks": {
         "title": "À payer",
-        "hint": "Les grosses dépenses à prévoir, et qui s'en charge. Cochez une ligne pour enregistrer la dépense.",
+        "hint": "Les grosses dépenses à prévoir, et qui s'en charge. « Payer » enregistre la dépense.",
         "empty": "Rien de prévu pour l'instant.",
         "unassigned": "Personne d'attribué",
         "delete": "Retirer « {label} »",
+        "pay": "Payer",
+        "deleteConfirm": {
+          "title": "Retirer « {label} » ?",
+          "message": "La ligne disparaît de « À payer ». Les dépenses déjà enregistrées ne changent pas.",
+          "action": "Retirer"
+        },
         "label": "Chose à payer",
         "placeholder": "Ex. réserver l'hôtel",
         "estimated": "Estimation",
@@ -1877,6 +1888,11 @@
     }
   },
   "NotificationEmail": {
+    "invitation": {
+      "subject": "Biirb : une invitation à un voyage vous attend",
+      "body": "Bonjour,\n\nUn voyageur vous invite à rejoindre un de ses voyages sur Biirb.\n\nVoir l'invitation : {link}\n\nVous recevez cet email car un membre de Biirb a envoyé une invitation à votre pseudo. Sans réponse, elle expire dans 7 jours.\n\nL'équipe Biirb",
+      "bodyNoLink": "Bonjour,\n\nUn voyageur vous invite à rejoindre un de ses voyages sur Biirb.\n\nOuvrez Biirb, rubrique « Mes voyages », pour la voir.\n\nVous recevez cet email car un membre de Biirb a envoyé une invitation à votre pseudo. Sans réponse, elle expire dans 7 jours.\n\nL'équipe Biirb"
+    },
     "subject": "Biirb : vous avez une nouvelle notification",
     "body": "Bonjour,\n\nVous avez une nouvelle notification sur Biirb.\n{change}\n\nVoir le voyage : {link}\n\nVous recevez cet email car vous avez choisi d'être prévenu par email pour ce voyage. Pour ne plus le recevoir : bouton « Notifications » sur la page du voyage.\n\nL'équipe Biirb",
     "bodyNoLink": "Bonjour,\n\nVous avez une nouvelle notification sur Biirb.\n{change}\n\nOuvrez Biirb pour la voir.\n\nVous recevez cet email car vous avez choisi d'être prévenu par email pour ce voyage. Pour ne plus le recevoir : bouton « Notifications » sur la page du voyage.\n\nL'équipe Biirb",

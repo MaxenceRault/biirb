@@ -849,7 +849,12 @@
       "addLabel": "New task",
       "addPlaceholder": "Add a task or a reminder…",
       "add": "Add",
-      "delete": "Delete the task {label}"
+      "delete": "Delete the task {label}",
+      "deleteConfirm": {
+        "title": "Delete “{label}”?",
+        "message": "The task disappears from the checklist for every traveler.",
+        "action": "Delete"
+      }
     },
     "budget": {
       "title": "Estimated budget",
@@ -1194,10 +1199,16 @@
       "markPaid": "Mark as paid back",
       "tasks": {
         "title": "To pay",
-        "hint": "The big expenses to plan for, and who's handling them. Tick a line to record the expense.",
+        "hint": "The big expenses to plan for, and who's handling them. “Pay” records the expense.",
         "empty": "Nothing planned yet.",
         "unassigned": "No one assigned",
         "delete": "Remove “{label}”",
+        "pay": "Pay",
+        "deleteConfirm": {
+          "title": "Remove “{label}”?",
+          "message": "The line disappears from “To pay”. Expenses already recorded don't change.",
+          "action": "Remove"
+        },
         "label": "Thing to pay",
         "placeholder": "E.g. book the hotel",
         "estimated": "Estimate",
@@ -1877,6 +1888,11 @@
     }
   },
   "NotificationEmail": {
+    "invitation": {
+      "subject": "Biirb: a trip invitation is waiting for you",
+      "body": "Hello,\n\nA traveler invited you to join one of their trips on Biirb.\n\nSee the invitation: {link}\n\nYou're receiving this email because a Biirb member sent an invitation to your username. Without an answer, it expires in 7 days.\n\nThe Biirb team",
+      "bodyNoLink": "Hello,\n\nA traveler invited you to join one of their trips on Biirb.\n\nOpen Biirb, under “My trips”, to see it.\n\nYou're receiving this email because a Biirb member sent an invitation to your username. Without an answer, it expires in 7 days.\n\nThe Biirb team"
+    },
     "subject": "Biirb: you have a new notification",
     "body": "Hello,\n\nYou have a new notification on Biirb.\n{change}\n\nSee the trip: {link}\n\nYou're receiving this email because you chose to be notified by email for this trip. To stop receiving it: “Notifications” button on the trip page.\n\nThe Biirb team",
     "bodyNoLink": "Hello,\n\nYou have a new notification on Biirb.\n{change}\n\nOpen Biirb to see it.\n\nYou're receiving this email because you chose to be notified by email for this trip. To stop receiving it: “Notifications” button on the trip page.\n\nThe Biirb team",

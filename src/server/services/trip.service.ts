@@ -19,7 +19,7 @@ import { logError } from "@/server/logger";
 import { isDuringTrip, localDateTime, PARIS_TIME } from "@/server/tripDays";
 import { dayMapsUrls, liveDay, stepPlace, tripDayAreas, tripForecast, tripLocalNow, tripMap } from "@/server/services/trip-map.service";
 import { blockedBy } from "@/server/aiGuard";
-import { findGroupPreferences } from "@/server/repositories/trip-group.repository";
+import { findGroupPreferences, findTripsWithExpiredVotes } from "@/server/repositories/trip-group.repository";
 import { findTravelProfile } from "@/server/repositories/travel-profile.repository";
 import { GROUP_MIN_ANSWERS, groupSynthesis, type GroupSynthesis } from "@/lib/tripGroup";
 import { recordAiFilterBlock } from "@/server/repositories/ai-filter.repository";
@@ -71,6 +71,15 @@ export class TripError extends Error {
       | "DAILY_LIMIT_REACHED",
   ) {
     super(code);
+  }
+}
+
+// Centre de notifications relu (toutes les 30 s, page ouverte) : les votes finis des voyages de l'utilisateur sont
+// décidés, et leur résultat notifié, même sans ouvrir le voyage.
+export async function settleMyExpiredVotes(userId: string) {
+  for (const tripId of await findTripsWithExpiredVotes(userId)) {
+    const trip = await findTripById(tripId);
+    if (trip) await settleExpiredVotes(tripId, () => planLock(trip).lockedBefore);
   }
 }
 

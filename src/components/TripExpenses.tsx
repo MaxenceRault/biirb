@@ -208,7 +208,7 @@ export function TripExpenses({ tripId }: { tripId: string }) {
           )}
         </div>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_var(--spacing-trip-aside)]">
         <div ref={formArea} className="flex scroll-mt-24 flex-col gap-6">
           {draft ? (
             <ExpenseForm
@@ -593,6 +593,7 @@ function PaymentTasksCard({
 }) {
   const t = useTranslations("Planner.expenses");
   const money = useMoney(ledger.currency);
+  const confirm = useConfirm();
   const canEdit = ledger.role !== "viewer";
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
@@ -618,25 +619,39 @@ function PaymentTasksCard({
       {ledger.paymentTasks.length === 0 && <p className="text-body-sm text-ink-soft">{t("tasks.empty")}</p>}
       <ul className="flex flex-col gap-2">
         {ledger.paymentTasks.map((task) => {
-          // Cocher = payer : ouvre la dépense pré-remplie (éditeur, ou la personne à qui c'est attribué).
+          // « Payer » ouvre la dépense pré-remplie (éditeur, ou la personne à qui c'est attribué).
           const canPay = !task.done && (canEdit || task.assignee_id === ledger.me);
           return (
             <li key={task.id} className="flex items-start gap-2 rounded-lg bg-surface-muted px-3 py-2.5">
+              {task.done && <Icon name="check" className="mt-0.5 size-4 shrink-0 text-accent" />}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <Checkbox checked={task.done} disabled={!canPay} onChange={() => onPay(task)} className="items-start">
-                  <span className={task.done ? "text-ink-soft line-through" : "text-ink"}>{task.label}</span>
-                </Checkbox>
-                <span className="pl-6.5 text-label-sm text-ink-soft">
+                <span className={`text-body-sm ${task.done ? "text-ink-soft line-through" : "text-ink"}`}>{task.label}</span>
+                <span className="text-label-sm text-ink-soft">
                   {[task.assignee_id !== null && name(task.assignee_id), task.estimated_minor !== null && `≈ ${money(task.estimated_minor)}`]
                     .filter(Boolean)
                     .join(" · ") || t("tasks.unassigned")}
                 </span>
               </div>
+              {canPay && (
+                <Button size="sm" variant="secondary" onClick={() => onPay(task)} className="shrink-0">
+                  {t("tasks.pay")}
+                </Button>
+              )}
               {canEdit && (
                 <IconButton
                   icon="close"
                   label={t("tasks.delete", { label: task.label })}
-                  onClick={() => void mutate(`/payment-tasks/${task.id}`, "DELETE")}
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: t("tasks.deleteConfirm.title", { label: task.label }),
+                        message: t("tasks.deleteConfirm.message"),
+                        confirmLabel: t("tasks.deleteConfirm.action"),
+                        icon: "delete",
+                        danger: true,
+                      })
+                    ) void mutate(`/payment-tasks/${task.id}`, "DELETE");
+                  }}
                 />
               )}
             </li>

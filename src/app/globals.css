@@ -32,6 +32,14 @@
   --color-cell-slate-strong: #5f7380;
 
   /* Typographie : Space Grotesk (display/titres/labels) + Inter (texte) */
+  /* Chiffre géant du bilan de voyage (TripWrapped). */
+  --text-display-xl: 72px;
+  --text-display-xl--line-height: 1;
+  --text-display-xl--font-weight: 700;
+  /* Voile de la visite guidée autour de l'élément éclairé. */
+  --shadow-scrim: 0 0 0 9999px color-mix(in oklab, var(--color-ink) 65%, transparent);
+  /* Colonne latérale du voyage (planning, dépenses, démo). */
+  --spacing-trip-aside: 380px;
   --text-display-lg: 56px;
   --text-display-lg--line-height: 64px;
   --text-display-lg--letter-spacing: -0.03em;

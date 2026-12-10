@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/ui/IconButton";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -11,16 +12,18 @@ import { Icon } from "@/components/ui/Icon";
 
 // Visite guidée (#91) : la page s'assombrit, l'élément expliqué reste éclairé, Biirbou commente dans une bulle ;
 // « Suivant » avance et change de page quand il le faut. Éléments repérés par leur attribut data-tour (le premier
-// visible : barre de recherche desktop ou menu mobile). Élément introuvable (petit écran, page vide) : bulle au centre.
+// visible : barre de recherche desktop, sinon le menu mobile qui la contient). Élément introuvable (page vide) : bulle
+// au centre. interactive : l'élément éclairé reste utilisable (démo du programme, des vues et de Biirbou), le reste
+// de la page est bloqué.
 // Gardée en mémoire seulement (provider du layout, conservé d'une page à l'autre) : rien dans le stockage du navigateur.
 const STEPS = [
   { key: "welcome", path: "/explore", target: null },
-  { key: "search", path: "/explore", target: "search" },
+  { key: "search", path: "/explore", target: "search", fallback: "nav-menu" },
   { key: "feed", path: "/explore", target: "feed" },
   { key: "create", path: "/planner", target: "planner-create" },
-  { key: "plan", path: "/planner/demo", target: "demo-plan" },
-  { key: "views", path: "/planner/demo", target: "demo-views" },
-  { key: "copilot", path: "/planner/demo", target: "demo-copilot" },
+  { key: "plan", path: "/planner/demo", target: "demo-plan", interactive: true },
+  { key: "views", path: "/planner/demo", target: "demo-views", interactive: true },
+  { key: "copilot", path: "/planner/demo", target: "demo-copilot", interactive: true },
   { key: "bell", path: "/planner/demo", target: "nav-bell" },
   { key: "tutorial", path: "/planner/demo", target: "nav-tutorial" },
   { key: "done", path: "/planner/demo", target: null },
@@ -83,9 +86,12 @@ function TourOverlay({ step, setStep, returnTo }: { step: number; setStep: (step
     if (!onPage) return;
     const started = Date.now();
     let timer: ReturnType<typeof setTimeout>;
+    const fallback = "fallback" in current ? current.fallback : null;
     const look = () => {
-      const element = current.target ? visibleTarget(current.target) : null;
-      if (element || !current.target || Date.now() - started > TARGET_WAIT_MS) {
+      const element = current.target ? (visibleTarget(current.target) ?? (fallback && visibleTarget(fallback))) : null;
+      // Présent mais caché par la mise en page (petit écran) : inutile d'attendre qu'il apparaisse.
+      const hidden = current.target !== null && !element && document.querySelector(`[data-tour="${current.target}"]`) !== null;
+      if (element || hidden || !current.target || Date.now() - started > TARGET_WAIT_MS) {
         element?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
         setTarget({ step, element });
         return;
@@ -94,7 +100,7 @@ function TourOverlay({ step, setStep, returnTo }: { step: number; setStep: (step
     };
     timer = setTimeout(look, 0);
     return () => clearTimeout(timer);
-  }, [onPage, current.target, step, reduce]);
+  }, [onPage, current, step, reduce]);
 
   // Position de l'élément suivie pendant le défilement, le redimensionnement et les changements de la page.
   useEffect(() => {
@@ -170,13 +176,23 @@ function TourOverlay({ step, setStep, returnTo }: { step: number; setStep: (step
   const transition = { duration: reduce ? 0 : 0.3, ease: "easeOut" } as const;
 
   return (
-    <div className="fixed inset-0 z-[70]">
-      {/* Bloque les clics sur la page pendant la visite. */}
-      <div aria-hidden="true" className="absolute inset-0" />
+    // Conteneur transparent aux clics : seuls les bloqueurs et la bulle les reçoivent (trou utilisable si interactive).
+    <div className="pointer-events-none fixed inset-0 z-70">
+      {/* Bloque les clics sur la page pendant la visite ; étape interactive : tout sauf l'élément éclairé. */}
+      {hole && "interactive" in current ? (
+        <>
+          <div aria-hidden="true" className="pointer-events-auto absolute inset-x-0 top-0" style={{ height: Math.max(0, hole.top) }} />
+          <div aria-hidden="true" className="pointer-events-auto absolute inset-x-0 bottom-0" style={{ top: hole.top + hole.height }} />
+          <div aria-hidden="true" className="pointer-events-auto absolute left-0" style={{ top: hole.top, height: hole.height, width: Math.max(0, hole.left) }} />
+          <div aria-hidden="true" className="pointer-events-auto absolute right-0" style={{ top: hole.top, height: hole.height, left: hole.left + hole.width }} />
+        </>
+      ) : (
+        <div aria-hidden="true" className="pointer-events-auto absolute inset-0" />
+      )}
       {hole ? (
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute rounded-xl shadow-[0_0_0_9999px_rgb(26_32_44/0.65)] ring-2 ring-accent/70"
+          className="pointer-events-none absolute rounded-xl shadow-scrim ring-2 ring-accent/70"
           initial={false}
           animate={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
           transition={transition}
@@ -198,7 +214,7 @@ function TourOverlay({ step, setStep, returnTo }: { step: number; setStep: (step
             animate={{ opacity: 1, y: 0 }}
             transition={transition}
             style={place.style}
-            className="absolute flex flex-col gap-3 rounded-xl bg-surface p-5 shadow-2xl"
+            className="pointer-events-auto absolute flex flex-col gap-3 rounded-xl bg-surface p-5 shadow-2xl"
           >
             <div className="flex items-start gap-3">
               <Biirbou mood={last ? "happy" : "idle"} bounce={step} className="size-12 shrink-0" />
@@ -208,14 +224,7 @@ function TourOverlay({ step, setStep, returnTo }: { step: number; setStep: (step
                   {t(`steps.${current.key}.title`)}
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => end(null)}
-                aria-label={t("close")}
-                className="-mt-1 -mr-1 rounded-lg p-1.5 text-ink-soft transition hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
-              >
-                <Icon name="close" className="size-4.5" />
-              </button>
+              <IconButton icon="close" label={t("close")} className="-mt-1 -mr-1" onClick={() => end(null)} />
             </div>
             <p id="tour-text" className="text-body-md text-ink-soft">
               {t(`steps.${current.key}.text`)}

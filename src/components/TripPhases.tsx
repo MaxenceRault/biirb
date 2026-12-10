@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/Badge";
 import { handleTabListKeys } from "@/components/ui/segmented";
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
@@ -87,11 +88,11 @@ export function TripPhaseTimeline({
               <span className="text-center text-label-sm text-ink-soft">{subtitles[value]}</span>
               {/* Compte à rebours jusqu'au départ, sous « Pendant », tant que le voyage n'a pas commencé. */}
               {value === "during" && moment.kind === "before" && (
-                <span className="rounded-full bg-ink px-2 py-0.5 font-display text-label-sm text-surface tabular-nums">
+                <Badge tone="ink" className="tabular-nums">
                   {t("countdown", { days: moment.days })}
-                </span>
+                </Badge>
               )}
-              {value === now && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-label-sm text-accent">{t("now")}</span>}
+              {value === now && <Badge tone="accent">{t("now")}</Badge>}
             </button>
           );
         })}

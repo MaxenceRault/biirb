@@ -154,6 +154,13 @@ export async function findNotificationChannels(tripId: number, userIds: string[]
   return rows;
 }
 
+// Email et langue d'un invité (compte non banni) ; null : introuvable ou banni.
+export async function findInviteeMail(userId: string): Promise<{ email: string; locale: AppLocale } | null> {
+  const db = await getDb();
+  const { rows } = await db.query<{ email: string; locale: AppLocale }>("select email, locale from users where id = $1 and banned_at is null", [userId]);
+  return rows[0] ?? null;
+}
+
 // Texte d'une notification envoyée hors de l'app : voyage (identifiant public) et nom du membre à l'origine.
 export async function findNotificationContext(tripId: number, actorId: string | null) {
   const db = await getDb();

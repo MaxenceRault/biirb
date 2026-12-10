@@ -498,7 +498,7 @@ function KanbanColumns({
                   {t(`columns.${column}`)}
                   <Icon name="search" className="size-3.5 text-ink-soft" />
                 </span>
-                <span className="rounded-full bg-surface px-2 py-0.5 text-label-sm text-ink-soft">{cards.length}</span>
+                <Badge tone="surface">{cards.length}</Badge>
               </button>
             </h3>
             {cards.length === 0 && <p className="py-6 text-center text-body-sm text-ink-soft">{t("emptyColumn")}</p>}

@@ -214,7 +214,7 @@ function TableCell({
   return (
     <li
       ref={ref}
-      className={`absolute ${open ? "z-20" : "z-[1]"}`}
+      className={`absolute ${open ? "z-20" : "z-1"}`}
       style={{
         top: box.top + 2,
         height: box.height - 4,
@@ -245,6 +245,11 @@ function TableCell({
           aria-label={t("table.palette")}
           className={`absolute top-full left-0 mt-1 flex w-max max-w-56 flex-wrap items-center gap-1.5 p-2 ${POPOVER_CLASS_NAME}`}
         >
+          {/* Titre complet (la case le coupe) et créneau : au toucher, il n'y a pas d'infobulle. */}
+          <p className="w-full text-body-sm text-ink">
+            <span className="font-display text-label-lg">{item.title}</span>
+            <span className="block text-label-sm text-ink-soft">{timeLabel(item.start_time, item.duration_minutes)}</span>
+          </p>
           {TRIP_ITEM_COLORS.map((value) => (
             <button
               key={value}
@@ -258,7 +263,7 @@ function TableCell({
           <button
             type="button"
             onClick={() => void choose(null)}
-            className="rounded-lg px-2 py-1 text-label-sm text-ink-soft hover:bg-surface-muted hover:text-ink"
+            className="rounded-lg px-2 py-1 text-label-sm text-ink-soft hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
           >
             {t("table.reset")}
           </button>

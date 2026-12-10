@@ -27,6 +27,8 @@ export function NavbarMobileMenu({ search }: { search: ReactNode }) {
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={open ? t("closeMenu") : t("openMenu")}
+        // Visite guidée sur téléphone : la recherche est dans ce menu.
+        data-tour="nav-menu"
         className="flex size-10 items-center justify-center rounded-lg text-ink transition hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
       >
         <Icon name={open ? "close" : "menu"} className="size-6" />

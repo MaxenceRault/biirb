@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 // hint : infobulle courte (survol et clavier) qui remplace le libellé à l'écran ; le libellé reste lu par le lecteur d'écran.
 // iconClassName : animation de l'icône après une action (ex. cadenas qui se referme).
 // menu : bouton qui ouvre un menu (aria-haspopup, aria-expanded, aria-controls).
+// tone "danger" : action destructive (supprimer), rouge au survol. className : placement (marges), sur l'enveloppe.
 // Écran tactile : zone de 36 px au lieu de 28 (doigt), sans changer l'affichage à la souris.
 export function IconButton({
   icon,
@@ -15,6 +16,8 @@ export function IconButton({
   pressed,
   iconClassName = "",
   menu,
+  tone,
+  className = "",
 }: {
   icon: IconName;
   label: string;
@@ -23,10 +26,12 @@ export function IconButton({
   pressed?: boolean;
   iconClassName?: string;
   menu?: { open: boolean; id: string };
+  tone?: "danger";
+  className?: string;
 }) {
   const hintId = useId();
   return (
-    <span className="group/hint relative inline-flex">
+    <span className={`group/hint relative inline-flex ${className}`}>
       <button
         type="button"
         onClick={onClick}
@@ -38,7 +43,7 @@ export function IconButton({
         aria-describedby={hint ? hintId : undefined}
         title={hint ? undefined : label}
         className={`rounded-lg p-1.5 transition pointer-coarse:p-2.5 hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${
-          pressed ? "text-accent" : "text-ink-soft hover:text-ink"
+          pressed ? "text-accent" : tone === "danger" ? "text-ink-soft hover:text-error" : "text-ink-soft hover:text-ink"
         }`}
       >
         <Icon name={icon} className={`size-4 ${iconClassName}`} />
