@@ -75,5 +75,18 @@ export const profileImageSchema = z.strictObject({
   image: z.file().min(1).max(PROFILE_IMAGE_MAX_BYTES).mime([...PROFILE_IMAGE_TYPES]),
 });
 
+// PATCH /api/v1/users/me/settings (onglet Paramètres) : absents = inchangés.
+export const userSettingsSchema = z
+  .strictObject({
+    is_private: z.boolean(),
+    show_saved: z.boolean(),
+    // false : ses récits n'inspirent plus Biirbou pour les voyages des autres (#114).
+    ai_inspiration: z.boolean(),
+  })
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0);
+
+export type UserSettingsInput = z.infer<typeof userSettingsSchema>;
+
 // DELETE /api/v1/users/me (#112) : mot de passe actuel, comme à la connexion.
 export const deleteAccountSchema = z.strictObject({ password: z.string().min(1).max(200) });

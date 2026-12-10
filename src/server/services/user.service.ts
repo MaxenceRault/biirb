@@ -5,6 +5,9 @@ import { PARIS_TIME } from "@/server/tripDays";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { logInfo } from "@/server/logger";
+import { getConfig } from "@/server/config";
+import { revokeUserRefreshTokens } from "@/server/repositories/refresh-token.repository";
+import { findUserDataExport } from "@/server/repositories/data-export.repository";
 import { detectImage } from "@/server/images";
 import {
   deletePostPhoto,
@@ -26,13 +29,15 @@ import {
   findProfileByUsername,
   setAvatarUrl,
   updateDisplayedBadge,
+  updatePasswordHash,
   updateProfile,
   updateUserLocale,
+  updateUserSettings,
   uploadAvatar,
   UsernameTakenError,
   type ProfileUser,
 } from "@/server/repositories/user.repository";
-import type { UpdateProfileInput } from "@/schemas/user.schema";
+import type { UpdateProfileInput, UserSettingsInput } from "@/schemas/user.schema";
 import { creatorStatus, favoriteCountries } from "@/server/services/creator.service";
 import { moderateComment } from "@/server/services/moderation.service";
 import { findCollectionPostIds } from "@/server/repositories/collection.repository";
@@ -262,6 +267,36 @@ export async function setMyBadge(userId: string, badge: UserRole | null): Promis
 
 export async function setMyLocale(userId: string, locale: AppLocale) {
   if (!(await updateUserLocale(userId, locale))) throw new ProfileError("NOT_FOUND");
+}
+
+// Onglet Paramètres : confidentialité du profil public et inspiration de Biirbou.
+export async function updateMySettings(userId: string, input: UserSettingsInput): Promise<ProfileUser> {
+  const user = await updateUserSettings(userId, input);
+  if (!user) throw new ProfileError("NOT_FOUND");
+  return user;
+}
+
+// Mot de passe actuel exigé (un token volé ne suffit pas). Toutes les sessions sont révoquées, celle-ci comprise, comme
+// après un « mot de passe oublié » : chaque appareil se reconnecte avec le nouveau.
+export async function changeMyPassword(userId: string, currentPassword: string, newPassword: string) {
+  const account = await findPasswordCheck(userId);
+  if (!account) throw new ProfileError("NOT_FOUND");
+  if (!account.password_hash || !(await bcrypt.compare(currentPassword, account.password_hash))) throw new ProfileError("INVALID_CREDENTIALS");
+  if (!(await updatePasswordHash(userId, await bcrypt.hash(newPassword, getConfig().bcryptSaltRounds)))) throw new ProfileError("NOT_FOUND");
+  await revokeUserRefreshTokens(userId);
+  logInfo("account", { message: "mot de passe changé, sessions révoquées", userId });
+}
+
+// « Me déconnecter partout » : sessions révoquées sur tous les appareils (un access token déjà émis reste valide 1 h au plus).
+export async function signOutEverywhere(userId: string) {
+  await revokeUserRefreshTokens(userId);
+}
+
+// « Télécharger mes données » (portabilité, RGPD).
+export async function exportMyData(userId: string) {
+  const data = await findUserDataExport(userId);
+  if (!data) throw new ProfileError("NOT_FOUND");
+  return { exportedAt: new Date().toISOString(), ...data };
 }
 
 // Avant de confirmer (#112) : voyages transmis à un membre, supprimés, voyages des autres quittés, pass non activés perdus.

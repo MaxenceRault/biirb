@@ -19,7 +19,7 @@ process.env.E2E_ADMIN_DATABASE_URL ??= "postgres://postgres@127.0.0.1:5433/postg
 // Limites hautes : tous les tests viennent de la même adresse IP. Le compteur par email du login reste au défaut
 // (10) : il est testé.
 const RATE_LIMITS = [
-  "ADMIN", "COMMENT", "FEED", "FORGOT_PASSWORD", "FORGOT_PASSWORD_EMAIL", "LOCATIONS", "LOGIN", "POST_CREATE", "POST_EDIT",
+  "ADMIN", "COMMENT", "DATA_EXPORT", "FEED", "FORGOT_PASSWORD", "FORGOT_PASSWORD_EMAIL", "LOCATIONS", "LOGIN", "POST_CREATE", "POST_EDIT",
   "POST_REACT", "POST_VIEW", "PROFILE_UPDATE", "PROFILE_VIEW", "REFRESH", "REGISTER", "REPORT", "RESET_PASSWORD", "TICKET", "TRIP_AI",
   "TRIP_CHAT", "TRIP_EXPENSE", "TRIP_EXPORT", "TRIP_SHARE", "TRIP_TRAVEL", "TRIP_WEATHER",
 ];

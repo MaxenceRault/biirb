@@ -1,32 +1,33 @@
 "use client";
 
-import { useCallback, useRef, useState, useTransition } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { useDismiss } from "@/client/hooks/useDismiss";
-import { apiFetch, getSessionSnapshot, parseSessionUser } from "@/client/session";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { useSwitchLocale } from "@/client/hooks/useSwitchLocale";
+import { getSessionSnapshot, parseSessionUser, subscribeSession } from "@/client/session";
 import { LOCALES, type AppLocale } from "@/lib/locales";
 
-// Bouton « FR ▾ » de la Navbar : même page dans l'autre langue (paramètres et fragment gardés, ex. le code d'invitation).
-// Connecté : la langue est aussi gardée sur le compte (emails, notifications, exports, Biirbou), sans bloquer le changement.
+// Bouton « FR ▾ » de la Navbar, pour les visiteurs seulement : connecté, la langue se choisit dans l'onglet Paramètres
+// du profil (même logique : useSwitchLocale). Session lue dans le navigateur : inconnue côté serveur → emplacement réservé.
 export function LanguageSwitcher() {
+  const snapshot = useSyncExternalStore(subscribeSession, getSessionSnapshot, () => undefined);
+  if (snapshot === undefined) return <span aria-hidden="true" className="block h-9 w-12" />;
+  if (parseSessionUser(snapshot)) return null;
+  return <LanguageMenu />;
+}
+
+function LanguageMenu() {
   const t = useTranslations("Navbar");
-  const current = useLocale();
-  const router = useRouter();
-  const pathname = usePathname();
+  const { current, pending, choose: switchTo } = useSwitchLocale();
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
   const close = useCallback(() => setOpen(false), []);
   useDismiss(root, open, close);
 
   function choose(locale: AppLocale) {
     setOpen(false);
-    if (locale === current) return;
-    if (parseSessionUser(getSessionSnapshot())) void apiFetch("/api/v1/users/me/locale", { method: "PUT", body: { locale } });
-    const { search, hash } = window.location;
-    startTransition(() => router.replace(`${pathname}${search}${hash}`, { locale, scroll: false }));
+    switchTo(locale);
   }
 
   return (

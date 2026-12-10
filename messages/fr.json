@@ -18,6 +18,7 @@
     "login": "Se connecter",
     "accountMenu": "Menu du compte",
     "profile": "Profil",
+    "settings": "Paramètres",
     "passes": "Mes pass voyage",
     "logout": "Se déconnecter",
     "logoutFailed": "Déconnexion impossible : vérifiez votre connexion puis réessayez.",
@@ -280,7 +281,8 @@
     "tabs": {
       "stories": "Récits publiés",
       "itineraries": "Itinéraires Biirbou",
-      "saved": "Enregistrés"
+      "saved": "Enregistrés",
+      "settings": "Paramètres"
     },
     "world": {
       "title": "Ma carte du monde",
@@ -3167,6 +3169,50 @@
       "links": "Liens",
       "link": "Lien {number}",
       "linksHint": "En https : réseaux connus (Instagram, TikTok, YouTube, Strava…) et un seul site personnel."
+    }
+  },
+  "Settings": {
+    "biirbou": "Biirbou",
+    "language": {
+      "title": "Langue",
+      "label": "Langue de l'interface",
+      "hint": "Gardée sur votre compte : emails, notifications, exports et réponses de Biirbou."
+    },
+    "security": {
+      "title": "Sécurité",
+      "password": "Changer de mot de passe",
+      "current": "Mot de passe actuel",
+      "new": "Nouveau mot de passe",
+      "passwordHint": "8 caractères au moins. Vous serez ensuite déconnecté de tous vos appareils, celui-ci compris : reconnectez-vous avec le nouveau mot de passe.",
+      "change": "Changer mon mot de passe",
+      "everywhere": "Mes appareils",
+      "everywhereHint": "Ferme toutes vos sessions, celle-ci comprise. Sur un autre appareil, la déconnexion prend effet au plus tard dans l'heure.",
+      "everywhereAction": "Me déconnecter partout",
+      "everywhereConfirm": {
+        "title": "Vous déconnecter de tous vos appareils ?",
+        "message": "Toutes vos sessions seront fermées, celle-ci comprise. Vous devrez vous reconnecter sur chaque appareil.",
+        "action": "Me déconnecter partout"
+      },
+      "errors": {
+        "INVALID_CREDENTIALS": "Mot de passe actuel incorrect.",
+        "INVALID_INPUT": "Le nouveau mot de passe doit faire au moins 8 caractères.",
+        "TOO_MANY_REQUESTS": "Trop de tentatives : réessayez dans quelques minutes.",
+        "INTERNAL_ERROR": "Une erreur est survenue. Réessayez."
+      }
+    },
+    "data": {
+      "title": "Mes données",
+      "hint": "Un fichier JSON avec votre compte, vos récits, commentaires, enregistrements, collections, voyages, dépenses payées, pass, dons et tickets de support.",
+      "download": "Télécharger mes données",
+      "downloading": "Préparation…",
+      "error": "Téléchargement impossible. Réessayez.",
+      "tooMany": "Vous avez déjà téléchargé vos données plusieurs fois : réessayez dans une heure.",
+      "passes": "Mes pass voyage et achats",
+      "support": "Contacter le support"
+    },
+    "errors": {
+      "save": "Réglage non enregistré. Réessayez.",
+      "TOO_MANY_REQUESTS": "Trop de changements : réessayez dans quelques minutes."
     }
   }
 }

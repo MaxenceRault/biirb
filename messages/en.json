@@ -18,6 +18,7 @@
     "login": "Log in",
     "accountMenu": "Account menu",
     "profile": "Profile",
+    "settings": "Settings",
     "passes": "My trip passes",
     "logout": "Log out",
     "logoutFailed": "Couldn't log out: check your connection and try again.",
@@ -280,7 +281,8 @@
     "tabs": {
       "stories": "Published stories",
       "itineraries": "Biirbou itineraries",
-      "saved": "Saved"
+      "saved": "Saved",
+      "settings": "Settings"
     },
     "world": {
       "title": "My world map",
@@ -3167,6 +3169,50 @@
       "links": "Links",
       "link": "Link {number}",
       "linksHint": "https only: known networks (Instagram, TikTok, YouTube, Strava…) and a single personal website."
+    }
+  },
+  "Settings": {
+    "biirbou": "Biirbou",
+    "language": {
+      "title": "Language",
+      "label": "Interface language",
+      "hint": "Kept on your account: emails, notifications, exports and Biirbou's replies."
+    },
+    "security": {
+      "title": "Security",
+      "password": "Change password",
+      "current": "Current password",
+      "new": "New password",
+      "passwordHint": "At least 8 characters. You'll then be signed out of all your devices, this one included: sign in again with the new password.",
+      "change": "Change my password",
+      "everywhere": "My devices",
+      "everywhereHint": "Closes all your sessions, this one included. On another device, the sign-out takes effect within an hour at most.",
+      "everywhereAction": "Sign me out everywhere",
+      "everywhereConfirm": {
+        "title": "Sign out of all your devices?",
+        "message": "All your sessions will be closed, this one included. You'll need to sign in again on each device.",
+        "action": "Sign me out everywhere"
+      },
+      "errors": {
+        "INVALID_CREDENTIALS": "Incorrect current password.",
+        "INVALID_INPUT": "The new password must be at least 8 characters long.",
+        "TOO_MANY_REQUESTS": "Too many attempts: try again in a few minutes.",
+        "INTERNAL_ERROR": "Something went wrong. Try again."
+      }
+    },
+    "data": {
+      "title": "My data",
+      "hint": "A JSON file with your account, stories, comments, saved stories, collections, trips, expenses you paid, passes, donations and support tickets.",
+      "download": "Download my data",
+      "downloading": "Preparing…",
+      "error": "Download failed. Try again.",
+      "tooMany": "You've already downloaded your data several times: try again in an hour.",
+      "passes": "My trip passes and purchases",
+      "support": "Contact support"
+    },
+    "errors": {
+      "save": "Setting not saved. Try again.",
+      "TOO_MANY_REQUESTS": "Too many changes: try again in a few minutes."
     }
   }
 }
