@@ -14,6 +14,8 @@ export type SessionUser = {
 // Aucun token dans le stockage du navigateur (lisible par un script injecté) : l'access token vit en mémoire,
 // le refresh token dans un cookie httpOnly posé par l'API. Seul le profil affiché (non secret) est stocké.
 const USER_KEY = "brb_user";
+// Compte (identifiant, non secret) dont les voyages restent lisibles hors ligne après une session expirée ou coupée.
+const OFFLINE_OWNER_KEY = "brb_offline_owner";
 // Anciennes versions : tokens stockés en clair, effacés au chargement.
 const LEGACY_KEYS = ["brb_token", "brb_refresh"];
 // Émis à chaque connexion / déconnexion (ex. mise à jour de la Navbar).
@@ -29,7 +31,9 @@ if (typeof window !== "undefined") {
 export function saveSession(token: string, user: SessionUser, remember: boolean) {
   allowOfflineCache(remember);
   // Un refresh garde le cache hors ligne ; un autre compte, ou une session sans « Se souvenir de moi », part d'un cache vide.
-  if (!remember || parseSessionUser(getStoredUser())?.id !== user.id) clearOfflineCache();
+  const previousId = parseSessionUser(getStoredUser())?.id ?? localStorage.getItem(OFFLINE_OWNER_KEY);
+  if (!remember || previousId !== user.id) clearOfflineCache();
+  localStorage.removeItem(OFFLINE_OWNER_KEY);
   for (const storage of [localStorage, sessionStorage]) storage.removeItem(USER_KEY);
   accessToken = token;
   (remember ? localStorage : sessionStorage).setItem(USER_KEY, JSON.stringify(user));
@@ -42,10 +46,28 @@ function getStoredUser() {
 
 export function clearSession() {
   accessToken = null;
+  localStorage.removeItem(OFFLINE_OWNER_KEY);
   for (const storage of [localStorage, sessionStorage]) storage.removeItem(USER_KEY);
   allowOfflineCache(false);
   clearOfflineCache();
   window.dispatchEvent(new Event(SESSION_EVENT));
+}
+
+// Session refusée par le serveur, sans déconnexion voulue : il faut se reconnecter, mais les voyages gardés avec « Se
+// souvenir de moi » restent lisibles sans réseau (vidés à la déconnexion ou si un autre compte se connecte).
+function expireSession() {
+  const remembered = parseSessionUser(localStorage.getItem(USER_KEY));
+  if (!remembered) return clearSession();
+  accessToken = null;
+  localStorage.removeItem(USER_KEY);
+  localStorage.setItem(OFFLINE_OWNER_KEY, remembered.id);
+  window.dispatchEvent(new Event(SESSION_EVENT));
+}
+
+// Page d'un voyage : affichable si l'on est connecté, ou depuis le cache après une session expirée (avec du réseau, l'API
+// répond 401 et la page renvoie à la connexion).
+export function canOpenTrips() {
+  return getStoredUser() !== null || localStorage.getItem(OFFLINE_OWNER_KEY) !== null;
 }
 
 // Voyages et dépenses gardés pour le hors ligne (public/sw.js) : rien ne doit rester pour le compte suivant.
@@ -109,7 +131,7 @@ async function runRefresh(): Promise<string | null> {
   const result = await postAuth("/api/v1/auth/refresh");
   if ("error" in result) {
     // Hors ligne ou limite atteinte : on garde la session pour réessayer.
-    if (result.error !== "INTERNAL_ERROR" && result.error !== "TOO_MANY_REQUESTS") clearSession();
+    if (result.error !== "INTERNAL_ERROR" && result.error !== "TOO_MANY_REQUESTS") expireSession();
     return null;
   }
 
@@ -208,7 +230,7 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<Api
   const token = await getFreshToken();
   // Refresh impossible (hors ligne, serveur injoignable) : lecture sans token. Le serveur la refuse (401) ;
   // sans réseau, le service worker répond avec la dernière version en cache.
-  if (!token && (init.method ?? "GET") === "GET" && getStoredUser()) {
+  if (!token && (init.method ?? "GET") === "GET" && canOpenTrips()) {
     const cached = await readResponse<T>(await fetch(path, { headers: localeHeaders() }).catch(() => null));
     if ("data" in cached) return cached;
   }
@@ -219,7 +241,7 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<Api
     const renewed = await refreshAccessToken();
     if (!renewed) return { error: "UNAUTHORIZED" };
     response = await sendWithToken(path, init, renewed);
-    if (response?.status === 401) clearSession();
+    if (response?.status === 401) expireSession();
   }
 
   return readResponse<T>(response);
@@ -236,7 +258,7 @@ export async function apiDownload(path: string, init: ApiInit = {}): Promise<{ d
     const renewed = await refreshAccessToken();
     if (!renewed) return { error: "UNAUTHORIZED" };
     response = await sendWithToken(path, init, renewed);
-    if (response?.status === 401) clearSession();
+    if (response?.status === 401) expireSession();
   }
   if (!response?.ok) {
     const data = await response?.json().catch(() => null);

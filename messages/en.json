@@ -1115,6 +1115,14 @@
       "recap": "My journal",
       "wrapped": "My recap"
     },
+    "planMode": {
+      "label": "Schedule display",
+      "simple": "Simple",
+      "detailed": "Detailed",
+      "open": "Details",
+      "openDay": "See day {number} in detail",
+      "toVerify": "Plan suggested by Biirbou: opening hours, prices and access to check before you go."
+    },
     "expenses": {
       "add": "New expense",
       "title": "Expenses",
@@ -2733,7 +2741,7 @@
         {
           "title": "Recipients and processors",
           "paragraphs": [
-            "Google Cloud (hosting, database, photo storage, logs) and Google Vertex AI for checking photos, in the European Union. Google Vertex AI (Gemini model) for generating schedules, chatting with Biirbou and reading a travel document you import (the document is not kept by Biirb), including the rounded location or the place you choose to share with “What to do now?”: Google only offers this model on its global network, so processing may take place outside the European Union. Buy Me a Coffee (donations and pass payment), which processes your payment data under its own policy, with possible transfers outside the European Union. Umami Cloud (Umami Software) for audience measurement, with possible transfers outside the European Union. OpenRouteService (HeiGIT, Germany) for the trip pass travel times: it only receives the name of each activity's place (or the words of its title) and coordinates, never your account, your email or your location. MET Norway (Norwegian Meteorological Institute) for weather forecasts: it only receives the coordinates of the trip's cities, rounded to about 1 km, never your account, your email or your location. OpenFreeMap (base maps from OpenStreetMap) for the trip map, loaded by your browser (which sends it your IP address), and for the maps in the PDF journal, requested by our servers with only the area of the trip's cities. Illustration images may be loaded from Unsplash. Your data is never sold."
+            "Google Cloud (hosting, database, photo storage, logs) and Google Vertex AI for checking photos, in the European Union. Google Vertex AI (Gemini model) for generating schedules, chatting with Biirbou and reading a travel document you import (the document is not kept by Biirb), including the rounded location or the place you choose to share with “What to do now?”: Google only offers this model on its global network, so processing may take place outside the European Union. Buy Me a Coffee (donations and pass payment), which processes your payment data under its own policy, with possible transfers outside the European Union. Umami Cloud (Umami Software) for audience measurement, with possible transfers outside the European Union. OpenRouteService (HeiGIT, Germany) for the trip pass travel times and the position of your accommodation: it only receives the name of each activity's place (or the words of its title), coordinates and, when you mention your accommodation to Biirbou, its name and address to locate it, never your account, your email or your location. MET Norway (Norwegian Meteorological Institute) for weather forecasts: it only receives the coordinates of the trip's cities, rounded to about 1 km, never your account, your email or your location. OpenFreeMap (base maps from OpenStreetMap) for the trip map, loaded by your browser (which sends it your IP address), and for the maps in the PDF journal, requested by our servers with only the area of the trip's cities. Illustration images may be loaded from Unsplash. Your data is never sold."
           ]
         },
         {
@@ -2978,7 +2986,6 @@
   "TripDemo": {
     "metaTitle": "Example trip: 4 days in Lisbon",
     "title": "4 days in Lisbon and Sintra",
-    "toVerify": "Plan suggested by Biirbou: opening hours, prices and access to check before you go.",
     "archetype": "City break",
     "travelers": "{count, plural, one {# traveller} other {# travellers}}",
     "season": "In a month, Lisbon is mild (around 20 °C) and sunny, with cool evenings: bring a light jacket. Sintra is damper and often misty in the morning.",

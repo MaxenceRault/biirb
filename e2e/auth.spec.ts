@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { auth, createUser, login, ORIGIN, PASSWORD, signToken } from "./support";
+import { auth, BASE_URL, createUser, login, ORIGIN, PASSWORD, signToken } from "./support";
 
 test.describe("Inscription et connexion", () => {
   test("inscription : compte créé, token et cookie de session", async ({ request }) => {
@@ -75,6 +75,36 @@ test.describe("Accès aux données privées", () => {
     const user = await createUser(request);
     const me = await (await request.get("/api/v1/users/me", { headers: auth(user) })).json();
     expect(JSON.stringify(me)).not.toContain("password");
+  });
+
+  test("refresh rejoué : toléré juste après une coupure réseau, jamais plus tard ni après une déconnexion", async ({ playwright }) => {
+    const { sql } = await import("./support");
+    // Cookie envoyé à la main : un navigateur qui n'a pas reçu la réponse garde l'ancien.
+    const api = await playwright.request.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } });
+    const user = await createUser(api);
+    const cookieOf = (header: string | undefined) => header?.match(/brb_refresh=[^;]+/)?.[0] ?? "";
+    const signIn = async () => cookieOf((await api.post("/api/v1/auth/login", { headers: ORIGIN, data: { email: user.email, password: PASSWORD, remember: true } })).headers()["set-cookie"]);
+    const refresh = async (cookie: string) => {
+      const response = await fetch(`${BASE_URL}/api/v1/auth/refresh`, { method: "POST", headers: { ...ORIGIN, Cookie: cookie } });
+      return { status: response.status, cookie: cookieOf(response.headers.get("set-cookie") ?? undefined) };
+    };
+
+    const first = await signIn();
+    expect((await refresh(first)).status).toBe(200);
+    const retried = await refresh(first);
+    expect(retried.status).toBe(200);
+
+    // Plus d'une minute après sa rotation : vol supposé, toute la session est coupée.
+    await sql("update refresh_token set revoked_at = revoked_at - interval '2 minutes' where user_id = $1 and revoked_at is not null", [user.id]);
+    expect((await refresh(first)).status).toBe(401);
+    expect((await refresh(retried.cookie)).status).toBe(401);
+
+    const second = await signIn();
+    const current = await refresh(second);
+    await fetch(`${BASE_URL}/api/v1/auth/logout`, { method: "POST", headers: { ...ORIGIN, Cookie: current.cookie } });
+    expect((await refresh(second)).status).toBe(401);
+    expect((await refresh(current.cookie)).status).toBe(401);
+    await api.dispose();
   });
 
   test("refresh sans en-tête Origin : 403", async ({ request }) => {

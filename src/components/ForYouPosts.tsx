@@ -65,7 +65,7 @@ export function ForYouPosts() {
           {t("edit")}
         </Link>
       </div>
-      <StoryCarousel stories={stories} />
+      <StoryCarousel stories={stories} compact />
     </section>
   );
 }

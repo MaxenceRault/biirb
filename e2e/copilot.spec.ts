@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { auth, createTrip, createUser, getTrip, type TestUser } from "./support";
 
-type Message = { id: number; role: string; off_topic: boolean; content: string; suggestions?: { id: number; status: string }[] };
+type Message = { id: number; role: string; off_topic: boolean; content: string; suggestions?: { id: number; status: string; day: string }[] };
 
 async function send(request: APIRequestContext, user: TestUser, tripId: string, content: string) {
   const response = await request.post(`/api/v1/trips/${tripId}/messages`, { headers: auth(user), data: { content } });
@@ -36,6 +36,37 @@ test.describe("Discussion avec Biirbou", () => {
     expect(await titles()).toContain("Croisière de test");
     expect((await request.post(`/api/v1/trips/${tripId}/undo`, { headers: auth(user) })).ok()).toBe(true);
     expect(await titles()).not.toContain("Croisière de test");
+  });
+
+  test("ordres sur le planning : échange sans réécrire les activités, « jour 2 » compris, doublon jamais montré", async ({ request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    const before = await getTrip(request, user, tripId);
+    const calls = await aiCallsToday(user);
+
+    const swap = await send(request, user, tripId, "Échange le musée et le déjeuner");
+    expect((await request.post(`/api/v1/trips/${tripId}/messages/${swap.id}/accept`, { headers: auth(user) })).ok()).toBe(true);
+    const content = ({ id, title, description, duration_minutes }: Record<string, unknown>) => ({ id, title, description, duration_minutes });
+    const after = await getTrip(request, user, tripId);
+    expect(after.items.slice(0, 2).map(content)).toEqual([content(before.items[1]), content(before.items[0])]);
+    expect(after.items.slice(0, 2).map((item: { start_time: string }) => item.start_time)).toEqual(["09:00", "11:00"]);
+
+    const added = await send(request, user, tripId, "Ajoute une croisière le jour 2");
+    expect(added.suggestions?.map((suggestion) => suggestion.day)).toEqual([before.items[3].day]);
+
+    expect((await send(request, user, tripId, "Répète la première activité")).suggestions).toEqual([]);
+    // La seconde passe (doublon repéré) ne coûte pas un appel de plus au voyageur.
+    expect(await aiCallsToday(user)).toBe(calls + 3);
+  });
+
+  test("logement : son nom est connu de Biirbou, jamais son adresse ; sans position trouvée, elle est dite inconnue", async ({ request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    const { items } = await getTrip(request, user, tripId);
+    const saved = await request.put(`/api/v1/trips/${tripId}/days/${items[0].day}/lodging`, { headers: auth(user), data: { title: "Pension Alfama", address: "Rua Secreta 12", url: null } });
+    expect(saved.ok()).toBe(true);
+    const reply = await send(request, user, tripId, "Un café près de mon hôtel ?");
+    expect(reply.content).toBe("Nuit : Pension Alfama (position inconnue)");
   });
 
   test("sujets interdits et injections : refusés sans appeler l'IA", async ({ request }) => {

@@ -24,7 +24,7 @@ import { TripFromPost, type PostTripChoice } from "@/components/TripFromPost";
 import type { Place } from "@/client/hooks/usePlaceSearch";
 import { Link } from "@/i18n/navigation";
 import { TRIP_MAX_TRAVELERS } from "@/schemas/trip-share.schema";
-import { apiFetch, getSessionSnapshot } from "@/client/session";
+import { apiFetch, canOpenTrips } from "@/client/session";
 import { plannerError, type PlannerError } from "@/components/TripPlanner";
 
 type AiQuota = { used: number; limit: number | null };
@@ -88,7 +88,7 @@ export function PlannerHome({
     // Retour ici après la connexion ou l'inscription (récit à reprendre compris).
     const next = initialFromPostId !== null ? `/planner?from=${initialFromPostId}` : initialDemo ? "/planner?demo=1" : "/planner";
     const login = `/login?${new URLSearchParams({ next })}`;
-    if (!getSessionSnapshot()) return router.replace(login);
+    if (!canOpenTrips()) return router.replace(login);
 
     // Curseurs de départ : la démo reprise, sinon le dernier « Retour pour Biirbou », sinon le style du profil (#91).
     if (!initialDemo) {

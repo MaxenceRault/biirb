@@ -26,6 +26,23 @@ test.describe("Parcours dans l'interface", () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test("planning simple : tous les jours d'un coup, puis un jour en détail @mobile", async ({ page, request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    await page.getByRole("button", { name: "Simple", exact: true }).click();
+    for (const number of [1, 2, 3]) await expect(page.getByText(`Visite du musée ${number}`, { exact: true })).toBeVisible();
+    await expect(page.getByText("Programme proposé par Biirbou : horaires, prix et accès à vérifier avant d'y aller.")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/simple-${test.info().project.name}.png`, fullPage: true });
+    await page.getByRole("button", { name: "Voir le jour 2 en détail" }).click();
+    await expect(page.getByRole("button", { name: "Détaillé", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Visite du musée 2", { exact: true })).toBeVisible();
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toHaveCount(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/detail-${test.info().project.name}.png`, fullPage: true });
+  });
+
   test("vue Tableau : l'activité affiche son créneau", async ({ page, request }) => {
     const user = await createUser(request);
     const tripId = await createTrip(request, user);
@@ -80,6 +97,28 @@ test.describe("Parcours dans l'interface", () => {
     await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
     await expect(page.getByText("Atelier azulejos", { exact: true })).toBeVisible();
     await expect(page.getByText("16:30").first()).toBeVisible();
+  });
+
+  test("session coupée sans déconnexion : reconnexion demandée en ligne, voyage toujours lisible hors ligne", async ({ page, request, context }) => {
+    const { sql } = await import("./support");
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await page.goto("/login");
+    await page.getByRole("checkbox").first().check();
+    await login(page, user, { stay: true });
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.goto(`/planner/${tripId}`);
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
+
+    await sql("update refresh_token set revoked_at = now() - interval '1 hour' where user_id = $1", [user.id]);
+    await page.goto(`/planner/${tripId}`);
+    await page.waitForURL(/\/login/);
+    await context.setOffline(true);
+    await page.goto(`/planner/${tripId}`);
+    await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
+    await context.setOffline(false);
   });
 
   test("hors ligne (#71) : actions en ligne désactivées et expliquées, planning et CSV restent", async ({ page, request, context }) => {

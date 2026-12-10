@@ -140,8 +140,9 @@ async function Feed({ searchParams }: Pick<PageProps<"/[locale]">, "searchParams
 
   return (
     <>
-      <div className="mb-4 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between">
-        <h1 className="font-display text-headline-md text-ink md:text-headline-lg">{t("title")}</h1>
+      {/* Titre sur sa ligne, tri en dessous : côte à côte, la colonne du fil est trop étroite pour les deux. */}
+      <div className="mb-4 flex flex-col gap-4 md:mb-6">
+        <h1 className="font-display text-headline-md text-balance text-ink md:text-headline-lg">{t("title")}</h1>
         <FeedSortControl sort={sort} archetype={archetype} />
       </div>
       <ArchetypeTabs archetypes={archetypes} active={archetype} sort={sort} />

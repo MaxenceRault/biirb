@@ -11,6 +11,7 @@ import { signRefreshToken, signToken, verifyRefreshToken } from "@/server/jwt";
 import {
   findRefreshTokenByHash,
   insertRefreshToken,
+  reclaimRefreshToken,
   revokeRefreshToken,
   revokeRefreshTokenFamily,
 } from "@/server/repositories/refresh-token.repository";
@@ -89,8 +90,12 @@ export async function refreshSession(refreshToken: string): Promise<AuthResult> 
     throw new AuthError("INVALID_REFRESH_TOKEN");
   }
 
-  // Token déjà utilisé : vol probable, toute la session est coupée.
-  if (stored.revoked_at || !(await revokeRefreshToken(stored.id))) {
+  // Token déjà utilisé : toléré juste après sa rotation (réponse perdue dans un tunnel), sinon vol probable et toute la
+  // session est coupée.
+  const usable =
+    (!stored.revoked_at && (await revokeRefreshToken(stored.id))) ||
+    (await reclaimRefreshToken(stored.id, stored.family_id, getConfig().refreshTokenGraceSeconds));
+  if (!usable) {
     await revokeRefreshTokenFamily(stored.family_id);
     throw new AuthError("INVALID_REFRESH_TOKEN");
   }

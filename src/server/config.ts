@@ -25,6 +25,8 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: duration.default("1h"),
   REFRESH_TOKEN_REMEMBER_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   REFRESH_TOKEN_SESSION_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  // Réponse du refresh perdue (coupure réseau) : l'ancien token reste accepté ce temps-là. 0 : jamais.
+  REFRESH_TOKEN_GRACE_SECONDS: z.coerce.number().int().min(0).max(300).default(60),
   LOGIN_DEVICE_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   // ≥ 10 (règle du projet) ; au-delà de 14, chaque connexion devient très lente.
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(14).default(12),
@@ -122,6 +124,7 @@ export type ServerConfig = {
   jwtRefreshSecret: string;
   jwtExpiresIn: string;
   refreshTokenTtlMs: { remember: number; session: number };
+  refreshTokenGraceSeconds: number;
   loginDeviceTtlSeconds: number;
   bcryptSaltRounds: number;
   passwordResetTtlMs: number;
@@ -186,6 +189,7 @@ export function getConfig(): ServerConfig {
       remember: env.REFRESH_TOKEN_REMEMBER_DAYS * 24 * 60 * 60 * 1000,
       session: env.REFRESH_TOKEN_SESSION_HOURS * 60 * 60 * 1000,
     },
+    refreshTokenGraceSeconds: env.REFRESH_TOKEN_GRACE_SECONDS,
     loginDeviceTtlSeconds: env.LOGIN_DEVICE_DAYS * 24 * 60 * 60,
     bcryptSaltRounds: env.BCRYPT_SALT_ROUNDS,
     passwordResetTtlMs: env.PASSWORD_RESET_TTL_MINUTES * 60 * 1000,

@@ -21,7 +21,14 @@ const TRACK_ID = "story-carousel-track";
 
 // Récits récents en cartes photo : défilement natif (swipe, molette, clavier, focus), flèches sur grand écran.
 // Pas de défilement automatique : rien ne bouge sans action du visiteur (WCAG 2.2.2).
-export function StoryCarousel({ stories }: { stories: CarouselStory[] }) {
+// compact : cartes plus petites (3 par ligne dès la tablette), pour une suggestion au-dessus du fil d'Explorer. Un ou
+// deux récits seulement : cartes en largeur qui remplissent la ligne, jamais de vide à côté.
+const COMPACT_SIZES: Record<number, { item: string; link: string }> = {
+  1: { item: "w-full", link: "aspect-16/10 sm:aspect-21/9" },
+  2: { item: "w-[72%] sm:w-[calc((100%-1rem)/2)]", link: "aspect-4/3" },
+};
+
+export function StoryCarousel({ stories, compact = false }: { stories: CarouselStory[]; compact?: boolean }) {
   const t = useTranslations("Landing.inspiration.carousel");
   const locale = useLocale();
   const track = useRef<HTMLUListElement>(null);
@@ -53,6 +60,9 @@ export function StoryCarousel({ stories }: { stories: CarouselStory[] }) {
   }
 
   if (stories.length === 0) return null;
+  const size = compact
+    ? (COMPACT_SIZES[stories.length] ?? { item: "w-[55%] sm:w-[calc((100%-2rem)/3)]", link: "aspect-4/5" })
+    : { item: "w-[72%] sm:w-[calc((100%-1rem)/2)]", link: "aspect-4/5" };
 
   return (
     <section aria-roledescription={t("role")} aria-label={t("label")} className="relative min-w-0">
@@ -68,17 +78,17 @@ export function StoryCarousel({ stories }: { stories: CarouselStory[] }) {
               key={story.slug}
               aria-roledescription={t("slide")}
               aria-label={t("position", { index: index + 1, total: stories.length })}
-              className="w-[72%] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)]"
+              className={`shrink-0 snap-start ${size.item}`}
             >
               <Link
                 href={`/post/${story.slug}`}
-                className="group relative isolate flex aspect-4/5 flex-col justify-end overflow-hidden rounded-lg bg-ink p-4 text-surface focus-visible:ring-4 focus-visible:ring-accent/40 focus-visible:outline-none"
+                className={`group relative isolate flex flex-col justify-end overflow-hidden rounded-lg bg-ink p-4 text-surface focus-visible:ring-4 focus-visible:ring-accent/40 focus-visible:outline-none ${size.link}`}
               >
                 <Image
                   src={story.photoUrl}
                   alt={story.photoAlt}
                   fill
-                  sizes="(min-width: 1200px) 340px, (min-width: 640px) 45vw, 72vw"
+                  sizes={compact && stories.length === 1 ? "(min-width: 808px) 712px, 100vw" : "(min-width: 1200px) 340px, (min-width: 640px) 45vw, 72vw"}
                   className="-z-10 object-cover transition duration-500 group-hover:scale-105 motion-reduce:transition-none"
                 />
                 <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-ink/85 via-ink/25 to-transparent" />

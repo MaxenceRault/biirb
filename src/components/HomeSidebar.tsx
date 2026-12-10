@@ -5,7 +5,6 @@ import { CreateTripLink } from "@/components/CreateTripLink";
 import { FeedFilterLink } from "@/components/FeedFilterLink";
 import { buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { filterChipClassName } from "@/components/ui/FilterChip";
 import { Icon } from "@/components/ui/Icon";
 import { countryName, flagEmoji, placeHref } from "@/lib/country";
 import { exploreHref, type Archetype, type FeedSort, type TrendingDestination } from "@/lib/posts";
@@ -26,7 +25,7 @@ function SidebarSection({ title, children }: { title: string; children: ReactNod
   );
 }
 
-// Colonne de gauche (grand écran) : tous les types de récit d'un coup, en pastilles, sans rien à déplier ; le tri choisi
+// Colonne de gauche (grand écran) : tous les types de récit d'un coup, en liste compacte, sans rien à déplier ; le tri choisi
 // est gardé. active : undefined = tous les récits ; null = aucun (résultats de recherche).
 export function HomeArchetypeNav({ archetypes, active, sort }: { archetypes: Archetype[]; active: string | null | undefined; sort: FeedSort }) {
   const t = useTranslations("Home");
@@ -38,10 +37,16 @@ export function HomeArchetypeNav({ archetypes, active, sort }: { archetypes: Arc
   return (
     <SidebarSection title={t("archetypesTitle")}>
       <nav aria-label={t("archetypesLabel")}>
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="-mx-1 flex flex-col gap-0.5">
           {links.map((link) => (
             <li key={link.key}>
-              <FeedFilterLink href={link.href} aria-current={link.isActive ? "page" : undefined} className={filterChipClassName(link.isActive, "px-3 py-1")}>
+              <FeedFilterLink
+                href={link.href}
+                aria-current={link.isActive ? "page" : undefined}
+                className={`block rounded-lg px-3 py-1.5 font-display text-label-md transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
+                  link.isActive ? "bg-ink text-surface" : "text-ink-soft hover:bg-surface-muted hover:text-ink"
+                }`}
+              >
                 {link.label}
               </FeedFilterLink>
             </li>
