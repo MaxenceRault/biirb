@@ -139,6 +139,16 @@ test.describe("Parcours d'accueil (#91)", () => {
       .toBe(true);
   });
 
+  test("visite guidée sur téléphone : la recherche est montrée dans le menu, sans attente @mobile", async ({ page, request }) => {
+    const user = await createUser(request);
+    await login(page, user);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Bienvenue sur Biirb !" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Suivant" }).click();
+    // Barre de recherche cachée sur petit écran : la bulle vient tout de suite (avant : 4 s d'attente).
+    await expect(dialog.getByRole("heading", { name: "Cherchez une destination" })).toBeVisible({ timeout: 2_000 });
+  });
+
   test("visite guidée : page assombrie, éléments expliqués un à un à travers Explorer, le planificateur et la démo", async ({ page, request }) => {
     const user = await createUser(request);
     await createKyotoPost(request, user);
@@ -161,6 +171,11 @@ test.describe("Parcours d'accueil (#91)", () => {
       await expect(dialog.getByRole("heading", { name: title })).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(path);
       await expect(dialog).toContainText(`${index + 1} sur 10`);
+      // Étape interactive : la démo de Biirbou éclairée reste utilisable (questions et réponses), le reste est bloqué.
+      if (title === "Votre copilote") {
+        await page.getByRole("button", { name: "Et s'il pleut le jour 2 ?" }).click();
+        await expect(page.getByText(/^Pas de souci : le monastère des Hiéronymites est couvert/)).toBeVisible();
+      }
       await dialog.getByRole("button", { name: "Suivant" }).click();
     }
     // Retour en arrière possible, puis fin : envies à personnaliser.

@@ -1,7 +1,7 @@
 "use client";
 
 import { Select } from "@/components/ui/Select";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -15,6 +15,9 @@ import { TRIP_ITEM_CATEGORIES, TRIP_JOURNAL_MAX_ADDED, type TripItemCategory } f
 
 type JournalItem = { id: number; day: string; start_time: string; title: string; category: TripItemCategory };
 type Added = { day: string; time: string; title: string; category: TripItemCategory };
+// Délai après le dernier changement avant l'enregistrement automatique du brouillon.
+const AUTOSAVE_MS = 1_500;
+
 export type TripJournalData = { skipped: number[]; added: Added[]; finalized_at: string | null; reopen_until: string | null };
 type Mutate = (path: string, method: string, body?: unknown) => Promise<boolean>;
 
@@ -45,6 +48,41 @@ export function TripJournal({
   const [saved, setSaved] = useState(false);
   const longDate = (value: string) => format.dateTime(new Date(value), { day: "numeric", month: "long", year: "numeric" });
 
+  // Brouillon enregistré tout seul (peu après le dernier changement, et en quittant l'onglet) : changer de vue ne
+  // perd plus rien.
+  const draft = JSON.stringify({ skipped: [...skipped].sort((a, b) => a - b), added });
+  const savedDraft = useRef(JSON.stringify({ skipped: [...(journal?.skipped ?? [])].sort((a, b) => a - b), added: journal?.added ?? [] }));
+  const pendingDraft = useRef<string | null>(null);
+  // Dernier mutate (l'enregistrement au démontage ne doit pas garder celui du premier rendu).
+  const mutateRef = useRef(mutate);
+  const editable = frozen && !journal?.finalized_at && after.afterOpen;
+
+  async function saveDraft(body: string) {
+    savedDraft.current = body;
+    pendingDraft.current = null;
+    if (await mutateRef.current("/journal", "PUT", { ...JSON.parse(body), finalize: false })) setSaved(true);
+  }
+
+  useEffect(() => {
+    mutateRef.current = mutate;
+  });
+  useEffect(() => {
+    if (!editable || draft === savedDraft.current) return;
+    pendingDraft.current = draft;
+    const timer = window.setTimeout(() => void saveDraft(draft), AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  });
+  useEffect(
+    () => () => {
+      const unsaved = pendingDraft.current;
+      if (unsaved && unsaved !== savedDraft.current) {
+        pendingDraft.current = null;
+        void mutateRef.current("/journal", "PUT", { ...JSON.parse(unsaved), finalize: false });
+      }
+    },
+    [],
+  );
+
   async function reopen() {
     setPending(true);
     await mutate("/journal/reopen", "POST");
@@ -63,6 +101,8 @@ export function TripJournal({
     }
     setPending(true);
     setSaved(false);
+    savedDraft.current = draft;
+    pendingDraft.current = null;
     const ok = await mutate("/journal", "PUT", { skipped: [...skipped], added, finalize });
     setPending(false);
     if (ok && !finalize) setSaved(true);
@@ -161,7 +201,7 @@ export function TripJournal({
                           aria-pressed={done === value}
                           onClick={() => toggle(item.id, value)}
                           className={`rounded-md px-2.5 py-1 text-label-md transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
-                            done === value ? (value ? "bg-accent text-white" : "bg-ink text-surface") : "text-ink-soft hover:text-ink"
+                            done === value ? (value ? "bg-accent text-on-accent" : "bg-ink text-surface") : "text-ink-soft hover:text-ink"
                           }`}
                         >
                           {value ? t("done") : t("skipped")}

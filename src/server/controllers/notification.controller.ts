@@ -14,6 +14,7 @@ import {
   updateTripNotificationSettings,
 } from "@/server/services/notification.service";
 import { resolveTripId, TripAccessError } from "@/server/services/trip-access.service";
+import { settleMyExpiredVotes } from "@/server/services/trip.service";
 import { pushSubscriptionSchema, pushUnsubscribeSchema, tripNotificationSettingsSchema } from "@/schemas/notification.schema";
 import { idParamSchema, tripIdParamSchema } from "@/schemas/trip.schema";
 
@@ -24,6 +25,8 @@ export async function listNotificationsController(request: Request) {
   const userId = await getUserIdFromRequest(request);
   if (!userId) return errorResponse(401, "UNAUTHORIZED");
 
+  // Votes finis décidés d'abord (jamais bloquant pour la liste) : leur résultat arrive dans la cloche sans ouvrir le voyage.
+  await settleMyExpiredVotes(userId).catch((error) => logError("trip-votes", error));
   try {
     return Response.json(await listNotifications(userId), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

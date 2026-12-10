@@ -206,7 +206,7 @@ function Heading({ children }: { children: ReactNode }) {
 }
 
 function Big({ children, className }: { children: ReactNode; className: string }) {
-  return <p className={`font-display text-[4.5rem] leading-none font-bold ${className}`}>{children}</p>;
+  return <p className={`font-display text-display-xl ${className}`}>{children}</p>;
 }
 
 function StatGrid({ heading, stats, className }: { heading: string; stats: [number, string][]; className: string }) {

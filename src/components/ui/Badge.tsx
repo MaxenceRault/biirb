@@ -1,11 +1,14 @@
 import type { ComponentProps } from "react";
 
-type BadgeTone = "neutral" | "accent" | "danger";
+// ink : chiffre mis en avant (compte à rebours) ; surface : compteur sur un fond gris.
+type BadgeTone = "neutral" | "accent" | "danger" | "ink" | "surface";
 
 const TONES: Record<BadgeTone, string> = {
   neutral: "bg-surface-muted text-ink-soft",
   accent: "bg-accent/10 text-accent",
   danger: "bg-error/10 text-error",
+  ink: "bg-ink text-surface",
+  surface: "bg-surface text-ink-soft",
 };
 
 export function Badge({ tone = "neutral", className = "", ...props }: ComponentProps<"span"> & { tone?: BadgeTone }) {

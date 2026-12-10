@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/ui/IconButton";
 import { LoginLink } from "@/components/LoginLink";
 import { useRouter } from "@/i18n/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
@@ -179,14 +180,7 @@ function CommentItem({
             <RoleBadge role={comment.author.role} />
             <span className="text-label-sm text-ink-soft">{format.relativeTime(date, now)}</span>
             {canDelete && (
-              <button
-                type="button"
-                onClick={() => onDelete(comment.id)}
-                aria-label={t("delete")}
-                className="ml-auto rounded-lg p-1 text-ink-soft transition hover:bg-surface hover:text-error"
-              >
-                <Icon name="delete" className="size-4" />
-              </button>
+              <IconButton icon="delete" label={t("delete")} tone="danger" className="ml-auto" onClick={() => onDelete(comment.id)} />
             )}
           </div>
           {/* Texte brut, jamais interprété comme du HTML. */}

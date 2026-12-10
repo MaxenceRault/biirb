@@ -676,7 +676,8 @@ export function TripCopilot({
               />
             </div>
             <FilterBar label={t("copilot.adapt.reasonsLabel")}>
-              {TRIP_DISRUPTIONS.map((reason) => (
+              {/* Avant le départ, « retard sur le programme » n'a pas de sens : seulement sur place. */}
+              {TRIP_DISRUPTIONS.filter((reason) => detail.live || reason !== "late").map((reason) => (
                 <FilterChip
                   key={reason}
                   active={adaptReason === reason}

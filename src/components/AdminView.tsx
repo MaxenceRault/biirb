@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/ui/IconButton";
 import { handleTabListKeys } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/Select";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -1511,14 +1512,7 @@ function BannedWordsTab({ call }: { call: Call }) {
                         {t(`bannedWords.reasons.${word.reason}`)}
                         {word.kind !== "word" && ` · ${t(`bannedWords.kinds.${word.kind}`)}`}
                       </Badge>
-                      <button
-                        type="button"
-                        onClick={() => void remove(word)}
-                        aria-label={t("bannedWords.delete", { term: word.term })}
-                        className="rounded-lg p-1 text-ink-soft transition hover:bg-surface hover:text-error"
-                      >
-                        <Icon name="close" className="size-3.5" />
-                      </button>
+                      <IconButton icon="close" label={t("bannedWords.delete", { term: word.term })} tone="danger" onClick={() => void remove(word)} />
                     </span>
                   </li>
                 ))}

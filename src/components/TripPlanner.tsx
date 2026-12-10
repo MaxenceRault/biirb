@@ -670,7 +670,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
             <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
           </div>
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_var(--spacing-trip-aside)]">
             <div className="flex min-w-0 flex-col gap-6">
               {state.data.group && state.data.group.votes.length > 0 && (
                 <OnlineOnly>
@@ -880,14 +880,7 @@ function TripHeader({
               <span className="min-w-0">{trip.title}</span>
               {role !== "viewer" && (
                 <OnlineOnly>
-                  <button
-                    type="button"
-                    onClick={() => setEditingVersion(trip.version)}
-                    aria-label={t("trip.editTitle")}
-                    className="rounded-lg p-1 text-ink-soft transition hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
-                  >
-                    <Icon name="edit" className="size-4.5" />
-                  </button>
+                  <IconButton icon="edit" label={t("trip.editTitle")} onClick={() => setEditingVersion(trip.version)} />
                 </OnlineOnly>
               )}
             </h1>
@@ -1817,6 +1810,7 @@ function ItemForm({
 
 function TaskChecklist({ tasks, mutate, canEdit }: { tasks: TripTask[]; mutate: Mutate; canEdit: boolean }) {
   const t = useTranslations("Planner");
+  const confirm = useConfirm();
   const done = tasks.filter((task) => task.done).length;
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
@@ -1855,7 +1849,17 @@ function TaskChecklist({ tasks, mutate, canEdit }: { tasks: TripTask[]; mutate: 
               <IconButton
                 icon="close"
                 label={t("tasks.delete", { label: task.label })}
-                onClick={() => void mutate(`/tasks/${task.id}`, "DELETE")}
+                onClick={async () => {
+                  if (
+                    await confirm({
+                      title: t("tasks.deleteConfirm.title", { label: task.label }),
+                      message: t("tasks.deleteConfirm.message"),
+                      confirmLabel: t("tasks.deleteConfirm.action"),
+                      icon: "delete",
+                      danger: true,
+                    })
+                  ) void mutate(`/tasks/${task.id}`, "DELETE");
+                }}
               />
             )}
           </li>
@@ -1999,7 +2003,7 @@ function PlannerSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-hidden="true">
       <Card className="h-40 animate-pulse bg-surface-muted" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_var(--spacing-trip-aside)]">
         <Card className="h-96 animate-pulse bg-surface-muted" />
         <Card className="h-96 animate-pulse bg-surface-muted" />
       </div>

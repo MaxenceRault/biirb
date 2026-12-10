@@ -149,7 +149,7 @@ export function TripDemo({ startDate, endDate }: { startDate: string; endDate: s
         <p className="max-w-3xl text-body-sm text-ink-soft">{t("season")}</p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_var(--spacing-trip-aside)]">
         <div data-tour="demo-plan" className="flex min-w-0 flex-col gap-4">
           <div data-tour="demo-views" className="w-fit">
           <FilterBar label={tp("views.label")}>
