@@ -17,6 +17,7 @@ import {
   upsertUserInvitation,
 } from "@/server/repositories/trip-share.repository";
 import { requireTripRole } from "@/server/services/trip-access.service";
+import { notifyInvitation } from "@/server/services/notification.service";
 import { TRIP_MAX_TRAVELERS, type InviteMemberInput, type TripMemberRole } from "@/schemas/trip-share.schema";
 
 export class TripShareError extends Error {
@@ -45,6 +46,7 @@ export async function inviteByUsername(userId: string, tripId: number, input: In
   // Places réservées par les invitations en attente ; la limite est revérifiée à l'acceptation.
   if ((await countTripTravelers(tripId, { pendingInvitations: true })) >= TRIP_MAX_TRAVELERS) throw new TripShareError("TRIP_FULL");
   if (!(await upsertUserInvitation(tripId, inviteeId, input.role, userId, expiry()))) throw new TripShareError("ALREADY_MEMBER");
+  await notifyInvitation(tripId, inviteeId, userId);
   await trackServerEvent("companion_invited", { method: "username", role: input.role });
   return getTripSharing(userId, tripId);
 }

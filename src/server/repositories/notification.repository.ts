@@ -17,6 +17,23 @@ export type NotificationRow = {
 // Membres du voyage (propriétaire + membres) sauf l'auteur du changement. Même changement répété dans les 10 minutes
 // (même membre, même activité) et pas encore lu : une seule notification, pour ne pas inonder le centre.
 // Renvoie les destinataires réellement notifiés (doublons exclus) : seuls eux reçoivent aussi le push et l'email.
+// Invitation par pseudo : seul l'invité est prévenu (il n'est pas encore membre). Même invitation renvoyée dans les
+// 10 minutes et non lue : une seule.
+export async function insertInvitationNotification(tripId: number, inviteeId: string, actorId: string): Promise<boolean> {
+  const db = await getDb();
+  const { rowCount } = await db.query(
+    `insert into notification (user_id, trip_id, actor_id, kind)
+     select $2::uuid, $1::int, $3::uuid, 'trip_invitation'
+     where not exists (
+       select 1 from notification n
+       where n.user_id = $2::uuid and n.trip_id = $1::int and n.kind = 'trip_invitation' and n.read_at is null
+         and n.created_at > now() - interval '10 minutes'
+     )`,
+    [tripId, inviteeId, actorId],
+  );
+  return rowCount === 1;
+}
+
 // actorId null : changement sans auteur (décision d'un vote), tous les membres sont prévenus.
 export async function insertTripNotifications(tripId: number, actorId: string | null, kind: NotificationKind, detail: string | null): Promise<string[]> {
   const db = await getDb();
@@ -37,8 +54,11 @@ export async function insertTripNotifications(tripId: number, actorId: string | 
   return rows.map((row) => row.user_id);
 }
 
-// Seulement les voyages dont l'utilisateur est encore membre : un membre retiré ne voit plus leur titre.
-const VISIBLE = `n.user_id = $1 and (t.user_id = $1 or exists (select 1 from trip_member m where m.trip_id = t.id and m.user_id = $1))`;
+// Seulement les voyages dont l'utilisateur est encore membre : un membre retiré ne voit plus leur titre. Invitation :
+// visible tant qu'elle est en attente (refusée, retirée ou expirée : plus rien).
+const VISIBLE = `n.user_id = $1 and (t.user_id = $1 or exists (select 1 from trip_member m where m.trip_id = t.id and m.user_id = $1)
+  or (n.kind = 'trip_invitation' and exists (
+    select 1 from trip_invitation i where i.trip_id = t.id and i.invitee_id = $1 and i.expires_at > now())))`;
 
 export async function findNotifications(userId: string, limit: number): Promise<NotificationRow[]> {
   const db = await getDb();

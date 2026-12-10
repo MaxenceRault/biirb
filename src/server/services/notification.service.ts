@@ -15,6 +15,7 @@ import {
   findNotificationContext,
   findNotifications,
   findTripNotificationSetting,
+  insertInvitationNotification,
   insertTripNotifications,
   markNotificationsRead,
   upsertPushSubscription,
@@ -79,6 +80,15 @@ export async function notifyTripMembers(tripId: number, actorId: string | null, 
   try {
     const recipients = await insertTripNotifications(tripId, actorId, kind, detail?.slice(0, NOTIFICATION_DETAIL_MAX) ?? null);
     if (recipients.length > 0) await sendOutsideApp(tripId, actorId, kind, detail, recipients);
+  } catch (error) {
+    logError("notifications", error);
+  }
+}
+
+// Invitation par pseudo : centre de notifications de l'invité, jamais bloquant pour l'invitation.
+export async function notifyInvitation(tripId: number, inviteeId: string, actorId: string) {
+  try {
+    await insertInvitationNotification(tripId, inviteeId, actorId);
   } catch (error) {
     logError("notifications", error);
   }

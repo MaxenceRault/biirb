@@ -14,6 +14,8 @@ export const NOTIFICATION_KINDS = [
   "vote_opened",
   "vote_passed",
   "vote_rejected",
+  // Invitation à un voyage par pseudo : pour l'invité seulement (pas encore membre).
+  "trip_invitation",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
