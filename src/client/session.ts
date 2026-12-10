@@ -83,6 +83,16 @@ function allowOfflineCache(allowed: boolean) {
   void (allowed ? caches.open("brb-remembered") : caches.delete("brb-remembered"));
 }
 
+// Pages ouvertes par un lien de l'app : jamais chargées en entier, donc absentes du cache hors ligne sans cette demande
+// (public/sw.js, ignorée sans « Se souvenir de moi »). Chemins sans langue : celle de la page est ajoutée.
+export function keepPagesOffline(paths: string[]) {
+  if (!("serviceWorker" in navigator)) return;
+  const prefix = document.documentElement.lang === "en" ? "/en" : "";
+  void navigator.serviceWorker.ready.then((registration) =>
+    registration.active?.postMessage({ type: "keep-offline", paths: paths.map((path) => prefix + path) }),
+  );
+}
+
 // Session gardée (false) tant que le serveur n'a pas révoqué le refresh token : pas de fausse déconnexion hors ligne.
 export async function logout(): Promise<boolean> {
   // Avant la révocation (le désabonnement a besoin du token) ; un échec n'empêche pas la déconnexion.

@@ -76,6 +76,33 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+// Pages des voyages ouvertes par un lien de l'app (navigation de Next, jamais vue ici comme une page) :
+// hors ligne, Next retombe sur un chargement complet, qui doit trouver la page en cache (src/client/session.ts).
+const PAGE_PATH = /^(\/en)?\/planner(\/[0-9a-f-]{36})?$/;
+const MAX_KEPT_PAGES = 40;
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "keep-offline" || !Array.isArray(event.data.paths)) return;
+  const paths = event.data.paths.filter((path) => typeof path === "string" && PAGE_PATH.test(path)).slice(0, MAX_KEPT_PAGES);
+  event.waitUntil(keepPagesOffline(paths));
+});
+
+async function keepPagesOffline(paths) {
+  if (!(await caches.has(REMEMBERED_MARKER))) return;
+  const assets = new Set();
+  for (const path of paths) {
+    const response = await fetchAndStore(new Request(new URL(path, self.location.origin)), PAGE_CACHE).catch(() => null);
+    if (!response?.ok) continue;
+    // Scripts et styles de la page : sans eux, la page en cache ne s'afficherait pas.
+    for (const asset of (await response.text()).match(/\/_next\/static\/[^"'\\\s)]+/g) ?? []) assets.add(asset);
+  }
+  const cache = await caches.open(STATIC_CACHE);
+  for (const asset of assets) {
+    const request = new Request(new URL(asset, self.location.origin));
+    if (!(await cache.match(request))) await fetchAndStore(request, STATIC_CACHE).catch(() => null);
+  }
+}
+
 async function fetchAndStore(request, cacheName) {
   const response = await fetch(request);
   if (response.ok && (cacheName === STATIC_CACHE || (await caches.has(REMEMBERED_MARKER)))) {

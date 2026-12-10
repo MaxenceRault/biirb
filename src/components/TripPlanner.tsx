@@ -21,7 +21,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { countryName, flagEmoji } from "@/lib/country";
 import type { Archetype } from "@/lib/posts";
-import { apiDownload, apiFetch, canOpenTrips, loginPath } from "@/client/session";
+import { apiDownload, apiFetch, canOpenTrips, keepPagesOffline, loginPath } from "@/client/session";
 import { CopilotCard, CopilotLauncher, TripCopilot, TripWishesEditor, type CopilotAsk, type CopilotRequest } from "@/components/TripCopilot";
 import { TripConflictDialog, type TripConflict } from "@/components/TripConflictDialog";
 import { TripExpenses } from "@/components/TripExpenses";
@@ -286,6 +286,8 @@ export function TripPlanner({ tripId }: { tripId: string }) {
     apiFetch<TripDetail>(`/api/v1/trips/${tripId}`).then((result) => {
       if ("data" in result) {
         setState({ status: "ready", data: result.data });
+        // Voyage ouvert depuis l'accueil ou un lien d'invitation, sans passer par la liste.
+        keepPagesOffline(["/planner", `/planner/${tripId}`]);
         // Lien de l'accueil (?copilot=open ou adapt) : Biirbou s'ouvre directement, puis l'URL redevient celle du voyage.
         const ask = new URLSearchParams(window.location.search).get("copilot");
         if (ask === "open" || ask === "adapt") {
