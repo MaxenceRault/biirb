@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import { LoginLink } from "@/components/LoginLink";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button, buttonClassName } from "@/components/ui/Button";
@@ -24,9 +24,9 @@ export function PatronView() {
     return (
       <div className="flex flex-col items-center gap-4">
         <p className="text-center text-body-md text-ink-soft">{t("loginRequired")}</p>
-        <Link href="/login" className={buttonClassName("md")}>
+        <LoginLink className={buttonClassName("md")}>
           {t("login")}
-        </Link>
+        </LoginLink>
       </div>
     );
   }

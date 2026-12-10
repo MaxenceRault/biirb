@@ -13,7 +13,7 @@ import {
   subscribeReactions,
   type ReactionState,
 } from "@/client/reactions-store";
-import { apiFetch, getSessionSnapshot, subscribeSession } from "@/client/session";
+import { apiFetch, getSessionSnapshot, loginPath, subscribeSession } from "@/client/session";
 
 type Kind = "like" | "save";
 
@@ -57,7 +57,7 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true, com
   }, [postId, loadViewer]);
 
   async function toggle(kind: Kind) {
-    if (!getSessionSnapshot()) return router.push("/login");
+    if (!getSessionSnapshot()) return router.push(loginPath());
 
     const previous = reactions;
     const active = kind === "like" ? !reactions.liked : !reactions.saved;
@@ -77,7 +77,7 @@ export function PostReactions({ postId, initialLikeCount, loadViewer = true, com
 
     if ("error" in result) {
       setReactionFromUser(postId, previous);
-      if (result.error === "UNAUTHORIZED") router.push("/login");
+      if (result.error === "UNAUTHORIZED") router.push(loginPath());
       return;
     }
     setReactionFromUser(postId, result.data);

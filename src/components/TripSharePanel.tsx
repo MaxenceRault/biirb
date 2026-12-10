@@ -10,7 +10,7 @@ import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
 import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { apiFetch, getSessionSnapshot, parseSessionUser } from "@/client/session";
+import { apiFetch, getSessionSnapshot, loginPath, parseSessionUser } from "@/client/session";
 
 const MEMBER_ROLES = ["editor", "viewer"] as const;
 type MemberRole = (typeof MEMBER_ROLES)[number];
@@ -50,10 +50,15 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
   const [error, setError] = useState<ShareError | null>(null);
   const [link, setLink] = useState<{ url: string; role: MemberRole } | null>(null);
   const [copied, setCopied] = useState(false);
+  // Copie refusée par le navigateur : le lien reste sélectionnable à la main.
+  const [copyFailed, setCopyFailed] = useState(false);
+  // Envoi en cours (pas de double invitation) et dernier pseudo invité (confirmation à l'écran).
+  const [pending, setPending] = useState<"invite" | "link" | null>(null);
+  const [invited, setInvited] = useState<string | null>(null);
 
   const fail = useCallback(
     (code: string) => {
-      if (code === "UNAUTHORIZED") return router.replace("/login");
+      if (code === "UNAUTHORIZED") return router.replace(loginPath());
       setError(SHARE_ERRORS.find((known) => known === code) ?? "INTERNAL_ERROR");
     },
     [router],
@@ -74,13 +79,18 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
+    const username = String(values.get("username") ?? "").trim();
     setError(null);
+    setInvited(null);
+    setPending("invite");
     const result = await apiFetch<Sharing>(`${basePath}/members`, {
       method: "POST",
-      body: { username: String(values.get("username") ?? ""), role: values.get("role") },
+      body: { username, role: values.get("role") },
     });
+    setPending(null);
     if (!("data" in result)) return fail(result.error);
     setSharing(result.data);
+    setInvited(username);
     form.reset();
   }
 
@@ -89,7 +99,10 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
     const role = new FormData(event.currentTarget).get("role") as MemberRole;
     setError(null);
     setCopied(false);
+    setCopyFailed(false);
+    setPending("link");
     const result = await apiFetch<{ code: string; role: MemberRole }>(`${basePath}/invitations`, { method: "POST", body: { role } });
+    setPending(null);
     if (!("data" in result)) return fail(result.error);
     // Code après # : jamais envoyé au serveur ni écrit dans les logs d'accès.
     const refreshed = await apiFetch<Sharing>(`${basePath}/members`);
@@ -99,8 +112,12 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
 
   async function copyLink() {
     if (!link) return;
-    await navigator.clipboard.writeText(link.url).catch(() => null);
-    setCopied(true);
+    const ok = await navigator.clipboard.writeText(link.url).then(
+      () => true,
+      () => false,
+    );
+    setCopied(ok);
+    setCopyFailed(!ok);
   }
 
   async function remove(member: Member) {
@@ -205,17 +222,22 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
                 autoComplete="off"
               />
               <RoleSelect id="share-invite-role" label={t("inviteRole")} />
-              <Button type="submit" variant="secondary">
+              <Button type="submit" variant="secondary" disabled={pending !== null}>
                 {t("invite")}
               </Button>
             </div>
+            {invited && (
+              <p role="status" className="text-body-sm text-ink-soft">
+                {t("invited", { username: invited })}
+              </p>
+            )}
           </form>
 
           <form onSubmit={createLink} className="flex flex-col gap-2">
             <span className="font-display text-label-lg text-ink">{t("linkTitle")}</span>
             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
               <RoleSelect id="share-link-role" label={t("linkRole")} />
-              <Button type="submit" variant="secondary" className="gap-1.5">
+              <Button type="submit" variant="secondary" disabled={pending !== null} className="gap-1.5">
                 <Icon name="add" className="size-4" />
                 {t("createLink")}
               </Button>
@@ -228,6 +250,7 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
                     {copied ? t("copied") : t("copy")}
                   </Button>
                 </div>
+                {copyFailed && <p className="text-label-sm text-ink">{t("copyFailed")}</p>}
                 <p className="text-label-sm text-ink-soft">{t("linkHint", { role: link.role })}</p>
               </div>
             )}
@@ -250,7 +273,16 @@ export function TripSharePanel({ tripId }: { tripId: string }) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => void update(`/invitations/${invitation.id}`, "DELETE")}
+                      onClick={async () => {
+                        if (
+                          await confirm({
+                            title: t("revokeConfirm.title"),
+                            message: t("revokeConfirm.message"),
+                            confirmLabel: t("revokeConfirm.action"),
+                            icon: "close",
+                          })
+                        ) void update(`/invitations/${invitation.id}`, "DELETE");
+                      }}
                       aria-label={t("revoke")}
                       title={t("revoke")}
                       className="rounded-lg p-1.5 text-ink-soft transition hover:bg-surface-muted hover:text-error focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"

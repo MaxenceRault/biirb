@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { apiFetch } from "@/client/session";
+import { apiFetch, loginPath } from "@/client/session";
 import type { Place } from "@/client/hooks/usePlaceSearch";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -38,7 +38,7 @@ export function TravelProfileForm() {
     apiFetch<{ profile: TravelProfile | null; archetypes: Archetype[] }>("/api/v1/users/me/travel-profile").then((result) => {
       if (!active) return;
       if ("error" in result) {
-        if (result.error === "UNAUTHORIZED") return router.replace("/login");
+        if (result.error === "UNAUTHORIZED") return router.replace(loginPath());
         return setState({ status: "error" });
       }
       const { profile, archetypes } = result.data;

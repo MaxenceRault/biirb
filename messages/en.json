@@ -46,9 +46,9 @@
       "likes": "Most liked",
       "oldest": "Oldest"
     },
-    "empty": "No posts yet.",
-    "error": "Couldn't load posts. Please try again later.",
-    "newPost": "New post",
+    "empty": "No stories yet.",
+    "error": "Couldn't load stories. Please try again later.",
+    "newPost": "New story",
     "loadingMore": "Loading stories…",
     "loadMoreError": "Couldn't load more.",
     "retry": "Try again",
@@ -327,7 +327,7 @@
       "saved": "Profile updated.",
       "images": "Photo and colour",
       "photo": "Profile photo",
-      "photoHint": "Replaces the blobatar. JPEG, PNG or WebP, 3 MB maximum.",
+      "photoHint": "Replaces the avatar. JPEG, PNG or WebP, 3 MB maximum.",
       "chooseImage": "Choose an image",
       "removeImage": "Remove",
       "uploading": "Uploading…",
@@ -440,7 +440,7 @@
     "brand": "Biirb",
     "rights": "© 2026 Biirb. All rights reserved.",
     "patron": "Become a patron",
-    "patronPitch": "Brb is free: support the project",
+    "patronPitch": "Biirb is free: support the project",
     "legal": {
       "terms": "Terms of use",
       "sales": "Terms of sale",
@@ -454,6 +454,10 @@
     "hide": "Hide password"
   },
   "Auth": {
+    "notices": {
+      "password": "Password changed: sign in with the new one.",
+      "signedOut": "You're signed out of all your devices."
+    },
     "metaTitle": "Log in",
     "fields": {
       "name": "Name",
@@ -462,7 +466,8 @@
       "emailPlaceholder": "you@example.com",
       "password": "Password",
       "passwordPlaceholder": "••••••••",
-      "confirmPassword": "Confirm password"
+      "passwordRule": "At least 8 characters.",
+    "confirmPassword": "Confirm password"
     },
     "login": {
       "title": "Welcome back",
@@ -554,6 +559,7 @@
     "placesError": "Couldn't load places. Please try again.",
     "photo": {
       "title": "Cover photo",
+      "required": "Add a cover photo.",
       "add": "Add a photo",
       "hint": "JPEG, PNG or WebP · resized automatically before upload",
       "previewAlt": "Cover photo preview",
@@ -574,7 +580,8 @@
       "PAYLOAD_TOO_LARGE": "The photo is too large (5 MB maximum).",
       "INTERNAL_ERROR": "Something went wrong. Please try again later.",
       "CONTENT_REJECTED": "Your story doesn't follow the community rules. Edit it, then try again.",
-      "EMPTY_BODY": "Write your story before publishing."
+      "EMPTY_BODY": "Write your story before publishing.",
+      "UNAUTHORIZED": "Your session has expired. Your story stays here: <link>sign in again in a new tab</link>, then publish again."
     },
     "moderation": {
       "checking": "Checking the story…",
@@ -715,7 +722,7 @@
       "editTitle": "Edit the title",
       "titleLabel": "Trip title",
       "save": "Save",
-      "cancel": "Cancel",
+      "cancel": "Back",
       "regenerate": "Reimagine",
       "regenerating": "Biirbou is reimagining…",
       "regenerateConfirm": {
@@ -794,7 +801,7 @@
       "descriptionPlaceholder": "Details, address, tips…",
       "category": "Category",
       "save": "Save",
-      "cancel": "Cancel",
+      "cancel": "Back",
       "actions": "Actions for the activity {title}",
       "hints": {
         "ask": "Ask Biirbou a question or for an alternative",
@@ -1079,17 +1086,24 @@
       "usernamePlaceholder": "exact username, e.g. julie_travels",
       "inviteRole": "Role of the invited person",
       "invite": "Invite",
+      "invited": "Invitation sent to @{username}: they'll find it in their notifications and in “My trips”.",
       "linkTitle": "Invitation link",
       "linkRole": "Role given by the link",
       "createLink": "Create a link",
       "linkLabel": "Invitation link to copy",
       "copy": "Copy",
       "copied": "Copied!",
+      "copyFailed": "Couldn't copy: select the link and copy it manually.",
       "linkHint": "Anyone logged in who opens this link joins the trip as {role, select, editor {an editor} other {a viewer}}. Valid for 7 days, shown only once: copy it now.",
       "pendingTitle": "Pending invitations",
       "linkInvitation": "Invitation link",
       "expires": "Expires on {date}",
       "revoke": "Cancel the invitation",
+      "revokeConfirm": {
+        "title": "Withdraw this invitation?",
+        "message": "It will stop working. You can send a new one.",
+        "action": "Withdraw"
+      },
       "receivedTitle": "{count, plural, one {Invitation received} other {Invitations received}}",
       "receivedFrom": "{name} invites you as {role, select, editor {an editor} other {a viewer}} · {dates}",
       "accept": "Accept",
@@ -1171,7 +1185,7 @@
         "activity": "Activities",
         "other": "Other"
       },
-      "cancel": "Cancel",
+      "cancel": "Back",
       "save": "Save",
       "balances": "Balances",
       "settlements": "Settling up",
@@ -1293,6 +1307,7 @@
       "outdated": "No longer applicable",
       "by": "Proposed by {name}",
       "byBiirbou": "Proposed by Biirbou",
+      "dismiss": "Remove “{title}” from the list",
       "item": "Vote in progress",
       "itemHint": "The group is voting on a change to this activity: it stays as it is until the decision.",
       "proposed": "Sent to a group vote: the change will apply if the majority agrees.",
@@ -1638,7 +1653,7 @@
       "remove": "Remove",
       "sameAsYesterday": "Same accommodation as the night before ({title})",
       "save": "Save",
-      "cancel": "Cancel"
+      "cancel": "Back"
     },
     "phases": {
       "label": "Trip stages",
@@ -1836,6 +1851,12 @@
   "Notifications": {
     "title": "Notifications",
     "clear": "Clear all",
+    "remove": "Delete this notification",
+    "clearConfirm": {
+      "title": "Clear all notifications?",
+      "message": "They'll be removed from your notification center. Your trips don't change.",
+      "action": "Clear all"
+    },
     "open": "{count, plural, =0 {Notifications} one {Notifications, # unread} other {Notifications, # unread}}",
     "empty": "Nothing new. Changes made by the other members of your trips will appear here.",
     "unread": "Unread:",
@@ -2263,7 +2284,7 @@
     },
     "tripPasses": {
       "unassignedTitle": "Purchases to link",
-      "unassignedHint": "Paid with an address that has no Brb account, or with no trip chosen within 24 h. Ask the buyer (support ticket) for their trip ID (shown under the title, on the trip page, with a “Copy” button) and the email used to pay: it's checked before linking.",
+      "unassignedHint": "Paid with an address that has no Biirb account, or with no trip chosen within 24 h. Ask the buyer (support ticket) for their trip ID (shown under the title, on the trip page, with a “Copy” button) and the email used to pay: it's checked before linking.",
       "unassignedEmpty": "No purchases to link.",
       "payer": "Paid by {hint}",
       "payerUnknown": "Payment email unknown",
@@ -2817,6 +2838,8 @@
     "body": "Hello,\n\nYou asked to change the password of your Biirb account. Open this link to choose a new one (valid for {minutes} minutes, once only):\n\n{link}\n\nIf you didn't make this request, ignore this email: your password stays the same.\n\nThe Biirb team"
   },
   "TripPassWallet": {
+    "loadError": "Couldn't load your trip passes. Check your connection.",
+    "retry": "Try again",
     "metaTitle": "My trip passes",
     "pageTitle": "My trip passes",
     "subtitle": "Your passes to activate, and buying a pass for a trip or a bundle to use whenever you like.",

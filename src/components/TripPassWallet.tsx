@@ -1,5 +1,6 @@
 "use client";
 
+import { LoginLink } from "@/components/LoginLink";
 import { Link } from "@/i18n/navigation";
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -50,9 +51,9 @@ export function TripPassWallet() {
     return (
       <Card className="flex flex-col items-start gap-3 p-6">
         <p className="text-body-md text-ink-soft">{t("loginRequired")}</p>
-        <Link href="/login" className={buttonClassName("md")}>
+        <LoginLink className={buttonClassName("md")}>
           {t("login")}
-        </Link>
+        </LoginLink>
       </Card>
     );
   }
@@ -64,6 +65,9 @@ function Wallet() {
   const format = useFormatter();
   const [tripId, setTripId] = useState<string | null>(null);
   const [passes, setPasses] = useState<MyTripPasses | null>(null);
+  // Chargement raté (hors ligne, panne) : message et « Réessayer », jamais un squelette sans fin.
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [trip, setTrip] = useState<OriginTrip | null>(null);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [done, setDone] = useState<Done | null>(null);
@@ -97,6 +101,7 @@ function Wallet() {
       if (cancelled) return;
       setTripId(origin);
       if ("data" in mine) setPasses(mine.data);
+      else setLoadError(true);
       if (origin && origined && "data" in origined) {
         setTrip({ id: origin, title: origined.data.trip.title, role: origined.data.role, pass: origined.data.pass });
       }
@@ -104,7 +109,7 @@ function Wallet() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   // Un pass du compte activé sur le voyage d'origine (rôle et date limite revérifiés par le serveur).
   async function activate(origin: OriginTrip) {
@@ -152,6 +157,25 @@ function Wallet() {
     return () => window.clearInterval(timer);
   }, [checkout]);
 
+  if (loadError) {
+    return (
+      <Card className="flex flex-col items-start gap-3 p-6">
+        <p role="alert" className="text-body-md text-ink">
+          {t("loadError")}
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setLoadError(false);
+            setAttempt((value) => value + 1);
+          }}
+        >
+          {t("retry")}
+        </Button>
+      </Card>
+    );
+  }
   if (!passes) return <Card className="h-64 animate-pulse bg-surface-muted" aria-hidden="true" />;
   const { wallet, pack } = passes;
   const euros = (value: number) => format.number(value, { style: "currency", currency: "EUR" });

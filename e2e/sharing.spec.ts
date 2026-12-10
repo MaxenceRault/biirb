@@ -13,6 +13,11 @@ test.describe("Voyages partagés", () => {
     const inbox = await (await request.get("/api/v1/users/me/notifications", { headers: auth(friend) })).json();
     expect(inbox.unread).toBe(1);
     expect(inbox.notifications[0]).toMatchObject({ kind: "trip_invitation", trip: { id: tripId }, read: false });
+    // Effacée une par une, seulement par son destinataire.
+    const notificationPath = `/api/v1/users/me/notifications/${inbox.notifications[0].id}`;
+    expect((await request.delete(notificationPath, { headers: auth(owner) })).status()).toBe(404);
+    expect((await request.delete(notificationPath, { headers: auth(friend) })).status()).toBe(204);
+    expect((await (await request.get("/api/v1/users/me/notifications", { headers: auth(friend) })).json()).notifications).toHaveLength(0);
 
     const { invitations } = await (await request.get("/api/v1/trips/invitations", { headers: auth(friend) })).json();
     expect(invitations).toHaveLength(1);

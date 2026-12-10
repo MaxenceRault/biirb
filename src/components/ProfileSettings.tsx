@@ -145,9 +145,10 @@ function SecurityCard() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function leave() {
+  // notice : message affiché sur la page de connexion (mot de passe changé, déconnecté partout).
+  async function leave(notice: "password" | "signedOut") {
     await logout();
-    router.replace("/login");
+    router.replace(`/login?notice=${notice}`);
   }
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
@@ -161,7 +162,7 @@ function SecurityCard() {
     });
     setPending(false);
     if ("error" in result) return setError(t(`errors.${PASSWORD_ERRORS.includes(result.error) ? result.error : "INTERNAL_ERROR"}`));
-    await leave();
+    await leave("password");
   }
 
   async function signOutEverywhere() {
@@ -177,7 +178,7 @@ function SecurityCard() {
     const result = await apiFetch("/api/v1/users/me/sessions", { method: "DELETE" });
     setPending(false);
     if ("error" in result) return setError(t("errors.INTERNAL_ERROR"));
-    await leave();
+    await leave("signedOut");
   }
 
   return (

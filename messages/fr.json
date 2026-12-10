@@ -4,7 +4,7 @@
   },
   "Metadata": {
     "title": "Biirb",
-    "description": "Biirb, ton compagnon de voyage : inspire-toi des récits de voyageurs, prépare ton itinéraire gratuitement et profite du voyage avec Biirbou, ton copilote."
+    "description": "Biirb, votre compagnon de voyage : inspirez-vous des récits de voyageurs, préparez votre itinéraire gratuitement et profitez du voyage avec Biirbou, votre copilote."
   },
   "Navbar": {
     "brand": "Biirb",
@@ -46,9 +46,9 @@
       "likes": "Plus aimés",
       "oldest": "Plus anciens"
     },
-    "empty": "Aucun post pour le moment.",
-    "error": "Impossible de charger les posts. Réessayez plus tard.",
-    "newPost": "Nouveau post",
+    "empty": "Aucun récit pour le moment.",
+    "error": "Impossible de charger les récits. Réessayez plus tard.",
+    "newPost": "Nouveau récit",
     "loadingMore": "Chargement des récits…",
     "loadMoreError": "Impossible de charger la suite.",
     "retry": "Réessayer",
@@ -58,25 +58,25 @@
     "searchEmpty": "Aucun récit ne correspond à votre recherche. Essayez un pays, une ville ou un autre mot.",
     "searchClear": "Effacer la recherche",
     "metaTitle": "Explorer les récits",
-    "metaDescription": "Tous les récits de voyage de la communauté Biirb : filtre par envie, cherche une destination et trouve l'inspiration pour ton prochain voyage."
+    "metaDescription": "Tous les récits de voyage de la communauté Biirb : filtrez par envie, cherchez une destination et trouvez l'inspiration pour votre prochain voyage."
   },
   "Landing": {
     "hero": {
       "label": "Bienvenue sur Biirb",
-      "eyebrow": "Ton compagnon de voyage",
-      "title": "Ton voyage est prêt ou pas, Biirb t'accompagne jusqu'au retour.",
-      "subtitle": "Inspire-toi des récits, crée ton itinéraire et profite de ton voyage avec ton copilote.",
+      "eyebrow": "Votre compagnon de voyage",
+      "title": "Votre voyage est prêt ou pas, Biirb vous accompagne jusqu'au retour.",
+      "subtitle": "Inspirez-vous des récits, créez votre itinéraire et profitez de votre voyage avec votre copilote.",
       "free": "Gratuit, sans carte bancaire.",
-      "importSoon": "Bientôt : importe ton itinéraire déjà prêt (PDF, Excel, texte…)"
+      "importSoon": "Bientôt : importez votre itinéraire déjà prêt (PDF, Excel, texte…)"
     },
     "angles": {
       "change": {
-        "title": "Le programme change ? Biirbou t'accompagne pendant ton voyage.",
-        "subtitle": "Pluie, fatigue, retard, lieu fermé : dis-lui ce qui se passe, il réorganise ta journée et tu valides."
+        "title": "Le programme change ? Biirbou vous accompagne pendant votre voyage.",
+        "subtitle": "Pluie, fatigue, retard, lieu fermé : dites-lui ce qui se passe, il réorganise votre journée et vous validez."
       },
       "group": {
         "title": "Un seul pass voyage pour toute la bande.",
-        "subtitle": "Prépare le voyage gratuitement, invite tes compagnons : un seul achat débloque Biirbou en grand pour tout le groupe."
+        "subtitle": "Préparez le voyage gratuitement, invitez vos compagnons : un seul achat débloque Biirbou en grand pour tout le groupe."
       }
     },
     "cta": {
@@ -85,8 +85,8 @@
     },
     "inspiration": {
       "eyebrow": "S'inspirer",
-      "title": "Pars sur les traces de ceux qui y sont allés",
-      "text": "Des récits vrais, écrits par des voyageurs. Biirbou s'en sert pour composer ton planning.",
+      "title": "Partez sur les traces de ceux qui y sont allés",
+      "text": "Des récits vrais, écrits par des voyageurs. Biirbou s'en sert pour composer votre planning.",
       "destinations": "Destinations tendance",
       "archetypes": "Explorer par envie",
       "postCount": "{count, plural, one {# récit} other {# récits}}",
@@ -105,40 +105,40 @@
     },
     "planning": {
       "eyebrow": "Préparer · gratuit",
-      "title": "Ton planning en quelques minutes, sans payer",
-      "text": "Crée un compte, choisis ta destination : Biirbou s'occupe du reste, et tu gardes la main sur tout.",
+      "title": "Votre planning en quelques minutes, sans payer",
+      "text": "Créez un compte, choisissez votre destination : Biirbou s'occupe du reste, et vous gardez la main sur tout.",
       "steps": {
         "where": {
-          "title": "Choisis où et quand",
+          "title": "Choisissez où et quand",
           "text": "Jusqu'à {destinations} étapes et {months} mois de voyage, seul ou jusqu'à {travelers} voyageurs."
         },
         "compose": {
-          "title": "Biirbou compose ton planning",
-          "text": "Jour par jour, à partir des récits de la communauté, de la saison et de tes envies."
+          "title": "Biirbou compose votre planning",
+          "text": "Jour par jour, à partir des récits de la communauté, de la saison et de vos envies."
         },
         "adjust": {
-          "title": "Ajuste tout comme tu veux",
-          "text": "Ajoute, modifie ou supprime une activité, coche ta checklist, invite tes compagnons et partage les dépenses."
+          "title": "Ajustez tout comme vous voulez",
+          "text": "Ajoutez, modifiez ou supprimez une activité, cochez votre checklist, invitez vos compagnons et partagez les dépenses."
         }
       },
       "cta": "Créer mon voyage gratuitement"
     },
     "copilot": {
       "eyebrow": "Vivre le voyage",
-      "title": "Biirbou, ton copilote jusqu'au retour",
-      "text": "Le planning n'est pas figé : quand le programme change, Biirbou s'adapte avec toi.",
+      "title": "Biirbou, votre copilote jusqu'au retour",
+      "text": "Le planning n'est pas figé : quand le programme change, Biirbou s'adapte avec vous.",
       "features": {
         "adapt": {
           "title": "Adapter ma journée",
-          "text": "Pluie, fatigue, retard, lieu fermé : il réorganise la journée autour de ce que tu lui dis."
+          "text": "Pluie, fatigue, retard, lieu fermé : il réorganise la journée autour de ce que vous lui dites."
         },
         "now": {
           "title": "Que faire maintenant ?",
-          "text": "Une idée pour le temps libre qui reste, selon ton énergie et l'endroit où tu es, si tu choisis de le partager."
+          "text": "Une idée pour le temps libre qui reste, selon votre énergie et l'endroit où vous êtes, si vous choisissez de le partager."
         },
         "edit": {
           "title": "Une alternative en un message",
-          "text": "Demande-lui de changer une activité : tu acceptes ou refuses chaque proposition, et tu peux annuler."
+          "text": "Demandez-lui de changer une activité : vous acceptez ou refusez chaque proposition, et vous pouvez annuler."
         },
         "memory": {
           "title": "Il se souvient de l'essentiel",
@@ -153,11 +153,11 @@
           "text": "Biirbou connaît le budget prévu et dépensé ; les dépenses partagées font les comptes, même en plusieurs devises."
         }
       },
-      "honest": "Biirbou lit la météo des prochains jours, pas le trafic ni les fermetures en direct : tu lui dis ce qui change, il s'occupe du reste.",
+      "honest": "Biirbou lit la météo des prochains jours, pas le trafic ni les fermetures en direct : vous lui dites ce qui change, il s'occupe du reste.",
       "demo": {
         "name": "Biirbou",
         "question": "Il pleut des cordes, on fait quoi cet après-midi ?",
-        "answer": "Je te propose de remplacer la balade dans le parc par le musée du quartier, à l'abri et juste à côté.",
+        "answer": "Je vous propose de remplacer la balade dans le parc par le musée du quartier, à l'abri et juste à côté.",
         "proposal": "Remplacer « Balade dans le parc » par « Visite du musée »",
         "accept": "Accepter",
         "refuse": "Refuser",
@@ -167,10 +167,10 @@
           "Biirbou range son parapluie",
           "Biirbou réorganise l'après-midi"
         ],
-        "replyAccepted": "C'est fait ! Le musée est dans ton planning, et tu restes au sec. Bonne visite !",
-        "replyRefused": "Pas de souci, on garde la balade. Si la pluie insiste, je te trouve un autre abri.",
+        "replyAccepted": "C'est fait ! Le musée est dans votre planning, et vous restez au sec. Bonne visite !",
+        "replyRefused": "Pas de souci, on garde la balade. Si la pluie insiste, je vous trouve un autre abri.",
         "replay": "Rejouer",
-        "caption": "Exemple d'échange avec Biirbou pendant un voyage : essaie de lui répondre"
+        "caption": "Exemple d'échange avec Biirbou pendant un voyage : essayez de lui répondre"
       }
     },
     "pass": {
@@ -182,8 +182,8 @@
         "subtitle": "Pour découvrir et préparer",
         "items": {
           "stories": "Lire tous les récits, même sans compte",
-          "generate": "Générer ton voyage et modifier ton planning",
-          "share": "Inviter tes compagnons (jusqu'à {max} voyageurs)",
+          "generate": "Générer votre voyage et modifier votre planning",
+          "share": "Inviter vos compagnons (jusqu'à {max} voyageurs)",
           "expenses": "Partager les dépenses du groupe",
           "ai": "{count, plural, one {Biirbou # fois par jour} other {Biirbou # fois par jour}}"
         }
@@ -205,10 +205,10 @@
         }
       },
       "cta": "Créer mon voyage gratuitement",
-      "how": "Tu l'achètes depuis ton voyage, seulement si tu en as besoin."
+      "how": "Vous l'achetez depuis votre voyage, seulement si vous en avez besoin."
     },
     "final": {
-      "title": "Inspire-toi, prépare, profite : Biirb t'accompagne jusqu'au retour.",
+      "title": "Inspirez-vous, préparez, profitez : Biirb vous accompagne jusqu'au retour.",
       "steps": {
         "inspire": {
           "title": "S'inspirer",
@@ -228,15 +228,15 @@
     },
     "install": {
       "button": "Installer l'app",
-      "hint": "Biirb sur ton écran d'accueil, ouvert directement sur tes voyages.",
-      "ios": "Sur iPhone et iPad : touche Partager, puis « Sur l'écran d'accueil »."
+      "hint": "Biirb sur votre écran d'accueil, ouvert directement sur vos voyages.",
+      "ios": "Sur iPhone et iPad : touchez Partager, puis « Sur l'écran d'accueil »."
     },
     "dots": {
       "label": "Blocs de la page",
       "hero": "Bienvenue",
       "inspiration": "S'inspirer",
       "planning": "Préparer gratuitement",
-      "copilot": "Biirbou, ton copilote",
+      "copilot": "Biirbou, votre copilote",
       "pass": "Pass voyage",
       "final": "C'est parti"
     }
@@ -260,8 +260,8 @@
     "plan": "Planifier un voyage",
     "trendingTitle": "Destinations tendance",
     "postCount": "{count, plural, one {# récit} other {# récits}}",
-    "plannerTitle": "Ton voyage, gratuitement",
-    "plannerText": "Biirbou compose ton planning à partir des récits de la communauté, puis t'accompagne pendant le voyage.",
+    "plannerTitle": "Votre voyage, gratuitement",
+    "plannerText": "Biirbou compose votre planning à partir des récits de la communauté, puis vous accompagne pendant le voyage.",
     "plannerCta": "Créer mon voyage gratuitement"
   },
   "Profile": {
@@ -327,7 +327,7 @@
       "saved": "Profil mis à jour.",
       "images": "Photo et couleur",
       "photo": "Photo de profil",
-      "photoHint": "Remplace le blobatar. JPEG, PNG ou WebP, 3 Mo maximum.",
+      "photoHint": "Remplace l'avatar. JPEG, PNG ou WebP, 3 Mo maximum.",
       "chooseImage": "Choisir une image",
       "removeImage": "Retirer",
       "uploading": "Envoi…",
@@ -440,7 +440,7 @@
     "brand": "Biirb",
     "rights": "© 2026 Biirb. Tous droits réservés.",
     "patron": "Devenir mécène",
-    "patronPitch": "Brb est gratuit : soutenez le projet",
+    "patronPitch": "Biirb est gratuit : soutenez le projet",
     "legal": {
       "terms": "CGU",
       "sales": "CGV",
@@ -454,6 +454,10 @@
     "hide": "Masquer le mot de passe"
   },
   "Auth": {
+    "notices": {
+      "password": "Mot de passe changé : connectez-vous avec le nouveau.",
+      "signedOut": "Tous vos appareils sont déconnectés."
+    },
     "metaTitle": "Connexion",
     "fields": {
       "name": "Nom",
@@ -462,7 +466,8 @@
       "emailPlaceholder": "vous@exemple.com",
       "password": "Mot de passe",
       "passwordPlaceholder": "••••••••",
-      "confirmPassword": "Confirmer le mot de passe"
+      "passwordRule": "8 caractères au moins.",
+    "confirmPassword": "Confirmer le mot de passe"
     },
     "login": {
       "title": "Content de vous revoir",
@@ -554,6 +559,7 @@
     "placesError": "Impossible de charger les lieux. Réessayez.",
     "photo": {
       "title": "Photo de couverture",
+      "required": "Ajoutez une photo de couverture.",
       "add": "Ajouter une photo",
       "hint": "JPEG, PNG ou WebP · réduite automatiquement avant l'envoi",
       "previewAlt": "Aperçu de la photo de couverture",
@@ -574,7 +580,8 @@
       "PAYLOAD_TOO_LARGE": "La photo est trop lourde (5 Mo maximum).",
       "INTERNAL_ERROR": "Une erreur est survenue. Réessayez plus tard.",
       "CONTENT_REJECTED": "Votre récit ne respecte pas les règles de la communauté. Modifiez-le, puis réessayez.",
-      "EMPTY_BODY": "Écrivez votre récit avant de publier."
+      "EMPTY_BODY": "Écrivez votre récit avant de publier.",
+      "UNAUTHORIZED": "Votre session a expiré. Votre récit reste ici : <link>reconnectez-vous dans un nouvel onglet</link>, puis publiez à nouveau."
     },
     "moderation": {
       "checking": "Vérification du récit…",
@@ -694,7 +701,7 @@
     "notes": {
       "tripTitle": "Bloc-notes du voyage",
       "tripHint": "Visible par tous les membres du voyage. Biirbou ne le lit pas.",
-      "tripEmpty": "Rien pour l'instant. Note ici tes codes de réservation, adresses, contacts ou idées.",
+      "tripEmpty": "Rien pour l'instant. Notez ici vos codes de réservation, adresses, contacts ou idées.",
       "show": "Afficher",
       "hide": "Masquer",
       "add": "Écrire une note",
@@ -715,7 +722,7 @@
       "editTitle": "Modifier le titre",
       "titleLabel": "Titre du voyage",
       "save": "Enregistrer",
-      "cancel": "Annuler",
+      "cancel": "Retour",
       "regenerate": "Réimaginer",
       "regenerating": "Biirbou réimagine…",
       "regenerateConfirm": {
@@ -794,7 +801,7 @@
       "descriptionPlaceholder": "Détails, adresse, conseils…",
       "category": "Catégorie",
       "save": "Enregistrer",
-      "cancel": "Annuler",
+      "cancel": "Retour",
       "actions": "Actions pour l'activité {title}",
       "hints": {
         "ask": "Poser une question ou demander une alternative à Biirbou",
@@ -1079,17 +1086,24 @@
       "usernamePlaceholder": "pseudo exact, ex. julie_voyage",
       "inviteRole": "Rôle de la personne invitée",
       "invite": "Inviter",
+      "invited": "Invitation envoyée à @{username} : cette personne la retrouvera dans ses notifications et dans « Mes voyages ».",
       "linkTitle": "Lien d'invitation",
       "linkRole": "Rôle donné par le lien",
       "createLink": "Créer un lien",
       "linkLabel": "Lien d'invitation à copier",
       "copy": "Copier",
       "copied": "Copié !",
+      "copyFailed": "Copie impossible : sélectionnez le lien et copiez-le à la main.",
       "linkHint": "Toute personne connectée qui ouvre ce lien rejoint le voyage en tant que {role, select, editor {éditeur} other {lecteur}}. Valable 7 jours, affiché une seule fois : copiez-le maintenant.",
       "pendingTitle": "Invitations en cours",
       "linkInvitation": "Lien d'invitation",
       "expires": "Expire le {date}",
       "revoke": "Annuler l'invitation",
+      "revokeConfirm": {
+        "title": "Retirer cette invitation ?",
+        "message": "Elle ne fonctionnera plus. Vous pourrez en envoyer une nouvelle.",
+        "action": "Retirer"
+      },
       "receivedTitle": "{count, plural, one {Invitation reçue} other {Invitations reçues}}",
       "receivedFrom": "{name} vous invite en tant que {role, select, editor {éditeur} other {lecteur}} · {dates}",
       "accept": "Accepter",
@@ -1171,7 +1185,7 @@
         "activity": "Activités",
         "other": "Autre"
       },
-      "cancel": "Annuler",
+      "cancel": "Retour",
       "save": "Enregistrer",
       "balances": "Soldes",
       "settlements": "Équilibrage",
@@ -1293,6 +1307,7 @@
       "outdated": "Plus applicable",
       "by": "Proposée par {name}",
       "byBiirbou": "Proposée par Biirbou",
+      "dismiss": "Retirer « {title} » de la liste",
       "item": "Vote en cours",
       "itemHint": "Le groupe vote sur un changement de cette activité : elle reste telle quelle jusqu'à la décision.",
       "proposed": "C'est parti au vote du groupe : le changement s'appliquera si la majorité est pour.",
@@ -1638,7 +1653,7 @@
       "remove": "Retirer",
       "sameAsYesterday": "Même logement que la veille ({title})",
       "save": "Enregistrer",
-      "cancel": "Annuler"
+      "cancel": "Retour"
     },
     "phases": {
       "label": "Étapes du voyage",
@@ -1836,6 +1851,12 @@
   "Notifications": {
     "title": "Notifications",
     "clear": "Tout effacer",
+    "remove": "Effacer cette notification",
+    "clearConfirm": {
+      "title": "Effacer toutes les notifications ?",
+      "message": "Elles seront supprimées de votre centre de notifications. Les voyages ne changent pas.",
+      "action": "Tout effacer"
+    },
     "open": "{count, plural, =0 {Notifications} one {Notifications, # non lue} other {Notifications, # non lues}}",
     "empty": "Rien de nouveau. Les changements faits par les autres membres de vos voyages apparaîtront ici.",
     "unread": "Non lue :",
@@ -2263,7 +2284,7 @@
     },
     "tripPasses": {
       "unassignedTitle": "Achats à rattacher",
-      "unassignedHint": "Payés avec une adresse sans compte Brb, ou sans voyage choisi dans les 24 h. Demandez à l'acheteur (ticket de support) l'ID de son voyage (affiché sous le titre, sur la page du voyage, avec un bouton « Copier ») et l'email utilisé pour payer : il est vérifié avant le rattachement.",
+      "unassignedHint": "Payés avec une adresse sans compte Biirb, ou sans voyage choisi dans les 24 h. Demandez à l'acheteur (ticket de support) l'ID de son voyage (affiché sous le titre, sur la page du voyage, avec un bouton « Copier ») et l'email utilisé pour payer : il est vérifié avant le rattachement.",
       "unassignedEmpty": "Aucun achat à rattacher.",
       "payer": "Payé par {hint}",
       "payerUnknown": "Email du paiement inconnu",
@@ -2424,7 +2445,7 @@
     "chapterDates": "{range} · {count, plural, one {# jour} other {# jours}}",
     "mapCredit": "© OpenFreeMap · © OpenMapTiles · Données © contributeurs OpenStreetMap",
     "memories": "Souvenirs",
-    "photo": "Colle ici ta plus belle photo du voyage",
+    "photo": "Collez ici votre plus belle photo du voyage",
     "souvenir": {
       "label": "Carnet souvenir",
       "stats": "{days, plural, one {# jour} other {# jours}} · {cities, plural, one {# ville} other {# villes}} · {moments, plural, one {# moment vécu} other {# moments vécus}}",
@@ -2817,6 +2838,8 @@
     "body": "Bonjour,\n\nVous avez demandé à changer le mot de passe de votre compte Biirb. Ouvrez ce lien pour en choisir un nouveau (valable {minutes} minutes, une seule fois) :\n\n{link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe ne change pas.\n\nL'équipe Biirb"
   },
   "TripPassWallet": {
+    "loadError": "Impossible de charger vos pass voyage. Vérifiez votre connexion.",
+    "retry": "Réessayer",
     "metaTitle": "Mes pass voyage",
     "pageTitle": "Mes pass voyage",
     "subtitle": "Vos pass à activer, et l'achat d'un pass pour un voyage ou d'un lot à utiliser quand vous voulez.",

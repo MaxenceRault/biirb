@@ -88,7 +88,7 @@ export const PROFILE_TABS_CLASS_NAME =
 
 // Sur mobile, les onglets se partagent la largeur et passent à la ligne au lieu d'être coupés.
 export function profileTabClassName(active: boolean) {
-  return `flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2 font-display text-label-lg whitespace-nowrap transition sm:flex-none ${
+  return `flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2 font-display text-label-lg whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none sm:flex-none ${
     active ? "bg-surface text-ink shadow-xs" : "text-ink-soft hover:text-ink"
   }`;
 }

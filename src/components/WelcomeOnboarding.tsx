@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { apiFetch } from "@/client/session";
+import { apiFetch, loginPath } from "@/client/session";
 import type { Place } from "@/client/hooks/usePlaceSearch";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { Biirbou } from "@/components/ui/Biirbou";
@@ -48,7 +48,7 @@ export function WelcomeOnboarding({ nextPath }: { nextPath: string }) {
     apiFetch<{ profile: TravelProfile | null; archetypes: Archetype[] }>("/api/v1/users/me/travel-profile").then((result) => {
       if (!active) return;
       if ("error" in result) {
-        if (result.error === "UNAUTHORIZED") return router.replace("/login");
+        if (result.error === "UNAUTHORIZED") return router.replace(loginPath());
         return setLoadError(true);
       }
       const { profile, archetypes: list } = result.data;

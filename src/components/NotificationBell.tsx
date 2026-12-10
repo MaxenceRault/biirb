@@ -1,5 +1,7 @@
 "use client";
 
+import { IconButton } from "@/components/ui/IconButton";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
@@ -26,6 +28,7 @@ type NotificationList = { notifications: Notification[]; unread: number };
 export function NotificationBell() {
   const t = useTranslations("Notifications");
   const format = useFormatter();
+  const confirm = useConfirm();
   const now = useNow({ updateInterval: 60_000 });
   const pathname = usePathname();
   const root = useRef<HTMLDivElement>(null);
@@ -59,10 +62,29 @@ export function NotificationBell() {
     await apiFetch("/api/v1/users/me/notifications/read", { method: "POST" });
   }
 
-  // Effacées tout de suite à l'écran ; en cas d'échec, la prochaine relecture les fait revenir.
+  // Irréversible : confirmé d'abord. Effacées tout de suite à l'écran ; en cas d'échec, la prochaine relecture les fait revenir.
   async function clear() {
+    const confirmed = await confirm({
+      title: t("clearConfirm.title"),
+      message: t("clearConfirm.message"),
+      confirmLabel: t("clearConfirm.action"),
+      icon: "delete",
+      danger: true,
+    });
+    if (!confirmed) return;
     setList({ notifications: [], unread: 0 });
     await apiFetch("/api/v1/users/me/notifications", { method: "DELETE" });
+  }
+
+  // Retirée tout de suite à l'écran ; en cas d'échec, la liste est relue.
+  async function remove(notification: Notification) {
+    if (!list) return;
+    setList({
+      notifications: list.notifications.filter((item) => item.id !== notification.id),
+      unread: Math.max(0, list.unread - (notification.read ? 0 : 1)),
+    });
+    const result = await apiFetch(`/api/v1/users/me/notifications/${notification.id}`, { method: "DELETE" });
+    if ("error" in result) void load();
   }
 
   function message(notification: Notification) {
@@ -96,8 +118,9 @@ export function NotificationBell() {
         )}
       </button>
 
+      {/* Mobile : toute la largeur sous la barre (la cloche n'est pas au bord, un panneau aligné sur elle sortirait de l'écran). */}
       {open && (
-        <div className="absolute top-full right-0 z-50 w-80 max-w-[calc(100vw-2rem)] pt-1.5">
+        <div className="fixed inset-x-4 top-16 z-50 pt-1.5 md:absolute md:inset-x-auto md:top-full md:right-0 md:w-80">
           <div className="rounded-lg border border-line bg-surface py-1.5 shadow-lg">
             <div className="flex items-center justify-between gap-2 border-b border-line px-3 pt-1 pb-2">
               <p className="font-display text-label-lg text-ink">{t("title")}</p>
@@ -116,12 +139,12 @@ export function NotificationBell() {
             ) : (
               <ul className="max-h-96 overflow-y-auto">
                 {list.notifications.map((notification) => (
-                  <li key={notification.id}>
+                  <li key={notification.id} className="flex items-start">
                     <Link
                       // Invitation : « Mes voyages », où l'invité l'accepte ou la refuse (pas encore membre du voyage).
                       href={notification.kind === "trip_invitation" ? "/planner" : `/planner/${notification.trip.id}`}
                       onClick={close}
-                      className="flex gap-2.5 px-3 py-2.5 transition hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"
+                      className="flex min-w-0 flex-1 gap-2.5 py-2.5 pl-3 transition hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"
                     >
                       <span
                         aria-hidden="true"
@@ -133,6 +156,9 @@ export function NotificationBell() {
                         <span className="text-label-sm text-ink-soft">{format.relativeTime(new Date(notification.created_at), now)}</span>
                       </span>
                     </Link>
+                    <span className="shrink-0 px-1.5 pt-1.5">
+                      <IconButton icon="close" label={t("remove")} onClick={() => void remove(notification)} />
+                    </span>
                   </li>
                 ))}
               </ul>

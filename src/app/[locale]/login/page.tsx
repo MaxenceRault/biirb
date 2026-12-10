@@ -81,6 +81,12 @@ async function AuthPanel({ searchParams }: Pick<PageProps<"/[locale]/login">, "s
         </p>
       </div>
 
+      {(params.notice === "password" || params.notice === "signedOut") && (
+        <p role="status" className="mt-6 rounded-lg bg-accent/10 px-4 py-3 text-center text-body-sm text-ink">
+          {t(`notices.${params.notice}`)}
+        </p>
+      )}
+
       <div className="mt-10">
         <Form />
       </div>

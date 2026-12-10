@@ -1,5 +1,6 @@
 "use client";
 
+import { localDay } from "@/lib/tripDates";
 import { useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -14,7 +15,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import type { TripRole } from "@/components/TripSharePanel";
-import { apiFetch } from "@/client/session";
+import { apiFetch, loginPath } from "@/client/session";
 import { useLiveRefresh } from "@/client/hooks/useLiveRefresh";
 import { CURRENCIES, currencyDecimals, EXPENSE_CATEGORIES, SPLIT_MODES, type SplitMode } from "@/schemas/trip-expense.schema";
 
@@ -105,6 +106,11 @@ export function TripExpenses({ tripId }: { tripId: string }) {
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [error, setError] = useState<ExpenseError | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Formulaire ouvert depuis « À payer » ou « Modifier », plus bas sur mobile : il revient à l'écran.
+  const formArea = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (draft) formArea.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [draft]);
   const [display, setDisplay] = useState<string | null>(() => readDisplay(tripId));
   const ledgerPath = `${basePath}/expenses${display ? `?${new URLSearchParams({ display })}` : ""}`;
   // Une relecture lancée avant ou pendant une modification ne doit pas écraser son résultat.
@@ -112,7 +118,7 @@ export function TripExpenses({ tripId }: { tripId: string }) {
 
   const fail = useCallback(
     (code: string) => {
-      if (code === "UNAUTHORIZED") return router.replace("/login");
+      if (code === "UNAUTHORIZED") return router.replace(loginPath());
       setError(ERRORS.find((known) => known === code) ?? "INTERNAL_ERROR");
     },
     [router],
@@ -202,7 +208,7 @@ export function TripExpenses({ tripId }: { tripId: string }) {
         </div>
       )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="flex flex-col gap-6">
+        <div ref={formArea} className="flex scroll-mt-24 flex-col gap-6">
           {draft ? (
             <ExpenseForm
               ledger={ledger}
@@ -329,7 +335,8 @@ function ExpenseForm({
   const t = useTranslations("Planner.expenses");
   const { expense, task } = draft;
   const canEdit = ledger.role !== "viewer";
-  const today = new Date().toISOString().slice(0, 10);
+  // Jour de l'appareil (pas UTC : au Japon le matin, ce serait la veille).
+  const today = localDay(new Date());
   const [currency, setCurrency] = useState(expense?.currency ?? ledger.currency);
   const [mode, setMode] = useState<SplitMode>(expense?.split_mode ?? "equal");
   // Participants cochés et valeur saisie (montant ou parts) pour chacun.

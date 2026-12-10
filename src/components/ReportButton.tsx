@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
 import { Textarea } from "@/components/ui/Textarea";
-import { apiFetch, getSessionSnapshot, parseSessionUser, subscribeSession } from "@/client/session";
+import { apiFetch, getSessionSnapshot, loginPath, parseSessionUser, subscribeSession } from "@/client/session";
 
 type Status = "idle" | "open" | "sending" | "sent";
 
@@ -41,7 +41,7 @@ export function ReportButton({ postId, authorId }: { postId: number; authorId: s
   if (user?.id === authorId) return null;
 
   function toggle() {
-    if (!getSessionSnapshot()) return router.push("/login");
+    if (!getSessionSnapshot()) return router.push(loginPath());
     setError(false);
     setStatus((current) => (current === "open" ? "idle" : "open"));
   }
@@ -53,7 +53,7 @@ export function ReportButton({ postId, authorId }: { postId: number; authorId: s
     setError(false);
     const result = await apiFetch(`/api/v1/posts/${postId}/report`, { method: "POST", body: { reason } });
     if ("data" in result) return setStatus("sent");
-    if (result.error === "UNAUTHORIZED") return router.push("/login");
+    if (result.error === "UNAUTHORIZED") return router.push(loginPath());
     setError(true);
     setStatus("open");
   }

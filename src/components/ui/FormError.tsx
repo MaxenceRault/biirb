@@ -1,4 +1,7 @@
-export function FormError({ children }: { children?: string | null }) {
+import type { ReactNode } from "react";
+
+// Texte, ou message avec un lien (t.rich).
+export function FormError({ children }: { children?: ReactNode }) {
   if (!children) return null;
 
   return (
