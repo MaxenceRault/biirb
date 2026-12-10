@@ -1283,7 +1283,7 @@
     },
     "groupVotes": {
       "title": "{count, plural, =0 {Group votes} one {# open vote} other {# open votes}}",
-      "rule": "The group decides: majority of the {members} travelers, viewers included; in a tie, the owner's choice wins.",
+      "rule": "The group decides: nothing applies until all {members} travelers have voted, viewers included (or until voting ends). The majority wins; in a tie, the owner's choice.",
       "label": "My vote",
       "inFavor": "For · {count}",
       "against": "Against · {count}",

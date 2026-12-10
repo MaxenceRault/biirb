@@ -37,14 +37,11 @@ export function voteDeadline(days: string[], { today, timeZone }: VoteLock, now 
   return new Date(Math.max(short, Math.min(now + VOTE_HOURS * 60 * MINUTE_MS, dayStart(first, timeZone))));
 }
 
-// Majorité des membres, lecteurs compris ; décidé dès qu'un camp ne peut plus perdre, même si tous les autres votent
-// contre lui. Égalité : le camp du propriétaire gagne. À la fin du vote : majorité des voix exprimées, égalité sans voix
-// du propriétaire (ou aucune voix) : le planning reste tel quel.
+// Décidé seulement quand tous les membres (lecteurs compris) ont voté, ou à la fin du vote : personne, propriétaire
+// compris, ne fait passer une proposition avant que chacun ait pu s'exprimer. Majorité des voix exprimées ; égalité : le
+// camp du propriétaire gagne (sans sa voix, ou sans aucune voix : le planning reste tel quel).
 export function decideVote({ members, in_favor: favor, against, owner_vote: owner, expired }: VoteTally): boolean | null {
-  const left = Math.max(0, members - favor - against);
-  if (favor > against + left || (favor === against + left && owner === true)) return true;
-  if (against > favor + left || (against === favor + left && owner === false)) return false;
-  if (!expired) return null;
+  if (favor + against < members && !expired) return null;
   if (favor !== against) return favor > against;
   return owner === true;
 }
@@ -73,8 +70,8 @@ export async function castVote(userId: string, tripId: number, suggestionId: num
   return true;
 }
 
-// Ajout, modification ou suppression faite à la main par un éditeur : mise au vote avec sa voix « pour » (peut suffire,
-// par exemple le propriétaire dans un voyage à deux).
+// Ajout, modification ou suppression faite à la main par un éditeur : mise au vote avec sa voix « pour » (les autres
+// membres votent ensuite).
 export async function proposeChange(userId: string, tripId: number, proposal: TripProposal, lock: VoteLock, targetDay: string | null) {
   const days = targetDay ? [proposal.day, targetDay] : [proposal.day];
   const id = await insertMemberProposal(tripId, userId, proposal, voteDeadline(days, lock));

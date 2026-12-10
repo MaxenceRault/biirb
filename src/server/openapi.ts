@@ -1164,9 +1164,9 @@ export function buildOpenApiDocument() {
           body: suggestionVoteSchema,
           description:
             "Voix d'un membre, lecteur compris (true : pour, false : contre) ; remplace sa voix précédente. Le vote décide : " +
-            "majorité des membres actuels, appliquée dès qu'un camp ne peut plus perdre ; égalité tranchée par le camp du " +
-            "propriétaire. Fin du vote (vote_deadline) : 48 h au plus et avant le jour concerné, 30 min le jour même ; ensuite " +
-            "majorité des voix exprimées (égalité sans voix du propriétaire : refusée). Réponse : dernière page de la discussion, " +
+            "décidé seulement quand tous les membres actuels ont voté (propriétaire compris, personne ne décide seul), ou à la " +
+            "fin du vote (vote_deadline : 48 h au plus et avant le jour concerné, 30 min le jour même). Majorité des voix " +
+            "exprimées ; égalité : camp du propriétaire (sans sa voix, ou sans aucune voix : refusée). Réponse : dernière page de la discussion, " +
             "chaque proposition avec votes { in_favor, against, mine }, vote_deadline et decided_at. 404 si la proposition " +
             "n'est pas de ce voyage, est déjà décidée ou si son vote est fini.",
         }),

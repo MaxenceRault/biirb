@@ -38,7 +38,7 @@ test.describe("Voyages partagés", () => {
       headers: auth(editor),
       data: { day: day(31), startTime: "10:00", durationMinutes: 60, title: "Ajout de l'éditeur", description: "", category: "activity" },
     });
-    // Voyage de groupe : l'ajout part au vote (202) ; le propriétaire peut encore trancher une égalité, rien n'est ajouté.
+    // Voyage de groupe : l'ajout part au vote (202) ; le propriétaire n'a pas voté, rien n'est ajouté.
     expect(add.status()).toBe(202);
     expect((await add.json()).items.some((item: { title: string }) => item.title === "Ajout de l'éditeur")).toBe(false);
     const invite = await request.post(`/api/v1/trips/${tripId}/members`, { headers: auth(editor), data: { username: third.username, role: "viewer" } });
