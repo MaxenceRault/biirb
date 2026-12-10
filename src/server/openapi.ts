@@ -1,7 +1,7 @@
 import { FEED_SORTS } from "@/lib/posts";
 import "server-only";
 import { z } from "zod";
-import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from "@/schemas/auth.schema";
+import { changePasswordSchema, forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from "@/schemas/auth.schema";
 import { createInviteLinkSchema, inviteMemberSchema, joinTripSchema, updateMemberSchema } from "@/schemas/trip-share.schema";
 import {
   expenseSchema,
@@ -49,7 +49,7 @@ import { createArchetypeSchema, updateArchetypeSchema } from "@/schemas/archetyp
 import { createCommentSchema } from "@/schemas/comment.schema";
 import { adminUpdateTicketSchema, createTicketSchema, TICKET_MAX_ASSIGNEES, TICKET_STATUSES } from "@/schemas/ticket.schema";
 import { createDevTicketSchema, updateDevTicketSchema } from "@/schemas/dev-ticket.schema";
-import { deleteAccountSchema, displayedBadgeSchema, profileImageSchema, updateProfileSchema, userLocaleSchema } from "@/schemas/user.schema";
+import { deleteAccountSchema, displayedBadgeSchema, profileImageSchema, updateProfileSchema, userLocaleSchema, userSettingsSchema } from "@/schemas/user.schema";
 import { travelProfileSchema } from "@/schemas/travel-profile.schema";
 import { USER_ROLES } from "@/lib/roles";
 import {
@@ -1480,6 +1480,73 @@ export function buildOpenApiDocument() {
           security: [{ bearerAuth: [] }],
           requestBody: requestBody(userLocaleSchema),
           responses: { ...noContent, 400: invalidInput, 401: unauthorized, 404: error("Compte introuvable", ["NOT_FOUND"]), 429: tooManyRequests, 500: internalError },
+        },
+      },
+      "/users/me/settings": {
+        patch: {
+          tags: ["Utilisateurs"],
+          summary: "Mes réglages (onglet Paramètres)",
+          description:
+            "Confidentialité du profil public (is_private, show_saved) et inspiration de Biirbou (ai_inspiration : false efface aussi " +
+            "les extractions déjà gardées de ses récits). Absents = inchangés, au moins un. Même limite que la modification du profil.",
+          security: [{ bearerAuth: [] }],
+          requestBody: requestBody(userSettingsSchema),
+          responses: {
+            200: json("Réglages enregistrés", { type: "object", properties: { user: profileUser } }),
+            400: invalidInput,
+            401: unauthorized,
+            404: error("Compte introuvable", ["NOT_FOUND"]),
+            429: tooManyRequests,
+            500: internalError,
+          },
+        },
+      },
+      "/users/me/password": {
+        put: {
+          tags: ["Utilisateurs"],
+          summary: "Changer de mot de passe",
+          description:
+            "Mot de passe actuel exigé (un token volé ne suffit pas), nouveau de 8 caractères au moins (72 octets au plus). Toutes les " +
+            "sessions sont révoquées, celle-ci comprise, et les liens « mot de passe oublié » encore ouverts deviennent inutilisables. " +
+            "Même limite que la connexion.",
+          security: [{ bearerAuth: [] }],
+          requestBody: requestBody(changePasswordSchema),
+          responses: {
+            ...noContent,
+            400: invalidInput,
+            401: unauthorized,
+            403: error("Mot de passe actuel incorrect (ou compte sans mot de passe)", ["INVALID_CREDENTIALS"]),
+            404: error("Compte introuvable", ["NOT_FOUND"]),
+            429: tooManyRequests,
+            500: internalError,
+          },
+        },
+      },
+      "/users/me/sessions": {
+        delete: {
+          tags: ["Utilisateurs"],
+          summary: "Me déconnecter partout",
+          description: "Révoque toutes les sessions (refresh tokens) du compte, celle-ci comprise. Un access token déjà émis reste valide 1 h au plus.",
+          security: [{ bearerAuth: [] }],
+          responses: { ...noContent, 401: unauthorized, 500: internalError },
+        },
+      },
+      "/users/me/export": {
+        get: {
+          tags: ["Utilisateurs"],
+          summary: "Télécharger mes données",
+          description:
+            "Fichier JSON (portabilité) : compte (sans empreinte du mot de passe), profil voyageur, récits, commentaires, likes, " +
+            "enregistrés, collections, voyages (propriétaire ou membre : programme commun et son carnet), dépenses payées, pass, dons, " +
+            "tickets de support. Jamais d'identifiant interne ni d'empreinte d'un email de paiement. RATE_LIMIT_DATA_EXPORT_*.",
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: { description: "Fichier JSON (Content-Disposition: attachment)", content: { "application/json": { schema: { type: "object" } } } },
+            401: unauthorized,
+            404: error("Compte introuvable", ["NOT_FOUND"]),
+            429: tooManyRequests,
+            500: internalError,
+          },
         },
       },
       "/users/me/travel-profile": {

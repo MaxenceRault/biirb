@@ -72,6 +72,8 @@ const envSchema = z.object({
   RATE_LIMIT_PROFILE_VIEW_WINDOW_SECONDS: seconds.default(60),
   RATE_LIMIT_PROFILE_UPDATE_MAX: count.default(10),
   RATE_LIMIT_PROFILE_UPDATE_WINDOW_SECONDS: seconds.default(15 * 60),
+  RATE_LIMIT_DATA_EXPORT_MAX: count.default(3),
+  RATE_LIMIT_DATA_EXPORT_WINDOW_SECONDS: seconds.default(60 * 60),
   RATE_LIMIT_REPORT_MAX: count.default(10),
   RATE_LIMIT_REPORT_WINDOW_SECONDS: seconds.default(60 * 60),
   RATE_LIMIT_TICKET_MAX: count.default(5),
@@ -134,7 +136,7 @@ export type ServerConfig = {
   aiDailyLimitPerUser: number;
   aiDailyLimitTripPass: number;
   rateLimits: Record<
-    "login" | "loginEmail" | "refresh" | "register" | "forgotPassword" | "forgotPasswordEmail" | "resetPassword" | "locations" | "feed" | "postCreate" | "postEdit" | "postReact" | "postView" | "profileView" | "profileUpdate" | "report" | "ticket" | "admin" | "comment" | "tripAi" | "tripChat" | "tripShare" | "tripExpense" | "tripExport" | "tripTravel" | "tripWeather",
+    "login" | "loginEmail" | "refresh" | "register" | "forgotPassword" | "forgotPasswordEmail" | "resetPassword" | "locations" | "feed" | "postCreate" | "postEdit" | "postReact" | "postView" | "profileView" | "profileUpdate" | "dataExport" | "report" | "ticket" | "admin" | "comment" | "tripAi" | "tripChat" | "tripShare" | "tripExpense" | "tripExport" | "tripTravel" | "tripWeather",
     RateLimit
   >;
 };
@@ -214,6 +216,7 @@ export function getConfig(): ServerConfig {
       postView: rateLimit(env.RATE_LIMIT_POST_VIEW_MAX, env.RATE_LIMIT_POST_VIEW_WINDOW_SECONDS),
       profileView: rateLimit(env.RATE_LIMIT_PROFILE_VIEW_MAX, env.RATE_LIMIT_PROFILE_VIEW_WINDOW_SECONDS),
       profileUpdate: rateLimit(env.RATE_LIMIT_PROFILE_UPDATE_MAX, env.RATE_LIMIT_PROFILE_UPDATE_WINDOW_SECONDS),
+      dataExport: rateLimit(env.RATE_LIMIT_DATA_EXPORT_MAX, env.RATE_LIMIT_DATA_EXPORT_WINDOW_SECONDS),
       report: rateLimit(env.RATE_LIMIT_REPORT_MAX, env.RATE_LIMIT_REPORT_WINDOW_SECONDS),
       ticket: rateLimit(env.RATE_LIMIT_TICKET_MAX, env.RATE_LIMIT_TICKET_WINDOW_SECONDS),
       comment: rateLimit(env.RATE_LIMIT_COMMENT_MAX, env.RATE_LIMIT_COMMENT_WINDOW_SECONDS),

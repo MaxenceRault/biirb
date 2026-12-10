@@ -301,6 +301,42 @@ export async function findPasswordCheck(id: string): Promise<{ password_hash: st
   return rows[0] ?? null;
 }
 
+// Onglet Paramètres : confidentialité et inspiration de Biirbou ; absents = inchangés. Refus de l'usage par Biirbou
+// (#114) : extractions déjà gardées de ses récits supprimées dans la même requête, comme depuis le profil.
+export async function updateUserSettings(
+  id: string,
+  changes: { is_private?: boolean; show_saved?: boolean; ai_inspiration?: boolean },
+): Promise<ProfileUser | null> {
+  const db = await getDb();
+  const { rows } = await db.query<ProfileUser>(
+    `with forgotten as (
+       delete from post_extraction where $4::boolean is false and post_id in (select id from post where author_id = $1)
+     )
+     update users set is_private = coalesce($2, is_private), show_saved = coalesce($3, show_saved), ai_inspiration = coalesce($4, ai_inspiration)
+     where id = $1
+     returning ${PROFILE_COLUMNS}`,
+    [id, changes.is_private ?? null, changes.show_saved ?? null, changes.ai_inspiration ?? null],
+  );
+  return rows[0] ?? null;
+}
+
+// Nouveau mot de passe (déjà haché) : les liens « mot de passe oublié » encore ouverts deviennent inutilisables.
+export async function updatePasswordHash(id: string, passwordHash: string): Promise<boolean> {
+  const client = await (await getDb()).connect();
+  try {
+    await client.query("begin");
+    const { rowCount } = await client.query("update users set password_hash = $2 where id = $1", [id, passwordHash]);
+    await client.query("update password_reset_token set used_at = now() where user_id = $1 and used_at is null", [id]);
+    await client.query("commit");
+    return rowCount === 1;
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 // Pass de « mes pass » encore activables : perdus avec le compte.
 const USABLE_WALLET_PASS = "trip_id is null and refunded_at is null and revoked_at is null and (expires_at is null or expires_at > now())";
 

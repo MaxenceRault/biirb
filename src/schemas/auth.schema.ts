@@ -26,6 +26,12 @@ export const registerSchema = z.strictObject({
   locale: z.enum(LOCALES).optional(),
 });
 
+// PUT /api/v1/users/me/password : mot de passe actuel exigé (un token volé ne suffit pas).
+export const changePasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1).refine(fitsBcrypt),
+  newPassword,
+});
+
 export const forgotPasswordSchema = z.strictObject({ email });
 
 // Code du lien : 32 octets aléatoires en base64url.

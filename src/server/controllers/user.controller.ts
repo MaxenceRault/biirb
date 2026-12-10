@@ -4,7 +4,9 @@ import { getConfig } from "@/server/config";
 import { getUserIdFromRequest } from "@/server/jwt";
 import { clientIp, isRateLimited } from "@/server/rateLimit";
 import {
+  changeMyPassword,
   deleteMyAccount,
+  exportMyData,
   getAccountDeletionPreview,
   getMyBadges,
   getMyProfile,
@@ -13,8 +15,11 @@ import {
   setMyAvatar,
   setMyBadge,
   setMyLocale,
+  signOutEverywhere,
   updateMyProfile,
+  updateMySettings,
 } from "@/server/services/user.service";
+import { changePasswordSchema } from "@/schemas/auth.schema";
 import {
   deleteAccountSchema,
   displayedBadgeSchema,
@@ -23,6 +28,7 @@ import {
   updateProfileSchema,
   userLocaleSchema,
   usernameParamSchema,
+  userSettingsSchema,
 } from "@/schemas/user.schema";
 import { travelProfileSchema } from "@/schemas/travel-profile.schema";
 import { getForYouPosts, getTravelProfile, isOnboardingDone, saveTravelProfile, skipOnboarding, TravelProfileError } from "@/server/services/travel-profile.service";
@@ -125,6 +131,80 @@ export async function updateMeController(request: Request) {
 
   try {
     return Response.json({ user: await updateMyProfile(userId, body.data) });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// PATCH /api/v1/users/me/settings : onglet Paramètres (confidentialité, inspiration de Biirbou)
+export async function updateSettingsController(request: Request) {
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+
+  const { max, windowMs } = getConfig().rateLimits.profileUpdate;
+  if (isRateLimited(`users:settings:${userId}`, max, windowMs)) return errorResponse(429, "TOO_MANY_REQUESTS");
+
+  const body = userSettingsSchema.safeParse(await readJson(request));
+  if (!body.success) return errorResponse(400, "INVALID_INPUT");
+
+  try {
+    return Response.json({ user: await updateMySettings(userId, body.data) });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// PUT /api/v1/users/me/password : nouveau mot de passe, toutes les sessions révoquées (204)
+export async function changePasswordController(request: Request) {
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+
+  // Comme le login : un mot de passe ne se teste pas en boucle.
+  const { max, windowMs } = getConfig().rateLimits.login;
+  if (isRateLimited(`users:password:${userId}`, max, windowMs)) return errorResponse(429, "TOO_MANY_REQUESTS");
+
+  const body = changePasswordSchema.safeParse(await readJson(request));
+  if (!body.success) return errorResponse(400, "INVALID_INPUT");
+
+  try {
+    await changeMyPassword(userId, body.data.currentPassword, body.data.newPassword);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// DELETE /api/v1/users/me/sessions : « Me déconnecter partout » (204)
+export async function signOutEverywhereController(request: Request) {
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+  try {
+    await signOutEverywhere(userId);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// GET /api/v1/users/me/export : « Télécharger mes données » (fichier JSON)
+export async function exportMyDataController(request: Request) {
+  // Jamais pré-calculé au build (cacheComponents).
+  await connection();
+  const userId = await getUserIdFromRequest(request);
+  if (!userId) return errorResponse(401, "UNAUTHORIZED");
+
+  const { max, windowMs } = getConfig().rateLimits.dataExport;
+  if (isRateLimited(`users:export:${userId}`, max, windowMs)) return errorResponse(429, "TOO_MANY_REQUESTS");
+
+  try {
+    const data = await exportMyData(userId);
+    return new Response(JSON.stringify(data, null, 2), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Disposition": `attachment; filename="biirb-${data.exportedAt.slice(0, 10)}.json"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
   } catch (error) {
     return handleError(error);
   }

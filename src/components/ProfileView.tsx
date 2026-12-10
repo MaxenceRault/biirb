@@ -7,8 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ProfileEditForm, type EditableProfile } from "@/components/ProfileEditForm";
-import { DeleteAccountSection } from "@/components/DeleteAccountSection";
-import { TravelProfileSection } from "@/components/TravelProfileForm";
+import { ProfileSettings } from "@/components/ProfileSettings";
 import { PROFILE_TABS_CLASS_NAME, ProfileHeader, ProfileStat, ProfileStats, profileTabClassName } from "@/components/ProfileHeader";
 import { StoryCard, StoryGrid, storyTitleId, type StoryCardData } from "@/components/StoryCard";
 import { TripCard, type TripSummary } from "@/components/TripCard";
@@ -47,9 +46,10 @@ type ProfileData = {
 
 type LoadState = { status: "loading" } | { status: "error" } | { status: "ready"; profile: ProfileData };
 
-const TABS = ["stories", "itineraries", "saved"] as const;
+// settings : onglet « Paramètres » (lien du menu du compte : /profile?tab=settings).
+const TABS = ["stories", "itineraries", "saved", "settings"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_ICONS: Record<Tab, IconName> = { stories: "book", itineraries: "sparkles", saved: "bookmark" };
+const TAB_ICONS: Record<Tab, IconName> = { stories: "book", itineraries: "sparkles", saved: "bookmark", settings: "settings" };
 
 function parseTab(value: string | null): Tab {
   return TABS.find((tab) => tab === value) ?? "stories";
@@ -127,7 +127,12 @@ function Profile({
   const searchParams = useSearchParams();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [tab, setTab] = useState<Tab>(() => parseTab(searchParams.get("tab")));
+  // Onglet de l'URL (?tab=), sauf s'il a été changé à la main depuis : le menu du compte ouvre « Paramètres » même
+  // quand le profil est déjà affiché.
+  const tabParam = searchParams.get("tab");
+  const [chosen, setChosen] = useState<{ param: string | null; tab: Tab } | null>(null);
+  const tab = chosen && chosen.param === tabParam ? chosen.tab : parseTab(tabParam);
+  const setTab = (next: Tab) => setChosen({ param: tabParam, tab: next });
   const [trips, setTrips] = useState<TripsState>("loading");
 
   useEffect(() => {
@@ -205,17 +210,13 @@ function Profile({
       )}
 
       {editing && (
-        <>
-          <ProfileEditForm
-            user={user}
-            creator={profile.creator.creator}
-            onSaved={handleSaved}
-            onImageChange={applyUser}
-            onCancel={() => setEditing(false)}
-          />
-          <TravelProfileSection />
-          <DeleteAccountSection />
-        </>
+        <ProfileEditForm
+          user={user}
+          creator={profile.creator.creator}
+          onSaved={handleSaved}
+          onImageChange={applyUser}
+          onCancel={() => setEditing(false)}
+        />
       )}
 
       <ProfileWorldMap countries={profile.world.countries} cities={profile.world.cities} />
@@ -261,6 +262,7 @@ function Profile({
             />
           )}
           {tab === "itineraries" && <ItinerariesTab trips={trips} />}
+          {tab === "settings" && <ProfileSettings user={profile.user} onUserChange={applyUser} />}
           {tab === "saved" && (
             <SavedCollections
               saved={profile.saved}
