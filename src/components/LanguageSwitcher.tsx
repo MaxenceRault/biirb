@@ -1,14 +1,23 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
 import { useDismiss } from "@/client/hooks/useDismiss";
 import { useSwitchLocale } from "@/client/hooks/useSwitchLocale";
+import { getSessionSnapshot, parseSessionUser, subscribeSession } from "@/client/session";
 import { LOCALES, type AppLocale } from "@/lib/locales";
 
-// Bouton « FR ▾ » de la Navbar (aussi dans l'onglet Paramètres du profil) : useSwitchLocale.
+// Bouton « FR ▾ » de la Navbar, pour les visiteurs seulement : connecté, la langue se choisit dans l'onglet Paramètres
+// du profil (même logique : useSwitchLocale). Session lue dans le navigateur : inconnue côté serveur → emplacement réservé.
 export function LanguageSwitcher() {
+  const snapshot = useSyncExternalStore(subscribeSession, getSessionSnapshot, () => undefined);
+  if (snapshot === undefined) return <span aria-hidden="true" className="block h-9 w-12" />;
+  if (parseSessionUser(snapshot)) return null;
+  return <LanguageMenu />;
+}
+
+function LanguageMenu() {
   const t = useTranslations("Navbar");
   const { current, pending, choose: switchTo } = useSwitchLocale();
   const root = useRef<HTMLDivElement>(null);

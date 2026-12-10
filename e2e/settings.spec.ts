@@ -58,7 +58,7 @@ test.describe("Paramètres du compte", () => {
     expect((await request.get("/api/v1/users/me/export")).status()).toBe(401);
   });
 
-  test("onglet Paramètres ouvert depuis le menu du compte", async ({ page, request }) => {
+  test("onglet Paramètres ouvert depuis le menu du compte, langue choisie ici et plus dans la Navbar", async ({ page, request }) => {
     await login(page, await createUser(request));
     await page.goto("/profile");
     await page.getByRole("button", { name: "Menu du compte" }).click();
@@ -66,5 +66,11 @@ test.describe("Paramètres du compte", () => {
     await expect(page.getByRole("tab", { name: "Paramètres" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name: "Sécurité" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Télécharger mes données" })).toBeVisible();
+
+    // Connecté : plus de bouton « FR ▾ » dans la Navbar, la langue se choisit ici (même page, en anglais).
+    await expect(page.getByRole("button", { name: /Langue :/ })).toHaveCount(0);
+    await page.getByLabel("Langue de l'interface").selectOption("en");
+    await expect(page).toHaveURL((url) => url.pathname === "/en/profile" && url.searchParams.get("tab") === "settings");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 });
