@@ -1,5 +1,6 @@
 "use client";
 
+import { POPOVER_CLASS_NAME } from "@/components/ui/Popover";
 import { IconButton } from "@/components/ui/IconButton";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -121,7 +122,7 @@ export function NotificationBell() {
       {/* Mobile : toute la largeur sous la barre (la cloche n'est pas au bord, un panneau aligné sur elle sortirait de l'écran). */}
       {open && (
         <div className="fixed inset-x-4 top-16 z-50 pt-1.5 md:absolute md:inset-x-auto md:top-full md:right-0 md:w-80">
-          <div className="rounded-lg border border-line bg-surface py-1.5 shadow-lg">
+          <div className={`py-1.5 ${POPOVER_CLASS_NAME}`}>
             <div className="flex items-center justify-between gap-2 border-b border-line px-3 pt-1 pb-2">
               <p className="font-display text-label-lg text-ink">{t("title")}</p>
               {list && list.notifications.length > 0 && (

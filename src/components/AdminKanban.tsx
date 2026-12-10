@@ -1,5 +1,7 @@
 "use client";
 
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Select } from "@/components/ui/Select";
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useDismiss } from "@/client/hooks/useDismiss";
@@ -11,7 +13,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Dialog } from "@/components/ui/Dialog";
 import { FilterBar, FilterChip } from "@/components/ui/FilterChip";
 import { Icon } from "@/components/ui/Icon";
-import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
+import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { BOARD_COLUMNS, DEV_TICKET_DESCRIPTION_MAX, DEV_TICKET_TITLE_MAX, DEV_TICKET_TITLE_MIN, type BoardColumn } from "@/schemas/dev-ticket.schema";
@@ -98,14 +100,22 @@ export function AdminKanban({ call, currentUserId }: { call: Call; currentUserId
 
   return (
     <div className="flex flex-col gap-4">
-      <Segmented label={t("switchLabel")} options={BOARDS} value={board} onChange={setBoard}>
-        {(value) => (
-          <>
-            <Icon name={value === "support" ? "help" : "settings"} className="size-4.5" />
-            {t(`boards.${value}`)}
-          </>
-        )}
-      </Segmented>
+      <SegmentedControl
+        mode="toggle"
+        label={t("switchLabel")}
+        className="flex self-start"
+        value={board}
+        onChange={setBoard}
+        options={BOARDS.map((value) => ({
+          value,
+          label: (
+            <>
+              <Icon name={value === "support" ? "help" : "settings"} className="size-4.5" />
+              {t(`boards.${value}`)}
+            </>
+          ),
+        }))}
+      />
       <FilterBar label={t("filterLabel")} className="border-b border-line pb-3">
         {/* « Les miens » : profil de session requis. */}
         {FILTERS.filter((value) => value !== "mine" || currentUserId).map((value) => (
@@ -136,39 +146,6 @@ function matchesFilter(ticket: { assignees: Assignee[] }, filter: Filter, curren
   if (filter === "unassigned") return ticket.assignees.length === 0;
   if (filter === "people") return ticket.assignees.some((assignee) => people.includes(assignee.id));
   return true;
-}
-
-// Boutons à bascule, un seul actif : choix du tableau (Support / Développement).
-function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  children,
-}: {
-  label: string;
-  options: readonly T[];
-  value: T;
-  onChange: (value: T) => void;
-  children: (value: T) => ReactNode;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-1 self-start rounded-lg bg-surface-muted p-1">
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={value === option}
-          onClick={() => onChange(option)}
-          className={`flex items-center gap-1.5 rounded-lg px-4 py-2 font-display text-label-lg transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
-            value === option ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"
-          }`}
-        >
-          {children(option)}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function useBoard<T extends { id: number }>(call: Call, path: string) {
@@ -653,18 +630,19 @@ function ColumnDialog({
             <label htmlFor="kanban-period" className="text-label-md text-ink-soft">
               {t("columnDialog.period")}
             </label>
-            <select
+            <Select
               id="kanban-period"
               value={period}
               onChange={(event) => setPeriod(event.currentTarget.value as Period)}
-              className={`h-9 py-0 ${FIELD_CLASS_NAME}`}
+              size="sm"
+              className="py-0"
             >
               {PERIODS.map((value) => (
                 <option key={value} value={value}>
                   {t(`columnDialog.periods.${value}`)}
                 </option>
               ))}
-            </select>
+            </Select>
             <button
               type="button"
               onClick={() => setOrder((value) => (value === "newest" ? "oldest" : "newest"))}

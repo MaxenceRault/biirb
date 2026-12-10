@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ProfileEditForm, type EditableProfile } from "@/components/ProfileEditForm";
 import { ProfileSettings } from "@/components/ProfileSettings";
-import { PROFILE_TABS_CLASS_NAME, ProfileHeader, ProfileStat, ProfileStats, profileTabClassName } from "@/components/ProfileHeader";
+import { PROFILE_TAB_EXTRA, ProfileHeader, ProfileStat, ProfileStats } from "@/components/ProfileHeader";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StoryCard, StoryGrid, storyTitleId, type StoryCardData } from "@/components/StoryCard";
 import { TripCard, type TripSummary } from "@/components/TripCard";
 import { Button, buttonClassName } from "@/components/ui/Button";
@@ -231,32 +232,28 @@ function Profile({
       <CreatorPanel creator={profile.creator} />
 
       <section ref={tabs} className="flex scroll-mt-24 flex-col gap-6">
-        <div
-          role="tablist"
-          aria-label={t("tabsLabel")}
-          className={PROFILE_TABS_CLASS_NAME}
-        >
-          {TABS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              id={`profile-tab-${key}`}
-              aria-selected={tab === key}
-              aria-controls="profile-tabpanel"
-              onClick={() => setTab(key)}
-              className={profileTabClassName(tab === key)}
-            >
-              <Icon name={TAB_ICONS[key]} className={`size-4 ${tab === key ? "text-accent" : ""}`} />
-              {t(`tabs.${key}`)}
-              {key === "stories" && <span className="text-label-sm text-ink-soft/70">{profile.storyCount}</span>}
-              {key === "saved" && <span className="text-label-sm text-ink-soft/70">{profile.saved.length}</span>}
-              {key === "itineraries" && Array.isArray(trips) && (
-                <span className="text-label-sm text-ink-soft/70">{trips.length}</span>
-              )}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          mode="tabs"
+          label={t("tabsLabel")}
+          className="flex w-full flex-wrap border border-line sm:w-fit"
+          segmentClassName={PROFILE_TAB_EXTRA}
+          value={tab}
+          onChange={setTab}
+          tabId={(key) => `profile-tab-${key}`}
+          panelId="profile-tabpanel"
+          options={TABS.map((key) => ({
+            value: key,
+            label: (
+              <>
+                <Icon name={TAB_ICONS[key]} className={`size-4 ${tab === key ? "text-accent" : ""}`} />
+                {t(`tabs.${key}`)}
+                {key === "stories" && <span className="text-label-sm text-ink-soft/70">{profile.storyCount}</span>}
+                {key === "saved" && <span className="text-label-sm text-ink-soft/70">{profile.saved.length}</span>}
+                {key === "itineraries" && Array.isArray(trips) && <span className="text-label-sm text-ink-soft/70">{trips.length}</span>}
+              </>
+            ),
+          }))}
+        />
 
         <div role="tabpanel" id="profile-tabpanel" aria-labelledby={`profile-tab-${tab}`}>
           {tab === "stories" && (

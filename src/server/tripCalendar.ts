@@ -27,7 +27,7 @@ export function buildTripCalendar({
   events: TripCalendarEvent[];
 }) {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Brb//Trip planner//FR", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${escapeText(name)}`];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Biirb//Trip planner//FR", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${escapeText(name)}`];
 
   events.forEach((event, index) => {
     const next = events[index + 1];

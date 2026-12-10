@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
@@ -8,7 +9,6 @@ import { Card } from "@/components/ui/Card";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
-import { FIELD_CLASS_NAME } from "@/components/ui/Input";
 import { apiDownload } from "@/client/session";
 import { shrinkPhoto } from "@/client/photo";
 import { downloadFile } from "@/client/tripExport";
@@ -107,14 +107,15 @@ export function TripSouvenir({
                   <IconButton icon="delete" label={t("remove", { number: index + 1 })} onClick={() => remove(index)} />
                 </span>
               </div>
-              <select
+              <Select
                 value={photo.day}
                 aria-label={t("dayLabel", { number: index + 1 })}
                 onChange={(event) => {
                   const day = event.target.value;
                   setPhotos((current) => current.map((entry, other) => (other === index ? { ...entry, day } : entry)));
                 }}
-                className={`h-10 text-body-sm ${FIELD_CLASS_NAME}`}
+                size="md"
+                className="text-body-sm"
               >
                 <option value="">{t("memoriesPage")}</option>
                 {days.map((day, dayIndex) => (
@@ -122,7 +123,7 @@ export function TripSouvenir({
                     {t("dayOption", { number: dayIndex + 1, date: format.dateTime(parseDay(day), { day: "numeric", month: "short" }) })}
                   </option>
                 ))}
-              </select>
+              </Select>
             </li>
           ))}
         </ul>

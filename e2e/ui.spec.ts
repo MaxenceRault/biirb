@@ -52,6 +52,25 @@ test.describe("Parcours dans l'interface", () => {
     await expect(page.getByText("09:00 – 11:30").first()).toBeVisible();
   });
 
+  test("onglets au clavier : flèches et Fin changent de vue, un seul onglet atteint par Tab", async ({ page, request }) => {
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    const views = page.getByRole("tablist", { name: "Vue du voyage" });
+    const planning = views.getByRole("tab", { name: "Planning" });
+    await expect(planning).toHaveAttribute("aria-selected", "true");
+    await expect(views.getByRole("tab", { name: "Tableau" })).toHaveAttribute("tabindex", "-1");
+    await planning.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(views.getByRole("tab", { name: "Tableau" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText("09:00 – 11:30").first()).toBeVisible();
+    await page.keyboard.press("End");
+    await expect(views.getByRole("tab", { name: "Dépenses" })).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(planning).toHaveAttribute("aria-selected", "true");
+  });
+
   test("verrouiller une activité : le cadenas s'anime au clic, jamais au chargement", async ({ page, request }) => {
     const user = await createUser(request);
     const tripId = await createTrip(request, user);

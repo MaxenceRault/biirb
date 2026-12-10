@@ -2550,7 +2550,7 @@
   "Legal": {
     "nav": "Legal documents",
     "updated": "Version of {date}",
-    "draft": "Provisional document: Brb is still a student project with no legal entity. These terms will be updated when one is created.",
+    "draft": "Provisional document: Biirb is still a student project with no legal entity. These terms will be updated when one is created.",
     "translation": "Translation provided for information only: the French version is the only legally binding one.",
     "terms": {
       "short": "Terms of use",
@@ -2560,20 +2560,20 @@
         {
           "title": "1. Purpose",
           "paragraphs": [
-            "These terms of use govern the use of Brb (BeRightBack), a travel story and trip planning website. Creating an account constitutes acceptance of the terms of use in their current version."
+            "These terms of use govern the use of Biirb, a travel story and trip planning website. Creating an account constitutes acceptance of the terms of use in their current version."
           ]
         },
         {
           "title": "2. Publisher",
           "paragraphs": [
-            "Brb is published by the Brb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date. Its contact details appear in the legal notice. If an entity (company or association) is created, it will take over the publication of the site and the terms of use will be updated."
+            "Biirb is published by the Biirb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date. Its contact details appear in the legal notice. If an entity (company or association) is created, it will take over the publication of the site and the terms of use will be updated."
           ]
         },
         {
           "title": "3. Access to the service",
           "paragraphs": [
             "Reading stories is open to all. Publishing, commenting, reacting, planning a trip or using the AI requires an account. The service is reserved for people aged at least 15.",
-            "The service is provided free of charge, except for the trip pass features, which are governed by the terms of sale. Brb may suspend or change the service, in particular for maintenance."
+            "The service is provided free of charge, except for the trip pass features, which are governed by the terms of sale. Biirb may suspend or change the service, in particular for maintenance."
           ]
         },
         {
@@ -2585,8 +2585,8 @@
         {
           "title": "5. Published content",
           "paragraphs": [
-            "You remain the owner of the stories, photos and comments you publish and guarantee that you hold the rights to them. You grant Brb a free, non-exclusive licence to display them on the site for as long as they are published.",
-            "Viewing and sharing are not the same: a published story can be read by anyone, even without an account, and anyone can share its link; its photos and text are never copied anywhere other than Brb. A story hidden by its author or awaiting moderation is visible to no one else, nor read by Biirbou.",
+            "You remain the owner of the stories, photos and comments you publish and guarantee that you hold the rights to them. You grant Biirb a free, non-exclusive licence to display them on the site for as long as they are published.",
+            "Viewing and sharing are not the same: a published story can be read by anyone, even without an account, and anyone can share its link; its photos and text are never copied anywhere other than Biirb. A story hidden by its author or awaiting moderation is visible to no one else, nor read by Biirbou.",
             "Use by Biirbou: your published stories may inspire Biirbou when planning other users' trips (places, activities, pace), and a reader can \"Take over this trip\": Biirbou then extracts its places and activities, kept as long as the story exists. Your name, photos and trip notes are never sent to Biirbou. You can refuse this use at any time from your profile (\"My stories can inspire other people's trips with Biirbou\"): your stories are no longer used as soon as you save, and extractions already kept are deleted; trips already created by others are not changed.",
             "Prohibited content includes in particular: hateful, abusive, violent or sexually explicit content, harassment, unlawful content, unsolicited advertising, other people's personal data without their consent and any infringement of a third party's rights.",
             "Texts are automatically filtered and photos analysed by an AI before publication. Any user can report content; the team may hide or delete content that breaches the terms of use."
@@ -2603,13 +2603,13 @@
         {
           "title": "7. Shared trips and expenses",
           "paragraphs": [
-            "The owner of a trip may invite other users, up to a limit of 10 travellers per trip. The amounts, currency conversions (European Central Bank rates) and settlements calculated by Brb are indicative and do not constitute a payment service."
+            "The owner of a trip may invite other users, up to a limit of 10 travellers per trip. The amounts, currency conversions (European Central Bank rates) and settlements calculated by Biirb are indicative and do not constitute a payment service."
           ]
         },
         {
           "title": "8. Donations",
           "paragraphs": [
-            "Supporting Brb via Buy Me a Coffee is a donation with no consideration other than the “Patron” badge."
+            "Supporting Biirb via Buy Me a Coffee is a donation with no consideration other than the “Patron” badge."
           ]
         },
         {
@@ -2621,7 +2621,7 @@
         {
           "title": "10. Liability",
           "paragraphs": [
-            "Brb uses reasonable means to provide the service but does not guarantee that it will operate without interruption. Brb is not responsible for content published by users or for travel decisions made on the basis of the site."
+            "Biirb uses reasonable means to provide the service but does not guarantee that it will operate without interruption. Biirb is not responsible for content published by users or for travel decisions made on the basis of the site."
           ]
         },
         {
@@ -2652,14 +2652,14 @@
         {
           "title": "1. Seller",
           "paragraphs": [
-            "The trip pass is sold by the Brb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date, which collects payment through its Buy Me a Coffee page. Contact: the site's Support page (ticket).",
+            "The trip pass is sold by the Biirb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date, which collects payment through its Buy Me a Coffee page. Contact: the site's Support page (ticket).",
             "When a registered entity (company or association) takes over sales, its full details (name, SIREN number, address) will appear here and the terms of sale will be updated."
           ]
         },
         {
           "title": "2. Purpose",
           "paragraphs": [
-            "These terms of sale apply to the purchase of the “trip pass” on Brb by a consumer, individually or as a bundle. They are accepted before each payment."
+            "These terms of sale apply to the purchase of the “trip pass” on Biirb by a consumer, individually or as a bundle. They are accepted before each payment."
           ]
         },
         {
@@ -2679,8 +2679,8 @@
         {
           "title": "5. Order and payment",
           "paragraphs": [
-            "The buyer chooses a pass or a bundle on the “My trip passes” page (accessible from their account or from a trip page), accepts these terms of sale, then pays on the seller's Buy Me a Coffee page. Payment is processed by Buy Me a Coffee and its payment provider: Brb neither receives nor stores any bank details.",
-            "Payment must be made with the email address of the Brb account: that is what links the payment to the trip or the account. With another address, activation is not automatic; contact support with the address used (and the trip identifier for an individual pass)."
+            "The buyer chooses a pass or a bundle on the “My trip passes” page (accessible from their account or from a trip page), accepts these terms of sale, then pays on the seller's Buy Me a Coffee page. Payment is processed by Buy Me a Coffee and its payment provider: Biirb neither receives nor stores any bank details.",
+            "Payment must be made with the email address of the Biirb account: that is what links the payment to the trip or the account. With another address, activation is not automatic; contact support with the address used (and the trip identifier for an individual pass)."
           ]
         },
         {
@@ -2704,7 +2704,7 @@
         {
           "title": "9. Discontinuation of the service",
           "paragraphs": [
-            "Should Brb close, users would be notified by a message on the site at least 30 days before closure, and sales of the pass would be suspended from that announcement.",
+            "Should Biirb close, users would be notified by a message on the site at least 30 days before closure, and sales of the pass would be suspended from that announcement.",
             "Passes bought less than 12 months before the closure date would be refunded pro rata: the price paid multiplied by the number of whole months remaining on those 12 months, divided by 12. Example: a pass bought 2 months before closure would be refunded 10/12 of its price. The refund goes through Buy Me a Coffee, to the payment method used."
           ]
         },
@@ -2731,13 +2731,13 @@
         {
           "title": "Site publisher",
           "paragraphs": [
-            "Brb is published by the Brb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date."
+            "Biirb is published by the Biirb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date."
           ]
         },
         {
           "title": "Publication director",
           "paragraphs": [
-            "The Brb team."
+            "The Biirb team."
           ]
         },
         {
@@ -2749,7 +2749,7 @@
         {
           "title": "Intellectual property",
           "paragraphs": [
-            "The Brb brand, the logo and the design of the site belong to their authors. Stories and photos belong to the users who publish them. Any reproduction without permission is prohibited.",
+            "The Biirb brand, the logo and the design of the site belong to their authors. Stories and photos belong to the users who publish them. Any reproduction without permission is prohibited.",
             "Place names and coordinates: GeoNames (www.geonames.org), under the Creative Commons Attribution 4.0 licence (CC BY 4.0), adapted by Biirb (selection of places, names in French and English). Weather forecasts: MET Norway, under the CC BY 4.0 licence. Flags shown on Windows: Twemoji artwork (TalkJS \"Twemoji Country Flags\" font), under the CC BY 4.0 licence."
           ]
         },
@@ -2769,7 +2769,7 @@
         {
           "title": "Data controller",
           "paragraphs": [
-            "The data controller is the Brb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date. Contact: the site's Support page (ticket)."
+            "The data controller is the Biirb team, an independent student project developed by students of IIM (Paris – La Défense), with no legal entity to date. Contact: the site's Support page (ticket)."
           ]
         },
         {
@@ -2778,7 +2778,7 @@
             "Account: email address, password (stored only in irreversibly encrypted form), display name, username, photo or avatar, optional city, privacy preferences, interface language, date of acceptance of the terms of use.",
             "Content: stories, photos, comments, likes and saves, reports, support tickets.",
             "Planner: trips, activities, checklist, budget, shared expenses (including the names of participants without an account that you add), messages exchanged with the AI.",
-            "Location (optional): during a trip, with “What to do now?”, your device's location, only if you click “Use my location” and allow it in your browser, rounded to about 1 km, or the place you type yourself, as well as your energy level if you give it. They are used only to answer that question: Brb does not save them or write them in its logs.",
+            "Location (optional): during a trip, with “What to do now?”, your device's location, only if you click “Use my location” and allow it in your browser, rounded to about 1 km, or the place you type yourself, as well as your energy level if you give it. They are used only to answer that question: Biirb does not save them or write them in its logs.",
             "Trip pass: encrypted fingerprint and masked preview of the payment email, amount, date, consents given. No bank details.",
             "Technical: server logs (errors, IP address used temporarily to limit abuse).",
             "Audience measurement: pages viewed (without their parameters or fragment, which may contain a search or an invitation code), referring page, device type, browser, language, approximate country and city (deduced from the IP address, which is not kept). Anonymous events: sign-up, reading and publishing a story, creating a trip, using Biirbou, inviting a companion, ordering and buying the pass, accompanied only by categories and numbers (story type, destination country, trip length, amount). Never an email, username or account, story or trip identifier."
@@ -2814,7 +2814,7 @@
         {
           "title": "Cookies and local storage",
           "paragraphs": [
-            "Brb uses no advertising. Two strictly necessary cookies: brb_refresh keeps you logged in, brb_device recognises a device where you have already logged in (so that a third party cannot block your account by making repeated attempts). Audience measurement (Umami) sets no cookie and writes nothing in your browser: the statistics are anonymous and reserved for the Brb team. You can object to it by enabling your browser's “Do Not Track” option: no page view or event from your browser is then measured. Actions recorded by the server (sign-up, publishing a story, creating a trip, buying the pass…) are still counted, with no link to you or your browser. The browser also keeps your displayed profile and, for offline viewing, a copy of your trips, erased when you log out. These items do not require consent."
+            "Biirb uses no advertising. Two strictly necessary cookies: brb_refresh keeps you logged in, brb_device recognises a device where you have already logged in (so that a third party cannot block your account by making repeated attempts). Audience measurement (Umami) sets no cookie and writes nothing in your browser: the statistics are anonymous and reserved for the Biirb team. You can object to it by enabling your browser's “Do Not Track” option: no page view or event from your browser is then measured. Actions recorded by the server (sign-up, publishing a story, creating a trip, buying the pass…) are still counted, with no link to you or your browser. The browser also keeps your displayed profile and, for offline viewing, a copy of your trips, erased when you log out. These items do not require consent."
           ]
         },
         {

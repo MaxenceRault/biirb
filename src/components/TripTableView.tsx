@@ -1,5 +1,6 @@
 "use client";
 
+import { POPOVER_CLASS_NAME } from "@/components/ui/Popover";
 import { useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Card } from "@/components/ui/Card";
@@ -242,7 +243,7 @@ function TableCell({
         <div
           role="group"
           aria-label={t("table.palette")}
-          className="absolute top-full left-0 mt-1 flex w-max max-w-56 flex-wrap items-center gap-1.5 rounded-lg border border-line bg-surface p-2 shadow-lg"
+          className={`absolute top-full left-0 mt-1 flex w-max max-w-56 flex-wrap items-center gap-1.5 p-2 ${POPOVER_CLASS_NAME}`}
         >
           {TRIP_ITEM_COLORS.map((value) => (
             <button

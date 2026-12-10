@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import { LoginLink } from "@/components/LoginLink";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -7,7 +8,6 @@ import { TicketStatusBadge } from "@/components/TicketStatusBadge";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
-import { FIELD_CLASS_NAME } from "@/components/ui/Input";
 import { FormError } from "@/components/ui/FormError";
 import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
@@ -126,12 +126,12 @@ function NewTicketForm({ onCreated }: { onCreated: (ticket: Ticket) => void }) {
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <h2 className="font-display text-headline-md text-ink">{t("newTitle")}</h2>
         <Field id="ticket-category" label={t("category")}>
-          <select
+          <Select
             id="ticket-category"
             value={category}
             onChange={(event) => setCategory(event.currentTarget.value as TicketCategory)}
             required
-            className={`h-11 ${FIELD_CLASS_NAME}`}
+
           >
             <option value="" disabled>
               {t("categoryPlaceholder")}
@@ -141,7 +141,7 @@ function NewTicketForm({ onCreated }: { onCreated: (ticket: Ticket) => void }) {
                 {t(`categories.${value}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {category === "trip_pass" && <p className="text-body-sm text-ink-soft">{t("passHint")}</p>}
         <Field id="ticket-subject" label={t("subject")}>

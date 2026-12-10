@@ -1,5 +1,6 @@
 "use client";
 
+import { MENU_ITEM_CLASS_NAME, POPOVER_CLASS_NAME } from "@/components/ui/Popover";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui/Icon";
@@ -45,7 +46,7 @@ function LanguageMenu() {
         <Icon name="chevronDown" className="size-4" />
       </button>
       {open && (
-        <ul className="absolute top-full right-0 z-50 mt-1.5 w-40 rounded-lg border border-line bg-surface py-1.5 shadow-lg">
+        <ul className={`absolute top-full right-0 z-50 mt-1.5 w-40 py-1.5 ${POPOVER_CLASS_NAME}`}>
           {LOCALES.map((locale) => (
             <li key={locale}>
               <button
@@ -53,7 +54,7 @@ function LanguageMenu() {
                 lang={locale}
                 onClick={() => choose(locale)}
                 aria-current={locale === current ? "true" : undefined}
-                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-body-md text-ink-soft transition hover:bg-canvas hover:text-ink aria-[current]:font-medium aria-[current]:text-ink"
+                className={`${MENU_ITEM_CLASS_NAME} items-center justify-between gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink aria-[current]:font-medium aria-[current]:text-ink`}
               >
                 {t(`languages.${locale}`)}
                 {locale === current && <Icon name="check" className="size-4 text-accent" />}

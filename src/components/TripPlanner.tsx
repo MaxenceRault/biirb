@@ -1,5 +1,8 @@
 "use client";
 
+import { MENU_ITEM_CLASS_NAME, POPOVER_CLASS_NAME } from "@/components/ui/Popover";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Select } from "@/components/ui/Select";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { useFormatter, useNow, useLocale, useTranslations } from "next-intl";
@@ -16,7 +19,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { OnlineOnly } from "@/components/ui/OnlineOnly";
 import { ItemNote, TripNotepad } from "@/components/TripNotes";
-import { FIELD_CLASS_NAME, Input } from "@/components/ui/Input";
+import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { countryName, flagEmoji } from "@/lib/country";
@@ -569,168 +572,168 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         }}
       />
 
-      <div
-        role="tablist"
-        aria-label={t("views.label")}
-        className={`grid gap-1 rounded-lg bg-surface-muted p-1 sm:flex sm:self-start ${PHASE_VIEWS[phase].length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
-      >
-        {PHASE_VIEWS[phase].map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={view === value}
-            onClick={() => setChosenView(value)}
-            className={`flex items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 font-display text-label-md whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none sm:px-4 sm:text-label-lg ${
-              view === value ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"
-            }`}
-          >
-            <Icon name={VIEW_ICONS[value]} className="size-4.5" />
-            {t(`views.${value}`)}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        mode="tabs"
+        label={t("views.label")}
+        size="fluid"
+        className={`grid sm:flex sm:self-start ${PHASE_VIEWS[phase].length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+        value={view}
+        onChange={setChosenView}
+        tabId={(value) => `trip-view-${value}`}
+        panelId="trip-view-panel"
+        options={PHASE_VIEWS[phase].map((value) => ({
+          value,
+          label: (
+            <>
+              <Icon name={VIEW_ICONS[value]} className="size-4.5" />
+              {t(`views.${value}`)}
+            </>
+          ),
+        }))}
+      />
 
-      {view === "expenses" ? (
-        <OnlineOnly>
-          <TripExpenses tripId={tripId} />
-        </OnlineOnly>
-      ) : view === "table" ? (
-        <TripTableView
-          trip={trip}
-          items={items}
-          canEdit={canEdit && online}
-          onColor={(item, color) => mutate(`/items/${item.id}`, "PATCH", { color }, item.version)}
-        />
-      ) : view === "wrapped" ? (
-        frozen ? (
-          <TripWrapped
-            title={trip.title}
-            input={{
-              startDate: trip.start_date,
-              endDate: trip.end_date,
-              countries: [trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)],
-              items,
-              journal: state.data.journal,
-              pins: map.pins,
-              route: map.route,
-            }}
-          />
-        ) : (
-          <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <Icon name="clock" className="size-8 text-accent" />
-            <h2 className="font-display text-headline-sm text-ink">{t("wrapped.notYetTitle")}</h2>
-            <p className="max-w-md text-body-sm text-ink-soft">{t("wrapped.notYet")}</p>
-          </Card>
-        )
-      ) : view === "recap" ? (
-        <div className="flex flex-col gap-6">
-          {/* key : repart du carnet enregistré après chaque écriture (finalisation, réouverture). */}
+      <div role="tabpanel" id="trip-view-panel" aria-labelledby={`trip-view-${view}`}>
+        {view === "expenses" ? (
           <OnlineOnly>
-            <TripJournal
-              key={`${state.data.journal?.finalized_at ?? "draft"}-${frozen}`}
-              trip={trip}
-              items={items}
-              journal={state.data.journal}
-              frozen={frozen}
-              after={state.data.lock}
-              mutate={mutate}
-            />
+            <TripExpenses tripId={tripId} />
           </OnlineOnly>
-          {frozen && (
+        ) : view === "table" ? (
+          <TripTableView
+            trip={trip}
+            items={items}
+            canEdit={canEdit && online}
+            onColor={(item, color) => mutate(`/items/${item.id}`, "PATCH", { color }, item.version)}
+          />
+        ) : view === "wrapped" ? (
+          frozen ? (
+            <TripWrapped
+              title={trip.title}
+              input={{
+                startDate: trip.start_date,
+                endDate: trip.end_date,
+                countries: [trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)],
+                items,
+                journal: state.data.journal,
+                pins: map.pins,
+                route: map.route,
+              }}
+            />
+          ) : (
+            <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+              <Icon name="clock" className="size-8 text-accent" />
+              <h2 className="font-display text-headline-sm text-ink">{t("wrapped.notYetTitle")}</h2>
+              <p className="max-w-md text-body-sm text-ink-soft">{t("wrapped.notYet")}</p>
+            </Card>
+          )
+        ) : view === "recap" ? (
+          <div className="flex flex-col gap-6">
+            {/* key : repart du carnet enregistré après chaque écriture (finalisation, réouverture). */}
             <OnlineOnly>
-              <TripStory
-                key={JSON.stringify(state.data.story)}
-                tripId={tripId}
+              <TripJournal
+                key={`${state.data.journal?.finalized_at ?? "draft"}-${frozen}`}
+                trip={trip}
                 items={items}
-                skipped={state.data.journal?.skipped ?? []}
-                story={state.data.story}
-                open={state.data.lock.afterOpen}
+                journal={state.data.journal}
+                frozen={frozen}
+                after={state.data.lock}
                 mutate={mutate}
               />
             </OnlineOnly>
-          )}
-          {frozen && (
-            <OnlineOnly>
-              <TripSouvenir tripId={tripId} trip={trip} passActive={pass.active} onLocked={() => setPassFeature("pdf")} />
-            </OnlineOnly>
-          )}
-          {frozen && (
-            <OnlineOnly>
-              <TripFeedback
-                key={JSON.stringify(state.data.feedback)}
-                feedback={state.data.feedback}
-                open={state.data.lock.afterOpen}
-                mutate={mutate}
-              />
-            </OnlineOnly>
-          )}
-          <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
-        </div>
-      ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="flex min-w-0 flex-col gap-6">
-            {state.data.group && state.data.group.votes.length > 0 && (
+            {frozen && (
               <OnlineOnly>
-                <TripGroupVotes
+                <TripStory
+                  key={JSON.stringify(state.data.story)}
                   tripId={tripId}
-                  votes={state.data.group.votes}
-                  members={state.data.group.members}
-                  days={tripDays(trip.start_date, trip.end_date)}
-                  onVote={(vote, value) => voteOn(vote.id, value)}
+                  items={items}
+                  skipped={state.data.journal?.skipped ?? []}
+                  story={state.data.story}
+                  open={state.data.lock.afterOpen}
+                  mutate={mutate}
                 />
               </OnlineOnly>
             )}
-            <DayPlanner
-              group={state.data.group !== null}
-              voting={new Set(state.data.group?.votes.flatMap((vote) => (vote.status === "pending" && vote.target ? [vote.target.id] : [])))}
-              trip={trip}
-              simple={simplePlan}
-              onSimpleChange={setSimplePlan}
-              items={items}
-              mutate={mutate}
-              canEdit={canEdit}
-              canNote={canNote}
-              passActive={pass.active}
-              mapsUrls={mapsUrls}
-              impacts={state.data.impacts}
-              lodgings={state.data.lodgings}
-              onLocked={setPassFeature}
-              onAsk={openCopilot}
-              onBusyChange={setDayBusy}
-              onDone={celebrate}
-            />
-            <RouteWarnings map={map} lastDay={trip.end_date} />
-            <TripMap map={map} />
-          </div>
-          <aside className="flex flex-col gap-6">
-            <OnlineOnly>
-              <CopilotCard detail={state.data} onOpen={openCopilot} />
-            </OnlineOnly>
+            {frozen && (
+              <OnlineOnly>
+                <TripSouvenir tripId={tripId} trip={trip} passActive={pass.active} onLocked={() => setPassFeature("pdf")} />
+              </OnlineOnly>
+            )}
+            {frozen && (
+              <OnlineOnly>
+                <TripFeedback
+                  key={JSON.stringify(state.data.feedback)}
+                  feedback={state.data.feedback}
+                  open={state.data.lock.afterOpen}
+                  mutate={mutate}
+                />
+              </OnlineOnly>
+            )}
             <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
-            {/* Avant le départ : préparer (pass, checklist, budget) ; pendant : seulement ce qui sert sur place. */}
-            {view === "plan" && !pass.active && <TripPassCard pass={pass} onOpen={() => setPassFeature("info")} />}
-            {view === "plan" && (
+          </div>
+        ) : (
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="flex min-w-0 flex-col gap-6">
+              {state.data.group && state.data.group.votes.length > 0 && (
+                <OnlineOnly>
+                  <TripGroupVotes
+                    tripId={tripId}
+                    votes={state.data.group.votes}
+                    members={state.data.group.members}
+                    days={tripDays(trip.start_date, trip.end_date)}
+                    onVote={(vote, value) => voteOn(vote.id, value)}
+                  />
+                </OnlineOnly>
+              )}
+              <DayPlanner
+                group={state.data.group !== null}
+                voting={new Set(state.data.group?.votes.flatMap((vote) => (vote.status === "pending" && vote.target ? [vote.target.id] : [])))}
+                trip={trip}
+                simple={simplePlan}
+                onSimpleChange={setSimplePlan}
+                items={items}
+                mutate={mutate}
+                canEdit={canEdit}
+                canNote={canNote}
+                passActive={pass.active}
+                mapsUrls={mapsUrls}
+                impacts={state.data.impacts}
+                lodgings={state.data.lodgings}
+                onLocked={setPassFeature}
+                onAsk={openCopilot}
+                onBusyChange={setDayBusy}
+                onDone={celebrate}
+              />
+              <RouteWarnings map={map} lastDay={trip.end_date} />
+              <TripMap map={map} />
+            </div>
+            <aside className="flex flex-col gap-6">
               <OnlineOnly>
-                <TaskChecklist tasks={tasks} mutate={mutate} canEdit={canEdit} />
+                <CopilotCard detail={state.data} onOpen={openCopilot} />
               </OnlineOnly>
-            )}
-            <TransportLinksCard
-              countries={[...new Set([trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)])]}
-            />
-            {view === "plan" && state.data.group && (
-              <OnlineOnly>
-                <TripGroupCard group={state.data.group} mutate={mutate} />
-              </OnlineOnly>
-            )}
-            {view === "plan" && (
-              <OnlineOnly>
-                <BudgetCard trip={trip} mutate={mutate} canEdit={canEdit} onAsk={() => openCopilot({ kind: "chat", draft: t("copilot.prefill.budget") })} />
-              </OnlineOnly>
-            )}
-          </aside>
-        </div>
-      )}
+              <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
+              {/* Avant le départ : préparer (pass, checklist, budget) ; pendant : seulement ce qui sert sur place. */}
+              {view === "plan" && !pass.active && <TripPassCard pass={pass} onOpen={() => setPassFeature("info")} />}
+              {view === "plan" && (
+                <OnlineOnly>
+                  <TaskChecklist tasks={tasks} mutate={mutate} canEdit={canEdit} />
+                </OnlineOnly>
+              )}
+              <TransportLinksCard
+                countries={[...new Set([trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)])]}
+              />
+              {view === "plan" && state.data.group && (
+                <OnlineOnly>
+                  <TripGroupCard group={state.data.group} mutate={mutate} />
+                </OnlineOnly>
+              )}
+              {view === "plan" && (
+                <OnlineOnly>
+                  <BudgetCard trip={trip} mutate={mutate} canEdit={canEdit} onAsk={() => openCopilot({ kind: "chat", draft: t("copilot.prefill.budget") })} />
+                </OnlineOnly>
+              )}
+            </aside>
+          </div>
+        )}
+      </div>
 
       {/* Monté en permanence (discussion et brouillon gardés à la fermeture) ; hors ligne : Biirbou est injoignable. */}
       <TripCopilot
@@ -919,7 +922,7 @@ function TripHeader({
               <ul
                 role="menu"
                 aria-label={t("export.open")}
-                className="absolute left-0 z-20 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-lg border border-line bg-surface p-1 shadow-sm lg:right-0 lg:left-auto"
+                className={`absolute left-0 z-20 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col p-1 lg:right-0 lg:left-auto ${POPOVER_CLASS_NAME}`}
               >
                 <ExportMenuItem
                   label={t("export.csv")}
@@ -1082,7 +1085,7 @@ function ExportMenuItem({ label, hint, locked = false, disabled = false, onClick
         role="menuitem"
         onClick={onClick}
         disabled={disabled}
-        className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className={`${MENU_ITEM_CLASS_NAME} items-start gap-2 rounded-lg px-3 py-2`}
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-display text-label-lg text-ink">{label}</span>
@@ -1187,21 +1190,18 @@ function DayPlanner({
     <section ref={section} className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-headline-sm text-ink">{t("days.title")}</h2>
-        <div role="group" aria-label={t("planMode.label")} className="flex shrink-0 rounded-lg bg-surface-muted p-1">
-          {([true, false] as const).map((value) => (
-            <button
-              key={String(value)}
-              type="button"
-              aria-pressed={simple === value}
-              onClick={() => onSimpleChange(value)}
-              className={`rounded-lg px-3 py-1.5 font-display text-label-md transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
-                simple === value ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              {t(value ? "planMode.simple" : "planMode.detailed")}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          mode="toggle"
+          label={t("planMode.label")}
+          size="sm"
+          className="flex shrink-0"
+          value={simple}
+          onChange={onSimpleChange}
+          options={[
+            { value: true, label: t("planMode.simple") },
+            { value: false, label: t("planMode.detailed") },
+          ]}
+        />
       </div>
 
       {simple ? (
@@ -1622,7 +1622,7 @@ function ItemRow({
               id={menuId}
               role="menu"
               aria-label={t("item.actions", { title: item.title })}
-              className="absolute top-2 right-2 z-20 flex w-64 flex-col rounded-lg border border-line bg-surface p-1 shadow-sm sm:hidden"
+              className={`absolute top-2 right-2 z-20 flex w-64 flex-col p-1 sm:hidden ${POPOVER_CLASS_NAME}`}
             >
               {actions.map((action) => (
                 <li key={action.icon} role="none">
@@ -1633,7 +1633,7 @@ function ItemRow({
                       setMenuOpen(false);
                       action.run();
                     }}
-                    className={`flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none ${
+                    className={`${MENU_ITEM_CLASS_NAME} items-start gap-2.5 rounded-lg px-3 py-2.5 ${
                       action.danger ? "text-error" : "text-ink"
                     }`}
                   >
@@ -1736,7 +1736,7 @@ function ItemForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 rounded-lg border border-line p-4">
       <div className="grid gap-3 sm:grid-cols-4">
         <Field id="item-day" label={t("days.title")}>
-          <select id="item-day" name="day" defaultValue={initial.day} className={`h-11 ${FIELD_CLASS_NAME}`}>
+          <Select id="item-day" name="day" defaultValue={initial.day}>
             {days.map((value, index) => (
               <option key={value} value={value}>
                 {t("days.dayTab", {
@@ -1745,13 +1745,13 @@ function ItemForm({
                 })}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field id="item-time" label={t("item.time")}>
           <Input id="item-time" name="startTime" type="time" defaultValue={initial.start_time} required />
         </Field>
         <Field id="item-duration" label={t("item.duration")}>
-          <select id="item-duration" name="durationMinutes" defaultValue={initial.duration_minutes ?? ""} className={`h-11 ${FIELD_CLASS_NAME}`}>
+          <Select id="item-duration" name="durationMinutes" defaultValue={initial.duration_minutes ?? ""}>
             <option value="">{t("item.durationUnknown")}</option>
             {[...new Set([...DURATION_CHOICES, ...(initial.duration_minutes ? [initial.duration_minutes] : [])])]
               .sort((a, b) => a - b)
@@ -1760,16 +1760,16 @@ function ItemForm({
                   {durationText(t, minutes)}
                 </option>
               ))}
-          </select>
+          </Select>
         </Field>
         <Field id="item-category" label={t("item.category")}>
-          <select id="item-category" name="category" defaultValue={initial.category} className={`h-11 ${FIELD_CLASS_NAME}`}>
+          <Select id="item-category" name="category" defaultValue={initial.category}>
             {ITEM_CATEGORIES.map((category) => (
               <option key={category} value={category}>
                 {t(`categories.${category}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <Field id="item-title" label={t("item.title")}>

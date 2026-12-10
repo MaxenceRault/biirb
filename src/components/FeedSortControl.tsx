@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { FeedFilterLink } from "@/components/FeedFilterLink";
 import { Icon } from "@/components/ui/Icon";
+import { SEGMENTED_TRACK_CLASS_NAME, segmentClassName } from "@/components/ui/segmented";
 import { exploreHref, FEED_SORTS, type FeedSort } from "@/lib/posts";
 
 // Tri du fil d'Explorer : onglets sur tablette et ordinateur, liste native sur téléphone (compacte, au pouce). Le type de
@@ -32,15 +33,13 @@ export function FeedSortControl({ sort, archetype }: { sort: FeedSort; archetype
         </select>
         <Icon name="chevronDown" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-soft" />
       </span>
-      <nav aria-label={t("label")} className="hidden w-fit max-w-full overflow-x-auto rounded-lg bg-surface-muted p-1 [scrollbar-width:none] sm:flex">
+      <nav aria-label={t("label")} className={`hidden w-fit max-w-full overflow-x-auto [scrollbar-width:none] sm:flex ${SEGMENTED_TRACK_CLASS_NAME}`}>
         {FEED_SORTS.map((value) => (
           <FeedFilterLink
             key={value}
             href={exploreHref({ archetype, sort: value })}
             aria-current={value === sort ? "page" : undefined}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 font-display text-label-md whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
-              value === sort ? "bg-surface text-ink shadow-xs" : "text-ink-soft hover:text-ink"
-            }`}
+            className={segmentClassName(value === sort, "sm")}
           >
             <Icon name={SORT_ICONS[value]} className="size-4" />
             {t(value)}

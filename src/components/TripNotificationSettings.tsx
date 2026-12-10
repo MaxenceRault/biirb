@@ -1,5 +1,6 @@
 "use client";
 
+import { Popover } from "@/components/ui/Popover";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
@@ -72,7 +73,7 @@ export function TripNotificationSettings({ tripId, compact = false }: { tripId: 
       )}
 
       {open && (
-        <div className="absolute left-0 z-20 mt-1 lg:right-0 lg:left-auto flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-sm">
+        <Popover className="absolute left-0 z-20 mt-1 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 lg:right-0 lg:left-auto">
           <div className="flex flex-col gap-0.5">
             <p className="font-display text-label-lg text-ink">{t("title")}</p>
             <p className="text-body-sm text-ink-soft">{t("intro")}</p>
@@ -112,7 +113,7 @@ export function TripNotificationSettings({ tripId, compact = false }: { tripId: 
               <FormError>{t(`problems.${problem}`)}</FormError>
             </div>
           )}
-        </div>
+        </Popover>
       )}
     </div>
   );
