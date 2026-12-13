@@ -166,7 +166,12 @@ export function AccountMenuItems({ isAdmin, showProfile = false, showSupport = f
         </Link>
       )}
       <div className="mt-1 border-t border-line pt-1">
-        <button type="button" onClick={handleLogout} className={ACCOUNT_ITEM_CLASS_NAME}>
+        {/* En rouge : on quitte son compte (comme les actions destructives), pas une page de plus. */}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-error`}
+        >
           <Icon name="logout" className="size-4" />
           {t("logout")}
         </button>
