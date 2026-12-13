@@ -20,7 +20,8 @@ const STEPS = [
   { key: "welcome", path: "/explore", target: null },
   { key: "search", path: "/explore", target: "search", fallback: "nav-menu" },
   { key: "feed", path: "/explore", target: "feed" },
-  { key: "create", path: "/planner", target: "planner-create" },
+  // ?new=1 : carte « Nouveau voyage » ouverte (formulaire et import visibles), même pour qui a déjà des voyages.
+  { key: "create", path: "/planner", href: "/planner?new=1", target: "planner-create" },
   { key: "plan", path: "/planner/demo", target: "demo-plan", interactive: true },
   { key: "views", path: "/planner/demo", target: "demo-views", interactive: true },
   { key: "copilot", path: "/planner/demo", target: "demo-copilot", interactive: true },
@@ -78,8 +79,8 @@ function TourOverlay({ step, setStep, returnTo }: { step: number; setStep: (step
 
   // Page de l'étape : on y va (navigation du site, le provider reste monté).
   useEffect(() => {
-    if (!onPage) router.push(current.path);
-  }, [onPage, current.path, router]);
+    if (!onPage) router.push("href" in current ? current.href : current.path);
+  }, [onPage, current, router]);
 
   // Élément de l'étape : cherché jusqu'à ce qu'il apparaisse (données de la page), puis amené au milieu de l'écran.
   useEffect(() => {

@@ -184,8 +184,9 @@ export function PlannerHome({
             aria-controls={createPanelId}
             className="flex w-full items-center gap-3 rounded-lg p-4 text-left transition hover:bg-surface-muted/60 focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none md:p-5"
           >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent">
-              <Icon name="add" className="size-5" />
+            {/* Étincelle de Biirbou, pas un second « + » corail à côté de celui de la barre d'onglets. */}
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-accent">
+              <Icon name="sparkles" className="size-5" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span id="planner-create-title" className="font-display text-headline-sm text-ink">

@@ -152,6 +152,7 @@ test.describe("Parcours d'accueil (#91)", () => {
   test("visite guidée : page assombrie, éléments expliqués un à un à travers Explorer, le planificateur et la démo", async ({ page, request }) => {
     const user = await createUser(request);
     await createKyotoPost(request, user);
+    await createTrip(request, user);
     await login(page, user);
     await page.waitForURL((url) => url.pathname === "/explore");
 
@@ -171,6 +172,11 @@ test.describe("Parcours d'accueil (#91)", () => {
       await expect(dialog.getByRole("heading", { name: title })).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(path);
       await expect(dialog).toContainText(`${index + 1} sur 10`);
+      // Même avec un voyage déjà créé, la carte « Nouveau voyage » est ouverte : l'import dont parle la bulle est visible.
+      if (title === "Créez votre voyage") {
+        await expect(page.getByRole("button", { name: /Nouveau voyage/ })).toHaveAttribute("aria-expanded", "true");
+        await expect(page.getByRole("button", { name: /importer un document/ })).toBeVisible();
+      }
       // Étape interactive : la démo de Biirbou éclairée reste utilisable (questions et réponses), le reste est bloqué.
       if (title === "Votre copilote") {
         await page.getByRole("button", { name: "Et s'il pleut le jour 2 ?" }).click();
