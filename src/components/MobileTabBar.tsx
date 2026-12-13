@@ -19,10 +19,10 @@ const SIGNED_IN: Tab[] = [
   { href: "/profile", label: "profile", icon: "person", active: (path) => path === "/profile" },
 ];
 
-// Onglet actif : pastille grise dans la barre blanche, comme un segment (rayon lg dans une barre xl, arrondis concentriques).
+// Onglet actif : icône corail et libellé encre (le corail en petit texte manquerait de contraste sur le verre).
 function tabClassName(active: boolean) {
   return `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg font-display text-label-sm transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
-    active ? "bg-surface-muted text-ink" : "text-ink-soft hover:text-ink"
+    active ? "text-ink" : "text-ink-soft hover:text-ink"
   }`;
 }
 
@@ -35,7 +35,7 @@ function TabContent({ icon, active, children }: { icon: IconName; active: boolea
   );
 }
 
-// Barre d'onglets flottante en bas de l'écran sur téléphone (et dans l'app installée) ; la page garde sa place (globals.css).
+// Barre d'onglets flottante en verre dépoli (la page reste visible, floutée, derrière) en bas de l'écran sur téléphone (et dans l'app installée) ; la page garde sa place (globals.css).
 export function MobileTabBar() {
   const t = useTranslations("Navbar");
   const pathname = usePathname();
@@ -47,7 +47,7 @@ export function MobileTabBar() {
     <nav
       aria-label={t("tabBar")}
       data-tab-bar
-      className="fixed inset-x-3 tab-bar-offset z-40 mx-auto h-tab-bar max-w-md rounded-xl border border-line bg-surface/90 p-1 shadow-lg backdrop-blur-md md:hidden print:hidden"
+      className="fixed inset-x-3 tab-bar-offset z-40 mx-auto h-tab-bar max-w-md rounded-xl border border-line bg-surface/55 p-1 shadow-lg inset-shadow-[0_1px_0_0] inset-shadow-surface/80 backdrop-blur-xl backdrop-saturate-150 md:hidden print:hidden"
     >
       <div className="flex h-full items-stretch gap-1">
         {[...COMMON, ...(user ? SIGNED_IN : [])].map(({ href, label, icon, active }) => {
