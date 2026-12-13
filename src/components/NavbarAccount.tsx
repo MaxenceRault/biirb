@@ -34,7 +34,7 @@ function TutorialButton() {
       title={t("tutorial")}
       className="flex size-9 items-center justify-center rounded-lg text-ink-soft transition hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
     >
-      <Icon name="tour" className="size-5" />
+      <Icon name="help" className="size-5" />
     </button>
   );
 }

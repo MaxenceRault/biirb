@@ -60,14 +60,7 @@ const ICONS = {
       <path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 16.5h.01" />
     </>
   ),
-  // Visite guidée : panneau indicateur (le guide montre le chemin), distinct du « ? » d'aide et de la bouée du support.
-  tour: (
-    <>
-      <path d="M12 2.5v19M9 21.5h6" />
-      <path d="M12 4h6.5l3 3.25-3 3.25H12" />
-      <path d="M12 12H5.5l-3 3.25 3 3.25H12" />
-    </>
-  ),
+  // Support : bouée, distincte du « ? » de la visite guidée et de l'aide générale.
   support: (
     <>
       <circle cx="12" cy="12" r="9.5" />
