@@ -110,7 +110,7 @@ export function AdminKanban({ call, currentUserId }: { call: Call; currentUserId
           value,
           label: (
             <>
-              <Icon name={value === "support" ? "help" : "settings"} className="size-4.5" />
+              <Icon name={value === "support" ? "support" : "settings"} className="size-4.5" />
               {t(`boards.${value}`)}
             </>
           ),
