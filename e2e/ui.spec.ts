@@ -17,9 +17,9 @@ test.describe("Parcours dans l'interface", () => {
       await expect(tabs).toBeHidden();
       return;
     }
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Connexion"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Connexion"]);
     // Visiteur : « + Voyage » passe par l'inscription, puis revient au formulaire de création.
-    await expect(tabs.getByRole("link", { name: "Créer un voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%3Fnew%3D1/);
+    await expect(tabs.getByRole("link", { name: "Planifier un voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%3Fnew%3D1/);
     await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
 
     await tabs.getByRole("link", { name: "Explorer" }).click();
@@ -50,16 +50,16 @@ test.describe("Parcours dans l'interface", () => {
     await login(page, user);
     await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
     await page.goto("/");
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Voyages", "Profil"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Mes voyages", "Profil"]);
     // « + Voyage » : le formulaire de création, ouvert en haut de la page, même avec des voyages.
-    await tabs.getByRole("link", { name: "Créer un voyage" }).click();
+    await tabs.getByRole("link", { name: "Planifier un voyage" }).click();
     await page.waitForURL((url) => url.pathname === "/planner" && url.searchParams.get("new") === "1");
     // Carte « Nouveau voyage » en haut de la page, ouverte d'office : le formulaire est là, sans défiler.
     await expect(page.getByRole("button", { name: /Nouveau voyage/ })).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#trip-travelers")).toBeInViewport();
-    await expect(tabs.getByRole("link", { name: "Voyages" })).toHaveAttribute("aria-current", "page");
-    // « Voyages » avec déjà un voyage : carte « Nouveau voyage » repliée en haut, dépliée d'un toucher.
-    await tabs.getByRole("link", { name: "Voyages" }).click();
+    await expect(tabs.getByRole("link", { name: "Mes voyages" })).toHaveAttribute("aria-current", "page");
+    // « Mes voyages » avec déjà un voyage : carte « Nouveau voyage » repliée en haut, dépliée d'un toucher.
+    await tabs.getByRole("link", { name: "Mes voyages" }).click();
     await page.waitForURL((url) => url.pathname === "/planner" && !url.searchParams.has("new"));
     const createCard = page.getByRole("button", { name: /Nouveau voyage/ });
     await expect(createCard).toHaveAttribute("aria-expanded", "false");
@@ -68,6 +68,17 @@ test.describe("Parcours dans l'interface", () => {
     await expect(page.locator("#trip-travelers")).toBeVisible();
     await tabs.getByRole("link", { name: "Profil" }).click();
     await page.waitForURL((url) => url.pathname === "/profile");
+    await expect(tabs.getByRole("link", { name: "Profil" })).toHaveAttribute("aria-current", "page");
+
+    // Plus d'avatar en haut sur téléphone : le menu du compte est le « ⋯ » de la page Profil.
+    await page.getByRole("button", { name: "Menu du compte" }).click();
+    await expect(page.getByRole("link", { name: "Paramètres" })).toBeVisible();
+    // Support en haut sur téléphone, plus dans ce menu.
+    await expect(page.getByRole("link", { name: "Support" })).toHaveCount(1);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Support" })).toBeVisible();
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await expect(tabs.getByRole("link", { name: "Connexion" })).toBeVisible();
   });
 
   test("page d'un voyage : fresque, compte à rebours, planning avec heures de fin @mobile", async ({ page, request }) => {

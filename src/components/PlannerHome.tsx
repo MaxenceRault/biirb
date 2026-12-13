@@ -65,7 +65,7 @@ export function PlannerHome({
   const createPanelId = useId();
   // Carte « Nouveau voyage » repliée en haut de la page ; null : pas encore touchée (ouverte seulement pour un premier voyage).
   const [createOpen, setCreateOpen] = useState<boolean | null>(initialFromPostId !== null || initialDemo !== null || openCreate ? true : null);
-  // Déjà sur la page : « + Voyage » rouvre la carte, l'onglet « Voyages » (sans ?new=1) la rend à son état par défaut.
+  // Déjà sur la page : « + Planifier » rouvre la carte, l'onglet « Mes voyages » (sans ?new=1) la rend à son état par défaut.
   const [lastOpenCreate, setLastOpenCreate] = useState(openCreate);
   if (openCreate !== lastOpenCreate) {
     setLastOpenCreate(openCreate);
