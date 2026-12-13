@@ -17,9 +17,9 @@ test.describe("Parcours dans l'interface", () => {
       await expect(tabs).toBeHidden();
       return;
     }
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Connexion"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Connexion"]);
     // Visiteur : « + Voyage » passe par l'inscription, puis revient au formulaire de création.
-    await expect(tabs.getByRole("link", { name: "Créer un voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%3Fnew%3D1/);
+    await expect(tabs.getByRole("link", { name: "Planifier un voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%3Fnew%3D1/);
     await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
 
     await tabs.getByRole("link", { name: "Explorer" }).click();
@@ -50,9 +50,9 @@ test.describe("Parcours dans l'interface", () => {
     await login(page, user);
     await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
     await page.goto("/");
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Voyages", "Profil"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Voyages", "Profil"]);
     // « + Voyage » : le formulaire de création, ouvert en haut de la page, même avec des voyages.
-    await tabs.getByRole("link", { name: "Créer un voyage" }).click();
+    await tabs.getByRole("link", { name: "Planifier un voyage" }).click();
     await page.waitForURL((url) => url.pathname === "/planner" && url.searchParams.get("new") === "1");
     // Carte « Nouveau voyage » en haut de la page, ouverte d'office : le formulaire est là, sans défiler.
     await expect(page.getByRole("button", { name: /Nouveau voyage/ })).toHaveAttribute("aria-expanded", "true");

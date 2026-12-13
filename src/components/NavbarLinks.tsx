@@ -3,9 +3,9 @@
 import { Link, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 
-const LINKS: { href: string; label: "explore" | "plan" }[] = [
+const LINKS: { href: string; label: "explore" | "myTrips" }[] = [
   { href: "/explore", label: "explore" },
-  { href: "/planner", label: "plan" },
+  { href: "/planner", label: "myTrips" },
 ];
 
 // Liens principaux de la Navbar sur grand écran (sur téléphone : barre d'onglets du bas).

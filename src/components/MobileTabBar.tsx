@@ -46,7 +46,8 @@ function TabLink({ tab, pathname }: { tab: Tab; pathname: string }) {
 }
 
 // Barre d'onglets flottante en verre dépoli (la page reste visible, floutée, derrière) en bas de l'écran sur téléphone (et dans l'app installée) ; la page garde sa place (globals.css).
-// Au centre, l'action principale de Biirb : créer un voyage (formulaire du planificateur, inscription d'abord pour un visiteur).
+// Au centre, l'action principale de Biirb : planifier un voyage avec Biirbou (étincelle, jamais le « + » réservé aux récits ;
+// carte « Nouveau voyage » ouverte, inscription d'abord pour un visiteur).
 export function MobileTabBar() {
   const t = useTranslations("Navbar");
   const pathname = usePathname();
@@ -64,7 +65,7 @@ export function MobileTabBar() {
         {BEFORE_CTA.map((tab) => <TabLink key={tab.href} tab={tab} pathname={pathname} />)}
         <CreateTripLink placement="tab_bar" ariaLabel={t("tabNewTripLabel")} className={tabClassName(false)}>
           <span className="flex h-7 w-12 items-center justify-center rounded-lg bg-accent text-on-accent shadow-sm">
-            <Icon name="add" className="size-5" />
+            <Icon name="sparkles" className="size-5" />
           </span>
           <span className="max-w-full truncate text-ink">{t("tabNewTrip")}</span>
         </CreateTripLink>
