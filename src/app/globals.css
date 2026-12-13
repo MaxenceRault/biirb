@@ -40,6 +40,8 @@
   --shadow-scrim: 0 0 0 9999px color-mix(in oklab, var(--color-ink) 65%, transparent);
   /* Colonne latérale du voyage (planning, dépenses, démo). */
   --spacing-trip-aside: 380px;
+  /* Barre d'onglets du bas sur téléphone (MobileTabBar), sans la zone du geste d'accueil. */
+  --spacing-tab-bar: 4rem;
   --text-display-lg: 56px;
   --text-display-lg--line-height: 64px;
   --text-display-lg--letter-spacing: -0.03em;
@@ -152,4 +154,16 @@
     print-color-adjust: exact;
     background: var(--color-surface);
   }
+}
+
+/* Barre d'onglets du bas (téléphone) : la page garde sa place, zone du geste d'accueil comprise. */
+@media (width < 48rem) {
+  body:has([data-tab-bar]) {
+    padding-bottom: calc(var(--spacing-tab-bar) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Bouton flottant posé au-dessus de la barre d'onglets du bas. */
+@utility above-tab-bar {
+  bottom: calc(var(--spacing-tab-bar) + env(safe-area-inset-bottom, 0px) + 1rem);
 }

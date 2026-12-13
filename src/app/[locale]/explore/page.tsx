@@ -80,7 +80,7 @@ export default function Explore({ searchParams }: PageProps<"/[locale]/explore">
       </main>
 
       {/* Boutons flottants empilés en bas à droite : jamais l'un sur l'autre. */}
-      <div className="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3 md:right-6 md:bottom-6">
+      <div className="fixed right-4 above-tab-bar z-50 flex flex-col items-end gap-3 md:right-6 md:bottom-6">
         <BackToTop />
         <NewPostButton />
       </div>

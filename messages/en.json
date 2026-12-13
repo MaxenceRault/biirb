@@ -13,6 +13,10 @@
     "searchPlaceholder": "Search a place, a title, a story…",
     "askAi": "Ask Biirbou",
     "mainNav": "Main navigation",
+    "tabBar": "Tabs",
+    "tabHome": "Home",
+    "tabWrite": "Write",
+    "tabLogin": "Log in",
     "explore": "Explore",
     "plan": "Plan",
     "login": "Log in",
@@ -24,8 +28,8 @@
     "logoutFailed": "Couldn't log out: check your connection and try again.",
     "search": "Search",
     "admin": "Administration",
-    "openMenu": "Open menu",
-    "closeMenu": "Close menu",
+    "openSearch": "Open search",
+    "closeSearch": "Close search",
     "support": "Support",
     "language": "Language: {current}. Change language",
     "languages": {
@@ -469,7 +473,7 @@
       "password": "Password",
       "passwordPlaceholder": "••••••••",
       "passwordRule": "At least 8 characters.",
-    "confirmPassword": "Confirm password"
+      "confirmPassword": "Confirm password"
     },
     "login": {
       "title": "Welcome back",

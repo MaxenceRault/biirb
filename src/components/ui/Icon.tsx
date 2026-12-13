@@ -3,6 +3,13 @@ import type { ReactNode } from "react";
 // Icônes de Biirb, dessinées pour l'app : trait de 2 arrondi sur une grille de 24, comme le logo et Biirbou.
 // Couleur du texte (currentColor) : ink, ink-soft ou accent selon l'endroit.
 const ICONS = {
+  home: (
+    <>
+      <path d="M3.5 11L12 4l8.5 7" />
+      <path d="M5.5 9.5v8a3 3 0 003 3h7a3 3 0 003-3v-8" />
+      <path d="M10 20.5v-5h4v5" />
+    </>
+  ),
   explore: (
     <>
       <circle cx="12" cy="12" r="9.5" />
