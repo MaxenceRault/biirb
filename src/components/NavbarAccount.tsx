@@ -34,7 +34,7 @@ function TutorialButton() {
       title={t("tutorial")}
       className="flex size-9 items-center justify-center rounded-lg text-ink-soft transition hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
     >
-      <Icon name="help" className="size-5" />
+      <Icon name="tour" className="size-5" />
     </button>
   );
 }
@@ -128,7 +128,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
             {t("passes")}
           </Link>
           <Link href="/support" className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink focus-visible:text-ink`}>
-            <Icon name="help" className="size-4" />
+            <Icon name="support" className="size-4" />
             {t("support")}
           </Link>
           {/* Affichage seulement : l'API vérifie le rôle en base. */}
