@@ -24,12 +24,24 @@ test.describe("Parcours dans l'interface", () => {
     await page.waitForURL((url) => url.pathname === "/explore");
     await expect(tabs.getByRole("link", { name: "Explorer" })).toHaveAttribute("aria-current", "page");
 
-    // Tout en bas de la page, le pied de page reste au-dessus de la barre.
+    // Tout en bas d'une page sans chargement infini, le pied de page reste au-dessus de la barre.
+    await page.goto("/legal/notice");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(tabs).toBeInViewport();
-    const footer = await page.getByRole("contentinfo").boundingBox();
-    const bar = await tabs.boundingBox();
-    expect(footer!.y + footer!.height).toBeLessThanOrEqual(bar!.y + 1);
+    await expect
+      .poll(async () => {
+        const footer = await page.getByRole("contentinfo").boundingBox();
+        const bar = await tabs.boundingBox();
+        return footer!.y + footer!.height - bar!.y;
+      })
+      .toBeLessThanOrEqual(1);
+
+    // La loupe de la barre du haut ouvre la recherche (plus de menu burger).
+    await page.getByRole("button", { name: "Ouvrir la recherche" }).click();
+    await expect(page.getByRole("searchbox")).toBeFocused();
+    await page.getByRole("searchbox").fill("Lisbonne");
+    await page.getByRole("searchbox").press("Enter");
+    await page.waitForURL((url) => url.pathname === "/explore" && url.searchParams.get("q") === "Lisbonne");
 
     const user = await createUser(request);
     await login(page, user);

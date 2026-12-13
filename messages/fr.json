@@ -28,8 +28,8 @@
     "logoutFailed": "Déconnexion impossible : vérifiez votre connexion puis réessayez.",
     "search": "Rechercher",
     "admin": "Administration",
-    "openMenu": "Ouvrir le menu",
-    "closeMenu": "Fermer le menu",
+    "openSearch": "Ouvrir la recherche",
+    "closeSearch": "Fermer la recherche",
     "support": "Support",
     "language": "Langue : {current}. Changer de langue",
     "languages": {

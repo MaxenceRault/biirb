@@ -8,7 +8,7 @@ import { Logo } from "@/components/ui/Logo";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { NavbarAccount } from "@/components/NavbarAccount";
 import { NavbarLinks } from "@/components/NavbarLinks";
-import { NavbarMobileMenu } from "@/components/NavbarMobileMenu";
+import { NavbarMobileSearch } from "@/components/NavbarMobileSearch";
 import { MobileTabBar } from "@/components/MobileTabBar";
 
 export async function Navbar() {
@@ -31,7 +31,7 @@ export async function Navbar() {
             {/* Ces éléments lisent l'URL (page active) : Suspense requis par cacheComponents. */}
             <nav aria-label={t("mainNav")} className="hidden items-center gap-5 md:flex">
               <Suspense>
-                <NavbarLinks variant="inline" />
+                <NavbarLinks />
               </Suspense>
             </nav>
 
@@ -42,7 +42,7 @@ export async function Navbar() {
               <NavbarAccount />
             </Suspense>
             <Suspense fallback={<span aria-hidden="true" className="block size-10 md:hidden" />}>
-              <NavbarMobileMenu search={<SearchForm />} />
+              <NavbarMobileSearch search={<SearchForm />} />
             </Suspense>
           </div>
         </div>

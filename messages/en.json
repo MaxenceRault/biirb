@@ -28,8 +28,8 @@
     "logoutFailed": "Couldn't log out: check your connection and try again.",
     "search": "Search",
     "admin": "Administration",
-    "openMenu": "Open menu",
-    "closeMenu": "Close menu",
+    "openSearch": "Open search",
+    "closeSearch": "Close search",
     "support": "Support",
     "language": "Language: {current}. Change language",
     "languages": {
