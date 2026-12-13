@@ -17,9 +17,12 @@ test.describe("Parcours dans l'interface", () => {
       await expect(tabs).toBeHidden();
       return;
     }
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Connexion"]);
-    // Visiteur : « + Voyage » passe par l'inscription, puis revient au formulaire de création.
-    await expect(tabs.getByRole("link", { name: "Créer un voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%23create/);
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Connexion"]);
+    // Visiteur : « Nouveau voyage » du bouton Créer passe par l'inscription, puis revient au formulaire de création.
+    await page.getByRole("button", { name: "Créer : voyage ou récit" }).click();
+    await expect(page.getByRole("link", { name: "Nouveau voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%23create/);
+    await expect(page.getByRole("link", { name: "Écrire un récit" })).toHaveAttribute("href", /\/login\?next=%2Fpost%2Fnew/);
+    await page.getByRole("button", { name: "Fermer le menu Créer" }).click();
     await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
 
     await tabs.getByRole("link", { name: "Explorer" }).click();
@@ -50,9 +53,10 @@ test.describe("Parcours dans l'interface", () => {
     await login(page, user);
     await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
     await page.goto("/");
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Voyages", "Profil"]);
-    // « + Voyage » : le formulaire de création, même placé sous la liste des voyages.
-    await tabs.getByRole("link", { name: "Créer un voyage" }).click();
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyages", "Profil"]);
+    // Créer → Nouveau voyage : le formulaire de création, même placé sous la liste des voyages.
+    await page.getByRole("button", { name: "Créer : voyage ou récit" }).click();
+    await page.getByRole("link", { name: "Nouveau voyage" }).click();
     await page.waitForURL((url) => url.pathname === "/planner" && url.hash === "#create");
     await expect(page.getByRole("heading", { name: "Nouveau voyage" })).toBeInViewport();
     await expect(tabs.getByRole("link", { name: "Voyages" })).toHaveAttribute("aria-current", "page");
