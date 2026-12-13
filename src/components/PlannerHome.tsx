@@ -154,8 +154,14 @@ export function PlannerHome({
   }
 
   const hasTrips = list.status === "ready" && list.trips.length > 0;
+
+  // « Créer un voyage » (/planner#create) : la liste, chargée ensuite, place le formulaire avant ou après elle.
+  const listLoaded = list.status !== "loading";
+  useEffect(() => {
+    if (listLoaded && window.location.hash === "#create") document.getElementById("create")?.scrollIntoView({ block: "start" });
+  }, [listLoaded]);
   const creation = (
-    <section aria-labelledby="planner-create-title" data-tour="planner-create" className="flex flex-col gap-3">
+    <section id="create" aria-labelledby="planner-create-title" data-tour="planner-create" className="flex scroll-mt-24 flex-col gap-3">
       <h2 id="planner-create-title" className="flex items-center gap-2 font-display text-headline-sm text-ink">
         <Icon name="sparkles" className="size-5 text-accent" />
         {t("create.title")}

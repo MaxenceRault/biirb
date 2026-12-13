@@ -17,7 +17,9 @@ test.describe("Parcours dans l'interface", () => {
       await expect(tabs).toBeHidden();
       return;
     }
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Connexion"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Connexion"]);
+    // Visiteur : « + Voyage » passe par l'inscription, puis revient au formulaire de création.
+    await expect(tabs.getByRole("link", { name: "Créer un voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%23create/);
     await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
 
     await tabs.getByRole("link", { name: "Explorer" }).click();
@@ -44,11 +46,16 @@ test.describe("Parcours dans l'interface", () => {
     await page.waitForURL((url) => url.pathname === "/explore" && url.searchParams.get("q") === "Lisbonne");
 
     const user = await createUser(request);
+    await createTrip(request, user);
     await login(page, user);
     await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
-    await page.goto("/planner");
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Écrire", "Profil"]);
-    await expect(tabs.getByRole("link", { name: "Planifier" })).toHaveAttribute("aria-current", "page");
+    await page.goto("/");
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Voyages", "Profil"]);
+    // « + Voyage » : le formulaire de création, même placé sous la liste des voyages.
+    await tabs.getByRole("link", { name: "Créer un voyage" }).click();
+    await page.waitForURL((url) => url.pathname === "/planner" && url.hash === "#create");
+    await expect(page.getByRole("heading", { name: "Nouveau voyage" })).toBeInViewport();
+    await expect(tabs.getByRole("link", { name: "Voyages" })).toHaveAttribute("aria-current", "page");
     await tabs.getByRole("link", { name: "Profil" }).click();
     await page.waitForURL((url) => url.pathname === "/profile");
   });
