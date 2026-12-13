@@ -20,8 +20,9 @@ const SIGNED_IN_AFTER_CTA: Tab[] = [
 ];
 
 // Onglet actif : icône corail et libellé encre (le corail en petit texte manquerait de contraste sur le verre).
+// Largeur selon le libellé (« Mes voyages » plus long que « Profil »), lettres non espacées : tout tient dès 360 px.
 function tabClassName(active: boolean) {
-  return `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg font-display text-label-sm transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
+  return `flex min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-lg font-display text-label-sm tracking-normal transition focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none ${
     active ? "text-ink" : "text-ink-soft hover:text-ink"
   }`;
 }
@@ -46,8 +47,7 @@ function TabLink({ tab, pathname }: { tab: Tab; pathname: string }) {
 }
 
 // Barre d'onglets flottante en verre dépoli (la page reste visible, floutée, derrière) en bas de l'écran sur téléphone (et dans l'app installée) ; la page garde sa place (globals.css).
-// Au centre, l'action principale de Biirb : planifier un voyage avec Biirbou (étincelle, jamais le « + » réservé aux récits ;
-// carte « Nouveau voyage » ouverte, inscription d'abord pour un visiteur).
+// Au centre, l'action principale de Biirb : « + Planifier » un voyage (carte « Nouveau voyage » ouverte, inscription d'abord pour un visiteur).
 export function MobileTabBar() {
   const t = useTranslations("Navbar");
   const pathname = usePathname();
@@ -64,8 +64,8 @@ export function MobileTabBar() {
       <div className="flex h-full items-stretch gap-1">
         {BEFORE_CTA.map((tab) => <TabLink key={tab.href} tab={tab} pathname={pathname} />)}
         <CreateTripLink placement="tab_bar" ariaLabel={t("tabNewTripLabel")} className={tabClassName(false)}>
-          <span className="flex h-7 w-12 items-center justify-center rounded-lg bg-accent text-on-accent shadow-sm">
-            <Icon name="sparkles" className="size-5" />
+          <span className="flex h-6 w-12 items-center justify-center rounded-lg bg-accent text-on-accent shadow-sm">
+            <Icon name="add" className="size-4.5" />
           </span>
           <span className="max-w-full truncate text-ink">{t("tabNewTrip")}</span>
         </CreateTripLink>

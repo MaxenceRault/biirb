@@ -50,16 +50,16 @@ test.describe("Parcours dans l'interface", () => {
     await login(page, user);
     await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
     await page.goto("/");
-    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Voyages", "Profil"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Mes voyages", "Profil"]);
     // « + Voyage » : le formulaire de création, ouvert en haut de la page, même avec des voyages.
     await tabs.getByRole("link", { name: "Planifier un voyage" }).click();
     await page.waitForURL((url) => url.pathname === "/planner" && url.searchParams.get("new") === "1");
     // Carte « Nouveau voyage » en haut de la page, ouverte d'office : le formulaire est là, sans défiler.
     await expect(page.getByRole("button", { name: /Nouveau voyage/ })).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#trip-travelers")).toBeInViewport();
-    await expect(tabs.getByRole("link", { name: "Voyages" })).toHaveAttribute("aria-current", "page");
-    // « Voyages » avec déjà un voyage : carte « Nouveau voyage » repliée en haut, dépliée d'un toucher.
-    await tabs.getByRole("link", { name: "Voyages" }).click();
+    await expect(tabs.getByRole("link", { name: "Mes voyages" })).toHaveAttribute("aria-current", "page");
+    // « Mes voyages » avec déjà un voyage : carte « Nouveau voyage » repliée en haut, dépliée d'un toucher.
+    await tabs.getByRole("link", { name: "Mes voyages" }).click();
     await page.waitForURL((url) => url.pathname === "/planner" && !url.searchParams.has("new"));
     const createCard = page.getByRole("button", { name: /Nouveau voyage/ });
     await expect(createCard).toHaveAttribute("aria-expanded", "false");
