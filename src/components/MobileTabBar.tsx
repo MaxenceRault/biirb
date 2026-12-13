@@ -49,7 +49,8 @@ function ProfileTab({ user, current }: { user: SessionUser; current: boolean }) 
   const t = useTranslations("Navbar");
   return (
     <Link href="/profile" aria-current={current ? "page" : undefined} className={tabClassName(current)}>
-      <span className={`rounded-lg ring-2 ${current ? "ring-accent" : "ring-transparent"}`}>
+      {/* Actif : photo en pleine couleur ; sinon atténuée (pas de cadre corail : le corail reste aux actions). */}
+      <span className={`transition-opacity ${current ? "opacity-100" : "opacity-60"}`}>
         <Avatar src={user.avatar_url} name={user.avatar_seed ?? user.id} backgroundColor={user.avatar_background_color} alt="" size={24} />
       </span>
       <span className="max-w-full truncate">{t("profile")}</span>
