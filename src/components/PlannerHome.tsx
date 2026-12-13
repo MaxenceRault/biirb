@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "@/i18n/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ReasoningText } from "@/components/ui/ReasoningText";
 import { InfoTip } from "@/components/ui/Tooltip";
@@ -53,12 +53,24 @@ export function PlannerHome({
   archetypes,
   fromPostId: initialFromPostId,
   demo: initialDemo,
+  openCreate,
 }: {
   archetypes: readonly Archetype[];
   fromPostId: number | null;
   demo: DemoPrefill | null;
+  // « + Voyage », « Créer mon voyage » (/planner?new=1) : formulaire ouvert d'office.
+  openCreate: boolean;
 }) {
   const t = useTranslations("Planner");
+  const createPanelId = useId();
+  // Carte « Nouveau voyage » repliée en haut de la page ; null : pas encore touchée (ouverte seulement pour un premier voyage).
+  const [createOpen, setCreateOpen] = useState<boolean | null>(initialFromPostId !== null || initialDemo !== null || openCreate ? true : null);
+  // Déjà sur la page : « + Voyage » rouvre la carte, l'onglet « Voyages » (sans ?new=1) la rend à son état par défaut.
+  const [lastOpenCreate, setLastOpenCreate] = useState(openCreate);
+  if (openCreate !== lastOpenCreate) {
+    setLastOpenCreate(openCreate);
+    setCreateOpen(openCreate ? true : null);
+  }
   const online = useOnline();
   const router = useRouter();
   const [list, setList] = useState<ListState>({ status: "loading" });
@@ -86,7 +98,7 @@ export function PlannerHome({
   // Confort uniquement : la vraie protection est la vérification du JWT par l'API.
   useEffect(() => {
     // Retour ici après la connexion ou l'inscription (récit à reprendre compris).
-    const next = initialFromPostId !== null ? `/planner?from=${initialFromPostId}` : initialDemo ? "/planner?demo=1" : "/planner";
+    const next = initialFromPostId !== null ? `/planner?from=${initialFromPostId}` : initialDemo ? "/planner?demo=1" : openCreate ? "/planner?new=1" : "/planner";
     const login = `/login?${new URLSearchParams({ next })}`;
     if (!canOpenTrips()) return router.replace(login);
 
@@ -110,7 +122,7 @@ export function PlannerHome({
       if (result.error === "UNAUTHORIZED") return router.replace(login);
       setList({ status: "error" });
     });
-  }, [router, initialFromPostId, initialDemo]);
+  }, [router, initialFromPostId, initialDemo, openCreate]);
 
   // Next garde la page en mémoire (cacheComponents) : sans ce nettoyage, le bouton resterait « en cours » au retour.
   useEffect(
@@ -153,164 +165,185 @@ export function PlannerHome({
     setError(plannerError(result.error));
   }
 
-  const hasTrips = list.status === "ready" && list.trips.length > 0;
+  const open = createOpen ?? (list.status === "ready" && list.trips.length === 0);
 
-  // « Créer un voyage » (/planner#create) : la liste, chargée ensuite, place le formulaire avant ou après elle.
-  const listLoaded = list.status !== "loading";
+  // Ouverte par « + Voyage » : la carte vient en haut de l'écran (sous la carte du voyage en cours sinon).
   useEffect(() => {
-    if (listLoaded && window.location.hash === "#create") document.getElementById("create")?.scrollIntoView({ block: "start" });
-  }, [listLoaded]);
+    if (openCreate) document.getElementById("create")?.scrollIntoView({ block: "start" });
+  }, [openCreate]);
+
+  // Repliée, la carte garde le formulaire (masqué, pas retiré) : rien n'est perdu en la refermant.
   const creation = (
-    <section id="create" aria-labelledby="planner-create-title" data-tour="planner-create" className="flex scroll-mt-24 flex-col gap-3">
-      <h2 id="planner-create-title" className="flex items-center gap-2 font-display text-headline-sm text-ink">
-        <Icon name="sparkles" className="size-5 text-accent" />
-        {t("create.title")}
-      </h2>
-      {!online && <p className="text-body-sm text-ink-soft">{t("create.offline")}</p>}
-      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <OnlineOnly>
-        {/* Étape 1 masquée (pas retirée) à l'étape 2 : ses champs partent avec le formulaire. */}
-        <div className={step === "details" ? "flex flex-col gap-3" : "hidden"}>
-          {fromPostId !== null && (
-            <TripFromPost
-              postId={fromPostId}
-              onUse={(choice) => {
-                setFromPost(choice);
-                setFromPostId(null);
-                // Remonte le formulaire avec la destination et le type du récit.
-                setImported((current) => ({ draft: { ...EMPTY_DRAFT, destinations: choice.post.destination ? [choice.post.destination] : [] }, version: (current?.version ?? 0) + 1 }));
-              }}
-              onCancel={() => {
-                setFromPostId(null);
-                router.replace("/planner");
-              }}
-            />
-          )}
-          <TripImport
-            onUse={(draft) => {
-              setImported((current) => ({ draft, version: (current?.version ?? 0) + 1 }));
-              setBooked(draft.items);
-              setLodgings(draft.lodgings);
-            }}
-          />
-          <TripContextBar
-            key={imported?.version ?? 0}
-            initial={imported ? { ...imported.draft, archetype: fromPost?.post.archetype ?? demo?.archetype } : undefined}
-            idPrefix="trip"
-            archetypes={archetypes}
-            maxDays={TRIP_MAX_DAYS}
-            maxDestinations={TRIP_MAX_DESTINATIONS}
-            maxTravelers={TRIP_MAX_TRAVELERS}
-            disablePast
-          />
-          {demo && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
-              <Icon name="sparkles" className="size-4 text-accent" />
-              {t("demo.summary", { place: demo.destination.name })}
-              <button
-                type="button"
-                onClick={() => {
-                  setDemo(null);
-                  // Formulaire remonté à vide (nouvelle clé).
-                  setImported((current) => ({ draft: EMPTY_DRAFT, version: (current?.version ?? 0) + 1 }));
-                  setPreferences({});
-                  router.replace("/planner");
+    <section id="create" aria-labelledby="planner-create-title" data-tour="planner-create" className="scroll-mt-24">
+      <Card>
+        <h2>
+          <button
+            type="button"
+            onClick={() => setCreateOpen(!open)}
+            aria-expanded={open}
+            aria-controls={createPanelId}
+            className="flex w-full items-center gap-3 rounded-lg p-4 text-left transition hover:bg-surface-muted/60 focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none md:p-5"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent">
+              <Icon name="add" className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span id="planner-create-title" className="font-display text-headline-sm text-ink">
+                {t("create.title")}
+              </span>
+              <span className="text-body-sm text-ink-soft">{t("create.teaser")}</span>
+            </span>
+            <Icon name="chevronDown" className={`size-5 text-ink-soft transition ${open ? "rotate-180" : ""}`} />
+          </button>
+        </h2>
+        <div id={createPanelId} className={open ? "flex flex-col gap-3 border-t border-line p-4 md:p-6" : "hidden"}>
+          {!online && <p className="text-body-sm text-ink-soft">{t("create.offline")}</p>}
+          <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-3">
+            <OnlineOnly>
+            {/* Étape 1 masquée (pas retirée) à l'étape 2 : ses champs partent avec le formulaire. */}
+            <div className={step === "details" ? "flex flex-col gap-3" : "hidden"}>
+              {fromPostId !== null && (
+                <TripFromPost
+                  postId={fromPostId}
+                  onUse={(choice) => {
+                    setFromPost(choice);
+                    setFromPostId(null);
+                    // Remonte le formulaire avec la destination et le type du récit.
+                    setImported((current) => ({ draft: { ...EMPTY_DRAFT, destinations: choice.post.destination ? [choice.post.destination] : [] }, version: (current?.version ?? 0) + 1 }));
+                  }}
+                  onCancel={() => {
+                    setFromPostId(null);
+                    router.replace("/planner");
+                  }}
+                />
+              )}
+              <TripImport
+                onUse={(draft) => {
+                  setImported((current) => ({ draft, version: (current?.version ?? 0) + 1 }));
+                  setBooked(draft.items);
+                  setLodgings(draft.lodgings);
                 }}
-                className="font-medium text-accent hover:underline"
-              >
-                {t("demo.drop")}
-              </button>
-            </p>
-          )}
-          {fromPost && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
-              <Icon name="sparkles" className="size-4 text-accent" />
-              {t("fromPost.summary", { title: fromPost.post.title, count: fromPost.items.length })}
-              <button
-                type="button"
-                onClick={() => {
-                  setFromPost(null);
-                  router.replace("/planner");
-                }}
-                className="font-medium text-accent hover:underline"
-              >
-                {t("fromPost.drop")}
-              </button>
-            </p>
-          )}
-          {booked.length > 0 && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
-              <Icon name="lock" className="size-4 text-accent" />
-              {t("import.keptCount", { count: booked.length })}
-              <button type="button" onClick={() => setBooked([])} className="font-medium text-accent hover:underline">
-                {t("import.dropKept")}
-              </button>
-            </p>
-          )}
-          {lodgings.length > 0 && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
-              <Icon name="hotel" className="size-4 text-accent" />
-              {t("import.lodgingCount", { count: lodgings.length })}
-              <button type="button" onClick={() => setLodgings([])} className="font-medium text-accent hover:underline">
-                {t("import.dropLodgings")}
-              </button>
-            </p>
-          )}
-          <TripWishes />
-        </div>
-        {step === "preferences" && (
-          <Card className="flex flex-col gap-5 p-6">
-            <div className="flex flex-col gap-1">
-              <h3 className="font-display text-headline-sm text-ink">{t("preferences.title")}</h3>
-              <p className="text-body-sm text-ink-soft">{t("preferences.intro")}</p>
-              {suggestedFrom && (
-                <p className="flex items-center gap-1.5 text-body-sm text-ink">
-                  <Icon name="sparkles" className="size-4 shrink-0 text-accent" />
-                  {t("preferences.fromFeedback", { title: suggestedFrom })}
+              />
+              <TripContextBar
+                key={imported?.version ?? 0}
+                initial={imported ? { ...imported.draft, archetype: fromPost?.post.archetype ?? demo?.archetype } : undefined}
+                idPrefix="trip"
+                archetypes={archetypes}
+                maxDays={TRIP_MAX_DAYS}
+                maxDestinations={TRIP_MAX_DESTINATIONS}
+                maxTravelers={TRIP_MAX_TRAVELERS}
+                disablePast
+              />
+              {demo && (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
+                  <Icon name="sparkles" className="size-4 text-accent" />
+                  {t("demo.summary", { place: demo.destination.name })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDemo(null);
+                      // Formulaire remonté à vide (nouvelle clé).
+                      setImported((current) => ({ draft: EMPTY_DRAFT, version: (current?.version ?? 0) + 1 }));
+                      setPreferences({});
+                      router.replace("/planner");
+                    }}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    {t("demo.drop")}
+                  </button>
                 </p>
               )}
-            </div>
-            <TripPreferenceSliders
-              value={preferences}
-              onChange={(value) => {
-                setSuggestedFrom(null);
-                setPreferences(value);
-              }}
-            />
-          </Card>
-        )}
-        <div className="flex flex-col items-end gap-2">
-          <FormError>{error && t(`errors.${error}`)}</FormError>
-          {list.status === "ready" && list.aiQuota.limit !== null && (
-            <p className="text-body-sm text-ink-soft">
-              {t("create.quota", { count: Math.max(0, list.aiQuota.limit - list.aiQuota.used) })}
-            </p>
-          )}
-          {pending && <ReasoningText phrases={t.raw("create.reasoning") as string[]} />}
-          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-            {step === "preferences" && (
-              <Button variant="secondary" onClick={() => setStep("details")} disabled={pending} className="w-full gap-2 sm:w-auto">
-                <Icon name="arrowBack" className="size-4.5" />
-                {t("create.back")}
-              </Button>
-            )}
-            <Button type="submit" disabled={pending} className="w-full gap-2 sm:w-auto">
-              {step === "details" ? (
-                <>
-                  {t("create.next")}
-                  <Icon name="arrowBack" className="size-4.5 rotate-180" />
-                </>
-              ) : (
-                <>
-                  <Icon name="sparkles" className="size-4.5" />
-                  {t("create.submit")}
-                </>
+              {fromPost && (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
+                  <Icon name="sparkles" className="size-4 text-accent" />
+                  {t("fromPost.summary", { title: fromPost.post.title, count: fromPost.items.length })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFromPost(null);
+                      router.replace("/planner");
+                    }}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    {t("fromPost.drop")}
+                  </button>
+                </p>
               )}
-            </Button>
-          </div>
+              {booked.length > 0 && (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
+                  <Icon name="lock" className="size-4 text-accent" />
+                  {t("import.keptCount", { count: booked.length })}
+                  <button type="button" onClick={() => setBooked([])} className="font-medium text-accent hover:underline">
+                    {t("import.dropKept")}
+                  </button>
+                </p>
+              )}
+              {lodgings.length > 0 && (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-ink-soft">
+                  <Icon name="hotel" className="size-4 text-accent" />
+                  {t("import.lodgingCount", { count: lodgings.length })}
+                  <button type="button" onClick={() => setLodgings([])} className="font-medium text-accent hover:underline">
+                    {t("import.dropLodgings")}
+                  </button>
+                </p>
+              )}
+              <TripWishes />
+            </div>
+            {step === "preferences" && (
+              <Card className="flex flex-col gap-5 p-6">
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-display text-headline-sm text-ink">{t("preferences.title")}</h3>
+                  <p className="text-body-sm text-ink-soft">{t("preferences.intro")}</p>
+                  {suggestedFrom && (
+                    <p className="flex items-center gap-1.5 text-body-sm text-ink">
+                      <Icon name="sparkles" className="size-4 shrink-0 text-accent" />
+                      {t("preferences.fromFeedback", { title: suggestedFrom })}
+                    </p>
+                  )}
+                </div>
+                <TripPreferenceSliders
+                  value={preferences}
+                  onChange={(value) => {
+                    setSuggestedFrom(null);
+                    setPreferences(value);
+                  }}
+                />
+              </Card>
+            )}
+            <div className="flex flex-col items-end gap-2">
+              <FormError>{error && t(`errors.${error}`)}</FormError>
+              {list.status === "ready" && list.aiQuota.limit !== null && (
+                <p className="text-body-sm text-ink-soft">
+                  {t("create.quota", { count: Math.max(0, list.aiQuota.limit - list.aiQuota.used) })}
+                </p>
+              )}
+              {pending && <ReasoningText phrases={t.raw("create.reasoning") as string[]} />}
+              <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+                {step === "preferences" && (
+                  <Button variant="secondary" onClick={() => setStep("details")} disabled={pending} className="w-full gap-2 sm:w-auto">
+                    <Icon name="arrowBack" className="size-4.5" />
+                    {t("create.back")}
+                  </Button>
+                )}
+                <Button type="submit" disabled={pending} className="w-full gap-2 sm:w-auto">
+                  {step === "details" ? (
+                    <>
+                      {t("create.next")}
+                      <Icon name="arrowBack" className="size-4.5 rotate-180" />
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="sparkles" className="size-4.5" />
+                      {t("create.submit")}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+            </OnlineOnly>
+          </form>
         </div>
-        </OnlineOnly>
-      </form>
+      </Card>
     </section>
   );
   const myTrips = (
@@ -341,18 +374,9 @@ export function PlannerHome({
         </Link>
       </header>
 
-      {/* Déjà des voyages : invitations et liste d'abord, la création ensuite (un habitué revient surtout à ses voyages). */}
-      {hasTrips ? (
-        <>
-          {myTrips}
-          {creation}
-        </>
-      ) : (
-        <>
-          {creation}
-          {myTrips}
-        </>
-      )}
+      {/* Création repliée en haut : un geste pour l'ouvrir, la liste reste visible juste en dessous. */}
+      {creation}
+      {myTrips}
     </div>
   );
 }

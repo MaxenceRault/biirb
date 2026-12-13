@@ -91,7 +91,7 @@ test.describe("Reprendre un récit en voyage (#85, #86)", () => {
     await page.goto(`/post/${post.slug}`);
     await expect(page.getByText("Son auteur préfère que Biirbou ne reprenne pas ce récit.", { exact: false })).toBeVisible();
     await expect(page.getByRole("link", { name: "Reprendre ce voyage" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Planifier mon voyage", exact: true })).toHaveAttribute("href", "/planner");
+    await expect(page.getByRole("link", { name: "Planifier mon voyage", exact: true })).toHaveAttribute("href", "/planner?new=1");
 
     // Changement d'avis : de nouveau proposé.
     await request.patch("/api/v1/users/me", { headers: auth(author), data: { ...profile, ai_inspiration: true } });

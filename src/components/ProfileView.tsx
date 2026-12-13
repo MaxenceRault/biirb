@@ -404,7 +404,7 @@ function ItinerariesTab({ trips }: { trips: TripsState }) {
     return (
       <EmptyState>
         {t("empty.itineraries")}
-        <Link href="/planner" className={buttonClassName("sm", "mt-4")}>
+        <Link href="/planner?new=1" className={buttonClassName("sm", "mt-4")}>
           <Icon name="add" className="size-4" />
           {t("createItinerary")}
         </Link>
@@ -414,7 +414,7 @@ function ItinerariesTab({ trips }: { trips: TripsState }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/planner" className={buttonClassName("sm", "self-end")}>
+      <Link href="/planner?new=1" className={buttonClassName("sm", "self-end")}>
         <Icon name="add" className="size-4" />
         {t("createItinerary")}
       </Link>

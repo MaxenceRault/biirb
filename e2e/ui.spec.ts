@@ -19,7 +19,7 @@ test.describe("Parcours dans l'interface", () => {
     }
     await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Connexion"]);
     // Visiteur : « + Voyage » passe par l'inscription, puis revient au formulaire de création.
-    await expect(tabs.getByRole("link", { name: "Créer un voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%23create/);
+    await expect(tabs.getByRole("link", { name: "Créer un voyage" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%3Fnew%3D1/);
     await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
 
     await tabs.getByRole("link", { name: "Explorer" }).click();
@@ -51,11 +51,21 @@ test.describe("Parcours dans l'interface", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
     await page.goto("/");
     await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Voyage", "Voyages", "Profil"]);
-    // « + Voyage » : le formulaire de création, même placé sous la liste des voyages.
+    // « + Voyage » : le formulaire de création, ouvert en haut de la page, même avec des voyages.
     await tabs.getByRole("link", { name: "Créer un voyage" }).click();
-    await page.waitForURL((url) => url.pathname === "/planner" && url.hash === "#create");
-    await expect(page.getByRole("heading", { name: "Nouveau voyage" })).toBeInViewport();
+    await page.waitForURL((url) => url.pathname === "/planner" && url.searchParams.get("new") === "1");
+    // Carte « Nouveau voyage » en haut de la page, ouverte d'office : le formulaire est là, sans défiler.
+    await expect(page.getByRole("button", { name: /Nouveau voyage/ })).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#trip-travelers")).toBeInViewport();
     await expect(tabs.getByRole("link", { name: "Voyages" })).toHaveAttribute("aria-current", "page");
+    // « Voyages » avec déjà un voyage : carte « Nouveau voyage » repliée en haut, dépliée d'un toucher.
+    await tabs.getByRole("link", { name: "Voyages" }).click();
+    await page.waitForURL((url) => url.pathname === "/planner" && !url.searchParams.has("new"));
+    const createCard = page.getByRole("button", { name: /Nouveau voyage/ });
+    await expect(createCard).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#trip-travelers")).toBeHidden();
+    await createCard.click();
+    await expect(page.locator("#trip-travelers")).toBeVisible();
     await tabs.getByRole("link", { name: "Profil" }).click();
     await page.waitForURL((url) => url.pathname === "/profile");
   });
