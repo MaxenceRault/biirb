@@ -661,6 +661,7 @@
     "create": {
       "offline": "Hors ligne : créer, importer ou générer un voyage demande le réseau. Vos voyages déjà ouverts sur cet appareil restent consultables.",
       "title": "Nouveau voyage",
+      "teaser": "Destination, dates, envies : Biirbou compose votre itinéraire.",
       "submit": "Générer mon voyage avec Biirbou",
       "wishesLabel": "Vos envies pour Biirbou (facultatif)",
       "wishesPlaceholder": "Ex. : Je veux traverser le Japon du nord au sud, de Sapporo à Fukuoka en passant par Tokyo et Kyoto. Le 12 avril j'ai déjà réservé un ryokan à Hakone.",

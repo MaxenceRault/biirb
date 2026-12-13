@@ -164,7 +164,7 @@ src/
 │   ├── HomeShortcuts.tsx      # Raccourcis de la colonne de gauche : nouveau récit, planifier (client, connectés uniquement)
 │   ├── NavbarLinks.tsx        # Liens principaux (page active), en ligne ou dans le menu mobile
 │   ├── NavbarMobileSearch.tsx # Loupe de la barre du haut (< md) : ouvre la recherche sous la barre (liens dans MobileTabBar)
-│   ├── MobileTabBar.tsx       # Barre d'onglets flottante en verre dépoli (écart avec les bords, coins xl, onglet actif : icône corail) en bas sur téléphone et dans l'app installée (< md, rendue par Navbar) : Accueil, Explorer, « + Voyage » au centre (bouton corail : formulaire de création, /planner#create), puis Voyages et Profil (connecté) ou Connexion ; la page garde sa place (globals.css), boutons flottants au-dessus (`above-tab-bar`)
+│   ├── MobileTabBar.tsx       # Barre d'onglets flottante en verre dépoli (écart avec les bords, coins xl, onglet actif : icône corail) en bas sur téléphone et dans l'app installée (< md, rendue par Navbar) : Accueil, Explorer, « + Voyage » au centre (bouton corail : carte « Nouveau voyage » ouverte, /planner?new=1), puis Voyages et Profil (connecté) ou Connexion ; la page garde sa place (globals.css), boutons flottants au-dessus (`above-tab-bar`)
 │   ├── TripCopilot.tsx        # Copilote Biirbou (client) : panneau latéral non modal ouvert depuis tous les onglets, une activité, le budget, « Adapter ma journée » (imprévus et énergie) ou « Que faire maintenant ? » (carte et panneau, pendant le voyage) ; « Biirbou sait que… », mémoire du voyage, discussion et propositions
 │   ├── CurrentTripCard.tsx    # Voyage en cours (programme du jour, Biirbou) ou prochain voyage : en tête de l'accueil et de « Mes voyages » (connectés)
 │   ├── TripMap.tsx            # Carte du voyage sous le planning (MapLibre + style OpenFreeMap, gratuit et sans clé) : un repère par séjour, ville et dates au survol
@@ -173,7 +173,7 @@ src/
 │   ├── TripNotes.tsx          # Bloc-notes du voyage (colonne de droite, onglet Après) et note de chaque activité (cachée par défaut, <details> natif : lisible hors ligne) ; liens http(s) cliquables, jamais de HTML
 │   ├── TripPassCard.tsx       # Offre du pass : carte (colonne de droite) et fenêtre (TripPassDialog) ouverte par une fonction verrouillée ou une limite IA atteinte
 │   ├── TripPassWallet.tsx     # Page « Mes pass voyage » (client) : pass à activer, achat d'un pass seul ou d'un lot (CGV, lien Buy Me a Coffee), attente du paiement puis activation sur le voyage d'origine
-│   ├── PlannerHome.tsx        # Liste des voyages + formulaire de génération (client)
+│   ├── PlannerHome.tsx        # Mes voyages (client) : carte « Nouveau voyage » repliée en haut (formulaire de génération, ouverte d'office pour un premier voyage, ?new=1, ?from=, ?demo=1), puis invitations et liste
 │   ├── AdminView.tsx          # Page d'administration (client, onglets) → /api/v1/admin/*
 │   ├── AdminKanban.tsx        # Onglet Kanban de l'admin (client) : switch Support / Développement, colonnes À faire, En cours, Fait, Clôturé (glisser-déposer, ou flèches ← → sur une carte sélectionnée), priorité en un clic sur chaque carte, assignés (avatars empilés + liste des admins à cocher, 5 au plus), filtre en puces (`ui/FilterChip`, même style que l'accueil) : Tous / Les miens / Non assignés, puis une puce par admin (plusieurs à la fois : carte affichée si l'un d'eux y est assigné ; filtrage dans le navigateur)
 │   ├── ReportButton.tsx       # « Signaler » un récit (page détail)

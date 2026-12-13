@@ -661,6 +661,7 @@
     "create": {
       "offline": "Offline: creating, importing or generating a trip needs a connection. Trips already opened on this device can still be viewed.",
       "title": "New trip",
+      "teaser": "Destination, dates, wishes: Biirbou builds your itinerary.",
       "submit": "Generate my trip with Biirbou",
       "wishesLabel": "Your wishes for Biirbou (optional)",
       "wishesPlaceholder": "E.g.: I want to cross Japan from north to south, from Sapporo to Fukuoka via Tokyo and Kyoto. On 12 April I've already booked a ryokan in Hakone.",

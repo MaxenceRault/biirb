@@ -19,7 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Token dans le navigateur (pas de cookie) : les voyages sont chargés côté client.
-// ?from=<id du récit> : « Reprendre ce voyage » (#85) ; ?demo=1 : « Créer le mien » depuis le voyage de démonstration (#92).
+// ?from=<id du récit> : « Reprendre ce voyage » (#85) ; ?demo=1 : « Créer le mien » depuis le voyage de démonstration (#92) ;
+// ?new=1 : « + Voyage » et « Créer mon voyage », formulaire ouvert d'office.
 export default function PlannerPage({ searchParams }: PageProps<"/[locale]/planner">) {
   return (
     <>
@@ -51,5 +52,5 @@ async function Planner({ searchParams }: Pick<PageProps<"/[locale]/planner">, "s
     archetype: archetypes.some(({ slug }) => slug === DEMO_TRIP.archetype) ? DEMO_TRIP.archetype : null,
     preferences: DEMO_TRIP.preferences,
   };
-  return <PlannerHome archetypes={archetypes} fromPostId={from.success ? from.data : null} demo={demo} />;
+  return <PlannerHome archetypes={archetypes} fromPostId={from.success ? from.data : null} demo={demo} openCreate={params.new === "1"} />;
 }

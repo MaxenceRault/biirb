@@ -282,7 +282,7 @@ function Done({ ref, profile, nextPath }: { ref: Ref<HTMLHeadingElement>; profil
   const t = useTranslations("Welcome.done");
   const chosen = [...profile.interests.map(({ label }) => label), ...profile.places.map(({ name }) => name)];
   const actions: { key: string; href: string; icon: IconName; title: string; text: string }[] = [
-    { key: "planner", href: "/planner", icon: "sparkles", title: t("planner.title"), text: t("planner.text") },
+    { key: "planner", href: "/planner?new=1", icon: "sparkles", title: t("planner.title"), text: t("planner.text") },
     { key: "demo", href: "/planner/demo", icon: "visibility", title: t("demo.title"), text: t("demo.text") },
     ...profile.places.slice(0, 2).map((place) => ({
       key: `place-${place.id}`,
