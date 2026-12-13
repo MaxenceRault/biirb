@@ -73,7 +73,9 @@ test.describe("Parcours dans l'interface", () => {
     // Plus d'avatar en haut sur téléphone : le menu du compte est le « ⋯ » de la page Profil.
     await page.getByRole("button", { name: "Menu du compte" }).click();
     await expect(page.getByRole("link", { name: "Paramètres" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Support" })).toBeVisible();
+    // Support en haut sur téléphone, plus dans ce menu.
+    await expect(page.getByRole("link", { name: "Support" })).toHaveCount(1);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Support" })).toBeVisible();
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await page.waitForURL((url) => url.pathname === "/");
     await expect(tabs.getByRole("link", { name: "Connexion" })).toBeVisible();

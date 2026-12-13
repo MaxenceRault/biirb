@@ -451,7 +451,7 @@ function ProfileSkeleton() {
   );
 }
 
-// Téléphone : plus d'avatar dans la barre du haut, le menu du compte (paramètres, pass, support, déconnexion) est ici.
+// Téléphone : plus d'avatar dans la barre du haut, le menu du compte (paramètres, pass, déconnexion) est ici ; le support est en haut.
 function AccountMoreMenu({ isAdmin }: { isAdmin: boolean }) {
   const t = useTranslations("Navbar");
   const pathname = usePathname();

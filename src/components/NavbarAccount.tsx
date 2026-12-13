@@ -60,6 +60,15 @@ export function NavbarAccount() {
   return (
     <div className="flex items-center gap-1">
       <TutorialButton />
+      {/* Téléphone : le support en haut (sur grand écran, dans le menu de l'avatar). */}
+      <Link
+        href="/support"
+        aria-label={t("support")}
+        title={t("support")}
+        className="flex size-9 items-center justify-center rounded-lg text-ink-soft transition hover:bg-surface-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none md:hidden"
+      >
+        <Icon name="support" className="size-5" />
+      </Link>
       <NotificationBell />
       <AccountMenu user={user} />
     </div>
@@ -101,7 +110,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
             <p className="font-display text-label-lg text-ink">{user.display_name}</p>
             <p className="text-body-sm text-ink-soft/70">@{user.username}</p>
           </div>
-          <AccountMenuItems isAdmin={user.role === "admin"} showProfile onDone={close} />
+          <AccountMenuItems isAdmin={user.role === "admin"} showProfile showSupport onDone={close} />
         </div>
       </div>
     </div>
@@ -111,7 +120,8 @@ function AccountMenu({ user }: { user: SessionUser }) {
 const ACCOUNT_ITEM_CLASS_NAME = `${MENU_ITEM_CLASS_NAME} items-center gap-2 px-3 py-2 text-body-md text-ink-soft hover:text-ink focus-visible:text-ink`;
 
 // Entrées du menu du compte : menu de l'avatar (grand écran) et « ⋯ » de la page Profil (téléphone).
-export function AccountMenuItems({ isAdmin, showProfile = false, onDone }: { isAdmin: boolean; showProfile?: boolean; onDone: () => void }) {
+// showProfile : menu de l'avatar seulement ; sur téléphone, Profil et Support sont déjà dans les barres.
+export function AccountMenuItems({ isAdmin, showProfile = false, showSupport = false, onDone }: { isAdmin: boolean; showProfile?: boolean; showSupport?: boolean; onDone: () => void }) {
   const t = useTranslations("Navbar");
   const router = useRouter();
   const [logoutFailed, setLogoutFailed] = useState(false);
@@ -142,10 +152,12 @@ export function AccountMenuItems({ isAdmin, showProfile = false, onDone }: { isA
         <Icon name="sparkles" className="size-4" />
         {t("passes")}
       </Link>
-      <Link href="/support" className={ACCOUNT_ITEM_CLASS_NAME}>
-        <Icon name="support" className="size-4" />
-        {t("support")}
-      </Link>
+      {showSupport && (
+        <Link href="/support" className={ACCOUNT_ITEM_CLASS_NAME}>
+          <Icon name="support" className="size-4" />
+          {t("support")}
+        </Link>
+      )}
       {/* Affichage seulement : l'API vérifie le rôle en base. */}
       {isAdmin && (
         <Link href="/admin" className={ACCOUNT_ITEM_CLASS_NAME}>
