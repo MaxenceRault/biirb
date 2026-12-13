@@ -2,9 +2,9 @@
 
 import { CreatorPanel, type CreatorState } from "@/components/CreatorPanel";
 import { SavedCollections, type SavedCollection } from "@/components/SavedCollections";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ProfileEditForm, type EditableProfile } from "@/components/ProfileEditForm";
 import { ProfileSettings } from "@/components/ProfileSettings";
@@ -17,6 +17,9 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { apiFetch, loginPath, updateSessionUser } from "@/client/session";
+import { useDismiss } from "@/client/hooks/useDismiss";
+import { AccountMenuItems } from "@/components/NavbarAccount";
+import { POPOVER_CLASS_NAME } from "@/components/ui/Popover";
 import { ProfileBadgePicker } from "@/components/ProfileBadgePicker";
 import { ProfileWorldMap } from "@/components/ProfileWorldMap";
 
@@ -176,20 +179,23 @@ function Profile({
       <ProfileHeader
         user={user}
         action={
-          !editing && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-fit"
-              onClick={() => {
-                setSaved(false);
-                setEditing(true);
-              }}
-            >
-              <Icon name="edit" className="size-4" />
-              {t("edit")}
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            {!editing && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-fit"
+                onClick={() => {
+                  setSaved(false);
+                  setEditing(true);
+                }}
+              >
+                <Icon name="edit" className="size-4" />
+                {t("edit")}
+              </Button>
+            )}
+            <AccountMoreMenu isAdmin={user.role === "admin"} />
+          </div>
         }
       >
         <ProfileStats>
@@ -441,6 +447,39 @@ function ProfileSkeleton() {
         </div>
       </Card>
       <div className="h-11 w-96 max-w-full rounded-lg bg-surface-muted" />
+    </div>
+  );
+}
+
+// Téléphone : plus d'avatar dans la barre du haut, le menu du compte (paramètres, pass, support, déconnexion) est ici.
+function AccountMoreMenu({ isAdmin }: { isAdmin: boolean }) {
+  const t = useTranslations("Navbar");
+  const pathname = usePathname();
+  const root = useRef<HTMLDivElement>(null);
+  // Ouvert seulement sur la page où il a été ouvert : un changement de page le ferme.
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const open = openedOn === pathname;
+  const close = useCallback(() => setOpenedOn(null), []);
+  useDismiss(root, open, close);
+
+  return (
+    <div ref={root} className="relative md:hidden">
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label={t("accountMenu")}
+        aria-haspopup="true"
+        aria-expanded={open}
+        onClick={() => setOpenedOn(open ? null : pathname)}
+        className="px-2.5"
+      >
+        <Icon name="more" className="size-4.5" />
+      </Button>
+      {open && (
+        <div className={`absolute top-full right-0 z-50 mt-1.5 w-56 py-1.5 ${POPOVER_CLASS_NAME}`}>
+          <AccountMenuItems isAdmin={isAdmin} onDone={close} />
+        </div>
+      )}
     </div>
   );
 }

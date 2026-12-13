@@ -5,19 +5,17 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { CreateTripLink } from "@/components/CreateTripLink";
 import { LoginLink } from "@/components/LoginLink";
+import { Avatar } from "@/components/ui/Avatar";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { getSessionSnapshot, parseSessionUser, subscribeSession } from "@/client/session";
+import { getSessionSnapshot, parseSessionUser, subscribeSession, type SessionUser } from "@/client/session";
 
-type Tab = { href: string; label: "tabHome" | "explore" | "tabTrips" | "profile"; icon: IconName; active: (path: string) => boolean };
+type Tab = { href: string; label: "tabHome" | "explore" | "tabTrips"; icon: IconName; active: (path: string) => boolean };
 
 const BEFORE_CTA: Tab[] = [
   { href: "/", label: "tabHome", icon: "home", active: (path) => path === "/" },
   { href: "/explore", label: "explore", icon: "explore", active: (path) => ["/explore", "/tags", "/destinations"].some((p) => path.startsWith(p)) },
 ];
-const SIGNED_IN_AFTER_CTA: Tab[] = [
-  { href: "/planner", label: "tabTrips", icon: "calendar", active: (path) => path.startsWith("/planner") },
-  { href: "/profile", label: "profile", icon: "person", active: (path) => path === "/profile" },
-];
+const TRIPS_TAB: Tab = { href: "/planner", label: "tabTrips", icon: "calendar", active: (path) => path.startsWith("/planner") };
 
 // Onglet actif : icône corail et libellé encre (le corail en petit texte manquerait de contraste sur le verre).
 // Largeur selon le libellé (« Mes voyages » plus long que « Profil »), lettres non espacées : tout tient dès 360 px.
@@ -46,6 +44,19 @@ function TabLink({ tab, pathname }: { tab: Tab; pathname: string }) {
   );
 }
 
+// Onglet du compte : la photo de profil à la place d'une icône (sur téléphone, plus d'avatar dans la barre du haut).
+function ProfileTab({ user, current }: { user: SessionUser; current: boolean }) {
+  const t = useTranslations("Navbar");
+  return (
+    <Link href="/profile" aria-current={current ? "page" : undefined} className={tabClassName(current)}>
+      <span className={`rounded-lg ring-2 ${current ? "ring-accent" : "ring-transparent"}`}>
+        <Avatar src={user.avatar_url} name={user.avatar_seed ?? user.id} backgroundColor={user.avatar_background_color} alt="" size={24} />
+      </span>
+      <span className="max-w-full truncate">{t("profile")}</span>
+    </Link>
+  );
+}
+
 // Barre d'onglets flottante en verre dépoli (la page reste visible, floutée, derrière) en bas de l'écran sur téléphone (et dans l'app installée) ; la page garde sa place (globals.css).
 // Au centre, l'action principale de Biirb : « + Planifier » un voyage (carte « Nouveau voyage » ouverte, inscription d'abord pour un visiteur).
 export function MobileTabBar() {
@@ -69,7 +80,12 @@ export function MobileTabBar() {
           </span>
           <span className="max-w-full truncate text-ink">{t("tabNewTrip")}</span>
         </CreateTripLink>
-        {user && SIGNED_IN_AFTER_CTA.map((tab) => <TabLink key={tab.href} tab={tab} pathname={pathname} />)}
+        {user && (
+          <>
+            <TabLink tab={TRIPS_TAB} pathname={pathname} />
+            <ProfileTab user={user} current={pathname === "/profile"} />
+          </>
+        )}
         {user === null && (
           <LoginLink className={tabClassName(false)}>
             <TabContent icon="person" active={false}>{t("tabLogin")}</TabContent>

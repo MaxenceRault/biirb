@@ -68,6 +68,15 @@ test.describe("Parcours dans l'interface", () => {
     await expect(page.locator("#trip-travelers")).toBeVisible();
     await tabs.getByRole("link", { name: "Profil" }).click();
     await page.waitForURL((url) => url.pathname === "/profile");
+    await expect(tabs.getByRole("link", { name: "Profil" })).toHaveAttribute("aria-current", "page");
+
+    // Plus d'avatar en haut sur téléphone : le menu du compte est le « ⋯ » de la page Profil.
+    await page.getByRole("button", { name: "Menu du compte" }).click();
+    await expect(page.getByRole("link", { name: "Paramètres" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Support" })).toBeVisible();
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await expect(tabs.getByRole("link", { name: "Connexion" })).toBeVisible();
   });
 
   test("page d'un voyage : fresque, compte à rebours, planning avec heures de fin @mobile", async ({ page, request }) => {

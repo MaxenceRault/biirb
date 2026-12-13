@@ -28,9 +28,10 @@ export function ProfileHeader({ user, action, children }: { user: ProfileHeaderU
   const t = useTranslations("Profile");
 
   return (
-    <Card className="overflow-hidden">
-      <div aria-hidden="true" className="relative h-40 bg-[url(/home-bg.jpg)] bg-cover bg-center sm:h-56">
-        <div className="absolute inset-0 bg-linear-to-t from-ink/60 via-ink/20 to-transparent" />
+    // Sans overflow-hidden : le menu du compte (« ⋯ ») déborde de la carte ; la bannière s'arrondit elle-même.
+    <Card>
+      <div aria-hidden="true" className="relative h-40 rounded-t-lg bg-[url(/home-bg.jpg)] bg-cover bg-center sm:h-56">
+        <div className="absolute inset-0 rounded-t-lg bg-linear-to-t from-ink/60 via-ink/20 to-transparent" />
       </div>
 
       <div className="flex flex-col gap-4 px-4 pb-6 sm:px-6 lg:flex-row lg:items-end lg:justify-between">
@@ -68,7 +69,7 @@ export function ProfileHeader({ user, action, children }: { user: ProfileHeaderU
 
 // Bandeau de statistiques sous l'en-tête.
 export function ProfileStats({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-2 gap-px border-t border-line bg-line lg:grid-cols-4">{children}</dl>;
+  return <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-b-lg border-t border-line bg-line lg:grid-cols-4">{children}</dl>;
 }
 
 export function ProfileStat({ label, icon, children }: { label: string; icon: IconName; children: ReactNode }) {
