@@ -10,6 +10,37 @@ test.describe("Parcours dans l'interface", () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test("barre d'onglets du bas sur téléphone, toujours visible, sans cacher le bas de la page @mobile", async ({ page, request }, testInfo) => {
+    const tabs = page.getByRole("navigation", { name: "Onglets" });
+    await page.goto("/");
+    if (testInfo.project.name !== "mobile") {
+      await expect(tabs).toBeHidden();
+      return;
+    }
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Connexion"]);
+    await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
+
+    await tabs.getByRole("link", { name: "Explorer" }).click();
+    await page.waitForURL((url) => url.pathname === "/explore");
+    await expect(tabs.getByRole("link", { name: "Explorer" })).toHaveAttribute("aria-current", "page");
+
+    // Tout en bas de la page, le pied de page reste au-dessus de la barre.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(tabs).toBeInViewport();
+    const footer = await page.getByRole("contentinfo").boundingBox();
+    const bar = await tabs.boundingBox();
+    expect(footer!.y + footer!.height).toBeLessThanOrEqual(bar!.y + 1);
+
+    const user = await createUser(request);
+    await login(page, user);
+    await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
+    await page.goto("/planner");
+    await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Explorer", "Planifier", "Écrire", "Profil"]);
+    await expect(tabs.getByRole("link", { name: "Planifier" })).toHaveAttribute("aria-current", "page");
+    await tabs.getByRole("link", { name: "Profil" }).click();
+    await page.waitForURL((url) => url.pathname === "/profile");
+  });
+
   test("page d'un voyage : fresque, compte à rebours, planning avec heures de fin @mobile", async ({ page, request }) => {
     const user = await createUser(request);
     const tripId = await createTrip(request, user);

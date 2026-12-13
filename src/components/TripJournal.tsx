@@ -241,7 +241,7 @@ export function TripJournal({
         );
       })}
 
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-lg border border-line bg-surface p-3 shadow-sm">
+      <div className="sticky bottom-4 z-10 max-md:above-tab-bar flex flex-wrap items-center justify-end gap-2 rounded-lg border border-line bg-surface p-3 shadow-sm">
         {saved && (
           <span role="status" className="mr-auto text-body-sm text-ink-soft">
             {t("savedDraft")}

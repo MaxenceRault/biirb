@@ -69,7 +69,7 @@ export function CollectionPicker({ postId, onClose }: { postId: number; onClose:
       role="dialog"
       aria-label={t("title")}
       // Mobile : en bas de l'écran sur toute la largeur (ancré au bouton, il sortirait par la droite).
-      className={`fixed inset-x-4 bottom-4 z-30 flex flex-col gap-3 p-4 ${POPOVER_CLASS_NAME} sm:absolute sm:inset-x-auto sm:top-full sm:bottom-auto sm:left-0 sm:mt-2 sm:w-72`}
+      className={`fixed inset-x-4 above-tab-bar z-30 flex flex-col gap-3 p-4 ${POPOVER_CLASS_NAME} sm:absolute sm:inset-x-auto sm:top-full sm:bottom-auto sm:left-0 sm:mt-2 sm:w-72`}
     >
       <p className="font-display text-label-lg text-ink">{t("title")}</p>
       {collections === null ? (

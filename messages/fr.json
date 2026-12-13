@@ -13,6 +13,10 @@
     "searchPlaceholder": "Rechercher un lieu, un titre, un récit…",
     "askAi": "Demander à Biirbou",
     "mainNav": "Navigation principale",
+    "tabBar": "Onglets",
+    "tabHome": "Accueil",
+    "tabWrite": "Écrire",
+    "tabLogin": "Connexion",
     "explore": "Explorer",
     "plan": "Planifier",
     "login": "Se connecter",
@@ -469,7 +473,7 @@
       "password": "Mot de passe",
       "passwordPlaceholder": "••••••••",
       "passwordRule": "8 caractères au moins.",
-    "confirmPassword": "Confirmer le mot de passe"
+      "confirmPassword": "Confirmer le mot de passe"
     },
     "login": {
       "title": "Content de vous revoir",
