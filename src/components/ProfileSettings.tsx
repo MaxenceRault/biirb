@@ -171,6 +171,8 @@ function SecurityCard() {
       message: t("everywhereConfirm.message"),
       confirmLabel: t("everywhereConfirm.action"),
       icon: "logout",
+      // Toutes les sessions fermées : version rouge, « Retour » sélectionné d'office.
+      danger: true,
     });
     if (!confirmed) return;
     setPending(true);
@@ -201,7 +203,8 @@ function SecurityCard() {
       <div className="flex flex-col gap-2 border-t border-line pt-4">
         <h3 className="font-display text-label-lg text-ink">{t("everywhere")}</h3>
         <p className="text-body-sm text-ink-soft">{t("everywhereHint")}</p>
-        <Button variant="secondary" size="sm" disabled={pending} onClick={() => void signOutEverywhere()} className="w-fit gap-1.5">
+        {/* En rouge comme « Se déconnecter » du menu du compte (fond gris des boutons secondaires gardé). */}
+        <Button variant="secondary" size="sm" disabled={pending} onClick={() => void signOutEverywhere()} className="w-fit gap-1.5 text-error!">
           <Icon name="logout" className="size-4" />
           {t("everywhereAction")}
         </Button>
