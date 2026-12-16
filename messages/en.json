@@ -71,11 +71,10 @@
   "Landing": {
     "hero": {
       "label": "Welcome to Biirb",
-      "eyebrow": "Your travel companion",
-      "title": "Whether your trip is ready or not, Biirb is with you until you're home.",
-      "subtitle": "Get inspired by stories, build your itinerary and enjoy your trip with your co-pilot.",
+      "title": "Your day-by-day schedule in a few minutes.",
+      "subtitle": "Built from real travellers' stories, then Biirbou adapts it with you on the spot: rain, fatigue, closed venue.",
       "free": "Free, no credit card needed.",
-      "importSoon": "Coming soon: import your ready-made itinerary (PDF, Excel, text…)"
+      "importLink": "Trip already planned? Import it (PDF, Excel, CSV)"
     },
     "angles": {
       "change": {
@@ -95,7 +94,7 @@
       "eyebrow": "Get inspired",
       "title": "Follow in the footsteps of those who've been there",
       "text": "Real stories, written by travellers. Biirbou uses them to build your schedule.",
-      "destinations": "Trending destinations",
+      "destinations": "Already told by travellers",
       "archetypes": "Explore by mood",
       "postCount": "{count, plural, one {# story} other {# stories}}",
       "explore": "Discover all stories",
@@ -140,29 +139,17 @@
       "title": "Biirbou, your co-pilot until you're home",
       "text": "The schedule isn't set in stone: when plans change, Biirbou adapts with you.",
       "features": {
-        "adapt": {
-          "title": "Adapt my day",
-          "text": "Rain, fatigue, delay, closed venue: it reorganises the day around what you tell it."
-        },
         "now": {
           "title": "What to do now?",
           "text": "An idea for the free time you have left, based on your energy and where you are, if you choose to share it."
-        },
-        "edit": {
-          "title": "An alternative in one message",
-          "text": "Ask it to change an activity: you accept or decline each suggestion, and you can undo."
         },
         "memory": {
           "title": "It remembers what matters",
           "text": "Allergy, pace, mobility: Biirbou keeps what counts in mind, for the whole trip."
         },
-        "group": {
-          "title": "Decide together",
-          "text": "A shared schedule, up to date for the whole group: everyone sees the changes and Biirbou's suggestions."
-        },
         "budget": {
-          "title": "Budget under control",
-          "text": "Biirbou knows the planned and spent budget; shared expenses settle up, even in several currencies."
+          "title": "It knows your budget",
+          "text": "Its ideas take into account what's planned and what's already spent."
         }
       },
       "honest": "Biirbou reads the weather for the coming days, not live traffic or closures: you tell it what changes, it handles the rest.",
@@ -224,7 +211,7 @@
       "steps": {
         "inspire": {
           "title": "Get inspired",
-          "text": "The community's stories and trending destinations."
+          "text": "The community's stories and destinations."
         },
         "prepare": {
           "title": "Plan",
@@ -452,7 +439,7 @@
     "brand": "Biirb",
     "rights": "© 2026 Biirb. All rights reserved.",
     "patron": "Become a patron",
-    "patronPitch": "Biirb is free: support the project",
+    "patronPitch": "The planner is free: a donation helps keep it that way.",
     "legal": {
       "terms": "Terms of use",
       "sales": "Terms of sale",
@@ -1470,6 +1457,7 @@
     },
     "transport": {
       "links": {
+        "12306": "Trains in China",
         "interrail": "Pass for residents of Europe",
         "eurail": "Pass for residents outside Europe",
         "flixbus": "Long-distance coaches",
@@ -1495,7 +1483,6 @@
         "jrpass": "Official JR website",
         "korail": "Trains in Korea, Korail Pass",
         "thsr": "Taiwan high-speed rail",
-        "12306": "Trains in China",
         "irctc": "Trains in India",
         "amtrak": "Trains in the United States",
         "viarail": "Trains in Canada",
@@ -2427,10 +2414,10 @@
         "searchPlaceholder": "Title, description, author or no. (e.g. #12)…",
         "period": "Created",
         "periods": {
-          "all": "ever",
           "7": "in the last 7 days",
           "30": "in the last 30 days",
-          "90": "in the last 3 months"
+          "90": "in the last 3 months",
+          "all": "ever"
         },
         "order": {
           "newest": "Newest first",
