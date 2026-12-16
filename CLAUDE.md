@@ -151,7 +151,7 @@ src/
 │   ├── ProfileLink.tsx        # Liens vers le profil public d'un auteur (avatar et nom) : fil d'actualité, page d'un récit, commentaires
 │   ├── TripContextBar.tsx     # Barre destination · dates · type de récit (éditeur de récit + planificateur)
 │   ├── HomeHero.tsx           # Bannière de l'accueil : couvertures de récits en fondu derrière l'accroche (client)
-│   ├── Landing.tsx            # Sections de l'accueil : bandeau (h1 + CTA), s'inspirer, planifier gratuitement, Biirbou, pass voyage, rappel ; ordre selon l'angle publicitaire ?angle= (lib/landing.ts)
+│   ├── Landing.tsx            # Sections de l'accueil : bandeau (h1 + CTA), s'inspirer, planifier gratuitement (une journée du voyage de démonstration, affichée par SimpleDay, lien vers /planner/demo), Biirbou, pass voyage, rappel ; ordre selon l'angle publicitaire ?angle= (lib/landing.ts)
 │   ├── SectionDots.tsx        # Points de navigation de l'accueil (client, grand écran) : un point par bloc, fixé à droite, bloc lu en corail, nom au survol, défilement au clic
 │   ├── StoryCarousel.tsx      # Carrousel des récits récents de l'accueil (client) : défilement natif (swipe, scroll-snap), flèches sur grand écran, sans défilement automatique
 │   ├── LandingCopilotDemo.tsx # Démo « Biirbou, ton copilote » de l'accueil (client) : Accepter / Refuser cliquables, Biirbou réfléchit puis répond (content ou déçu) comme dans le panneau du planning ; rien n'est envoyé, « Rejouer » remet la démo
@@ -169,7 +169,7 @@ src/
 │   ├── CurrentTripCard.tsx    # Voyage en cours (programme du jour, Biirbou) ou prochain voyage : en tête de l'accueil et de « Mes voyages » (connectés)
 │   ├── TripMap.tsx            # Carte du voyage sous le planning (MapLibre + style OpenFreeMap, gratuit et sans clé) : un repère par séjour, ville et dates au survol
 │   ├── TripTableView.tsx      # Vue Tableau d'un voyage (jours × heures) : un bloc par activité sur toute sa plage horaire (côte à côte si elles se chevauchent), lecture seule, sauf la couleur des cases (éditeurs)
-│   ├── TripSimplePlan.tsx     # Planning simple (client) : une journée en lecture (heure, icône, titre, logement), tous les jours à la suite ; interrupteur Simple / Détaillé du planning (TripPlanner) et programme de la démo
+│   ├── TripSimplePlan.tsx     # Planning simple (client) : une journée en lecture (heure, icône, titre, logement), tous les jours à la suite ; interrupteur Simple / Détaillé du planning (TripPlanner), programme de la démo et journée d'exemple de l'accueil
 │   ├── TripNotes.tsx          # Bloc-notes du voyage (colonne de droite, onglet Après) et note de chaque activité (cachée par défaut, <details> natif : lisible hors ligne) ; liens http(s) cliquables, jamais de HTML
 │   ├── TripPassCard.tsx       # Offre du pass : carte (colonne de droite) et fenêtre (TripPassDialog) ouverte par une fonction verrouillée ou une limite IA atteinte
 │   ├── TripPassWallet.tsx     # Page « Mes pass voyage » (client) : pass à activer, achat d'un pass seul ou d'un lot (CGV, lien Buy Me a Coffee), attente du paiement puis activation sur le voyage d'origine

@@ -2,6 +2,20 @@ import { expect, test } from "@playwright/test";
 import { createUser, login } from "./support";
 
 test.describe("Voyage de démonstration (#92)", () => {
+  test("accueil : une journée du voyage d'exemple, comme dans le planning, mène à la démonstration @mobile", async ({ page }) => {
+    await page.goto("/");
+    const planning = page.getByRole("region", { name: "Votre planning en quelques minutes, sans payer" });
+    const example = planning.getByRole("figure");
+    await expect(example.getByRole("heading", { name: /Jour 2/ })).toBeVisible();
+    await expect(example.getByRole("listitem")).toHaveCount(5);
+    await expect(example.getByRole("listitem").first()).toContainText("Monastère des Hiéronymites");
+    // Lecture seule : rien à ouvrir ni à modifier dans l'exemple.
+    await expect(example.getByRole("button")).toHaveCount(0);
+
+    await example.getByRole("link", { name: "Voir tout le voyage d'exemple" }).click();
+    await expect(page.getByRole("heading", { name: "4 jours à Lisbonne et Sintra" })).toBeVisible();
+  });
+
   test("visiteur : programme, budget, Biirbou pré-enregistré ; aucun appel à l'API @mobile", async ({ page }) => {
     const apiCalls: string[] = [];
     page.on("request", (request) => {

@@ -128,6 +128,10 @@
           "text": "Add, edit or delete an activity, tick off your checklist, invite your companions and share expenses."
         }
       },
+      "example": {
+        "caption": "A day from the sample trip, put together by Biirbou.",
+        "open": "See the whole sample trip"
+      },
       "cta": "Create my trip for free"
     },
     "copilot": {
