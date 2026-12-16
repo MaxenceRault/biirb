@@ -71,11 +71,10 @@
   "Landing": {
     "hero": {
       "label": "Bienvenue sur Biirb",
-      "eyebrow": "Votre compagnon de voyage",
-      "title": "Votre voyage est prêt ou pas, Biirb vous accompagne jusqu'au retour.",
-      "subtitle": "Inspirez-vous des récits, créez votre itinéraire et profitez de votre voyage avec votre copilote.",
+      "title": "Votre planning jour par jour en quelques minutes.",
+      "subtitle": "Composé à partir de vrais récits de voyageurs, puis Biirbou l'adapte avec vous sur place : pluie, fatigue, lieu fermé.",
       "free": "Gratuit, sans carte bancaire.",
-      "importSoon": "Bientôt : importez votre itinéraire déjà prêt (PDF, Excel, texte…)"
+      "importLink": "Voyage déjà organisé ? Importez-le (PDF, Excel, CSV)"
     },
     "angles": {
       "change": {
@@ -95,7 +94,7 @@
       "eyebrow": "S'inspirer",
       "title": "Partez sur les traces de ceux qui y sont allés",
       "text": "Des récits vrais, écrits par des voyageurs. Biirbou s'en sert pour composer votre planning.",
-      "destinations": "Destinations tendance",
+      "destinations": "Déjà racontées par des voyageurs",
       "archetypes": "Explorer par envie",
       "postCount": "{count, plural, one {# récit} other {# récits}}",
       "explore": "Découvrir tous les récits",
@@ -136,29 +135,17 @@
       "title": "Biirbou, votre copilote jusqu'au retour",
       "text": "Le planning n'est pas figé : quand le programme change, Biirbou s'adapte avec vous.",
       "features": {
-        "adapt": {
-          "title": "Adapter ma journée",
-          "text": "Pluie, fatigue, retard, lieu fermé : il réorganise la journée autour de ce que vous lui dites."
-        },
         "now": {
           "title": "Que faire maintenant ?",
           "text": "Une idée pour le temps libre qui reste, selon votre énergie et l'endroit où vous êtes, si vous choisissez de le partager."
-        },
-        "edit": {
-          "title": "Une alternative en un message",
-          "text": "Demandez-lui de changer une activité : vous acceptez ou refusez chaque proposition, et vous pouvez annuler."
         },
         "memory": {
           "title": "Il se souvient de l'essentiel",
           "text": "Allergie, rythme, mobilité : Biirbou garde en tête ce qui compte, pour tout le voyage."
         },
-        "group": {
-          "title": "Décidez ensemble",
-          "text": "Un planning partagé, à jour pour toute la bande : chacun voit les changements et les propositions de Biirbou."
-        },
         "budget": {
-          "title": "Le budget sous contrôle",
-          "text": "Biirbou connaît le budget prévu et dépensé ; les dépenses partagées font les comptes, même en plusieurs devises."
+          "title": "Il connaît votre budget",
+          "text": "Ses idées tiennent compte de ce qui est prévu et de ce qui est déjà dépensé."
         }
       },
       "honest": "Biirbou lit la météo des prochains jours, pas le trafic ni les fermetures en direct : vous lui dites ce qui change, il s'occupe du reste.",
@@ -220,7 +207,7 @@
       "steps": {
         "inspire": {
           "title": "S'inspirer",
-          "text": "Les récits et les destinations tendance de la communauté."
+          "text": "Les récits et les destinations de la communauté."
         },
         "prepare": {
           "title": "Préparer",
@@ -448,7 +435,7 @@
     "brand": "Biirb",
     "rights": "© 2026 Biirb. Tous droits réservés.",
     "patron": "Devenir mécène",
-    "patronPitch": "Biirb est gratuit : soutenez le projet",
+    "patronPitch": "Le planificateur est gratuit : un don aide à le garder ainsi.",
     "legal": {
       "terms": "CGU",
       "sales": "CGV",
@@ -1466,6 +1453,7 @@
     },
     "transport": {
       "links": {
+        "12306": "Trains en Chine",
         "interrail": "Pass pour les résidents en Europe",
         "eurail": "Pass pour les résidents hors d'Europe",
         "flixbus": "Bus longue distance",
@@ -1491,7 +1479,6 @@
         "jrpass": "Site officiel des JR",
         "korail": "Trains en Corée, Korail Pass",
         "thsr": "TGV de Taïwan",
-        "12306": "Trains en Chine",
         "irctc": "Trains en Inde",
         "amtrak": "Trains aux États-Unis",
         "viarail": "Trains au Canada",
@@ -2423,10 +2410,10 @@
         "searchPlaceholder": "Titre, description, auteur ou n° (ex. #12)…",
         "period": "Créés",
         "periods": {
-          "all": "depuis toujours",
           "7": "ces 7 derniers jours",
           "30": "ces 30 derniers jours",
-          "90": "ces 3 derniers mois"
+          "90": "ces 3 derniers mois",
+          "all": "depuis toujours"
         },
         "order": {
           "newest": "Plus récents d'abord",

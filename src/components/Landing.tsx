@@ -30,6 +30,8 @@ const sectionId = (section: LandingSection) => `landing-section-${section}`;
 const EXPLORE_HREF = "/explore";
 // Types les plus utilisés (liste déjà triée par le serveur) ; tous les autres sont sur la page Explorer.
 const LANDING_ARCHETYPES = 10;
+// Sous ce nombre, le compteur d'une destination montrerait le peu de récits plutôt que leur intérêt : nom seul.
+const MIN_SHOWN_POST_COUNT = 3;
 
 export async function LandingHero({ angle, photos }: { angle: LandingAngle | null; photos: { slug: string; photo_url: string }[] }) {
   const t = await getTranslations("Landing");
@@ -39,10 +41,6 @@ export async function LandingHero({ angle, photos }: { angle: LandingAngle | nul
     <HomeHero id={HERO_ID} photos={photos} label={t("hero.label")}>
       <TrackEvent event="landing_viewed" data={{ angle: angle ?? "default" }} />
       <div className="flex max-w-5xl flex-col items-center gap-4 text-center text-surface">
-        <p className="flex items-center gap-1.5 font-display text-label-lg text-surface/90">
-          <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-          {t("hero.eyebrow")}
-        </p>
         <h1 className="font-display text-display-lg-mobile text-balance md:text-display-lg">{t(`${copy}.title`)}</h1>
         <p className="max-w-2xl text-body-lg text-balance text-surface/90">{t(`${copy}.subtitle`)}</p>
 
@@ -58,11 +56,15 @@ export async function LandingHero({ angle, photos }: { angle: LandingAngle | nul
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <p className="text-label-md text-surface/80">{t("hero.free")}</p>
-          {/* L'import n'existe pas encore : annoncé, jamais cliquable. */}
-          <p className="flex items-center gap-1.5 rounded-full border border-surface/25 bg-ink/30 px-3 py-1 text-label-sm text-surface/85 backdrop-blur-sm">
-            <Icon name="clock" className="size-3.5 shrink-0" />
-            {t("hero.importSoon")}
-          </p>
+          {/* Voyage déjà organisé : l'import est dans le formulaire de création (« J'ai déjà mon voyage »). Lien discret, jamais un deuxième bouton corail. */}
+          <CreateTripLink
+            placement="hero_import"
+            className="flex items-center gap-1.5 rounded-full border border-surface/25 bg-ink/30 px-3 py-1 text-label-sm text-surface backdrop-blur-sm transition hover:bg-ink/50"
+          >
+            <Icon name="download" className="size-3.5 shrink-0 rotate-180" />
+            {t("hero.importLink")}
+            <Icon name="arrowBack" className="size-3.5 shrink-0 rotate-180" />
+          </CreateTripLink>
         </div>
       </div>
     </HomeHero>
@@ -194,7 +196,7 @@ async function Inspiration({
                     <Link href={placeHref({ country: countryCode })} className={filterChipClassName(false)}>
                       <span aria-hidden="true">{flagEmoji(countryCode)}</span>
                       {countryName(countryCode, locale)}
-                      <span className="text-ink-soft/70">{t("postCount", { count: postCount })}</span>
+                      {postCount >= MIN_SHOWN_POST_COUNT && <span className="text-ink-soft/70">{t("postCount", { count: postCount })}</span>}
                     </Link>
                   </li>
                 ))}
@@ -267,12 +269,10 @@ async function Planning() {
   );
 }
 
+// Seulement ce que la démo ne montre pas (adapter une journée, accepter une proposition y sont déjà) ; le partage et les dépenses sont présentés dans le bloc du pass.
 const COPILOT_FEATURES = [
-  { key: "adapt", icon: "refresh" },
   { key: "now", icon: "myLocation" },
-  { key: "edit", icon: "edit" },
   { key: "memory", icon: "bookmark" },
-  { key: "group", icon: "group" },
   { key: "budget", icon: "category" },
 ] as const satisfies readonly { key: string; icon: IconName }[];
 
@@ -284,7 +284,7 @@ async function Copilot() {
       <SectionHeader id="landing-copilot" eyebrow={t("eyebrow")} title={t("title")} text={t("text")} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <LandingCopilotDemo />
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-5">
           {COPILOT_FEATURES.map(({ key, icon }) => (
             <li key={key} className="flex gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
