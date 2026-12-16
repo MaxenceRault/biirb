@@ -73,7 +73,8 @@ async function SearchForm() {
           required
           className="w-full min-w-0 bg-transparent px-2 py-1 text-body-sm text-ink outline-none placeholder:text-ink-soft/60"
         />
-        <button type="submit" className={buttonClassName("sm", "h-8 shrink-0")}>
+        {/* Secondaire : le corail reste à l'action principale de la page. Fond blanc pour se détacher du champ. */}
+        <button type="submit" className={buttonClassName("sm", "h-8 shrink-0 bg-surface!", "secondary")}>
           <Icon name="search" className="size-4" />
           {t("search")}
         </button>

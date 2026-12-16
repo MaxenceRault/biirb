@@ -30,6 +30,42 @@ test.describe("Parcours dans l'interface", () => {
     }
   });
 
+  test("accueil, pub « voyage déjà organisé » : l'import devient l'action principale", async ({ page }) => {
+    await page.goto("/?angle=organized");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Votre voyage est déjà organisé ? Importez-le tel quel.");
+    const hero = page.getByRole("region", { name: "Bienvenue sur Biirb" });
+    await expect(hero.getByRole("link", { name: "Importer mon voyage gratuitement" })).toHaveAttribute("href", /view=register.*next=%2Fplanner%3Fnew%3D1/);
+    // Pas de lien d'import en double sous les boutons.
+    await expect(hero.getByRole("link", { name: /Voyage déjà organisé/ })).toHaveCount(0);
+    // Bloc mis en avant juste après le bandeau : la journée d'exemple.
+    await expect(page.locator("main section h2").first()).toHaveText("Votre planning en quelques minutes, sans payer");
+  });
+
+  test("accueil connecté : les récits restent, la présentation de Biirb disparaît", async ({ page, request }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Un voyage, un pass, toute la bande en profite." })).toBeVisible();
+    await expect(page.getByText("Gratuit, sans carte bancaire.")).toBeVisible();
+
+    const user = await createUser(request);
+    await login(page, user);
+    await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Partez sur les traces de ceux qui y sont allés" })).toBeVisible();
+    for (const title of ["Votre planning en quelques minutes, sans payer", "Biirbou, votre copilote jusqu'au retour", "Un voyage, un pass, toute la bande en profite."]) {
+      await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
+    }
+    await expect(page.getByText("Gratuit, sans carte bancaire.")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Blocs de la page" })).toHaveCount(0);
+  });
+
+  test("accueil sur téléphone : les récits avant les puces de navigation @mobile", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "ordre propre au téléphone");
+    await page.goto("/");
+    const recent = await page.getByRole("heading", { name: "Récits récents" }).boundingBox();
+    const archetypes = await page.getByRole("heading", { name: "Explorer par envie" }).boundingBox();
+    expect(recent!.y).toBeLessThan(archetypes!.y);
+  });
+
   test("barre d'onglets du bas sur téléphone, toujours visible, sans cacher le bas de la page @mobile", async ({ page, request }, testInfo) => {
     const tabs = page.getByRole("navigation", { name: "Onglets" });
     await page.goto("/");

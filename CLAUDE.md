@@ -151,7 +151,7 @@ src/
 │   ├── ProfileLink.tsx        # Liens vers le profil public d'un auteur (avatar et nom) : fil d'actualité, page d'un récit, commentaires
 │   ├── TripContextBar.tsx     # Barre destination · dates · type de récit (éditeur de récit + planificateur)
 │   ├── HomeHero.tsx           # Bannière de l'accueil : couvertures de récits en fondu derrière l'accroche (client)
-│   ├── Landing.tsx            # Sections de l'accueil : bandeau (h1 + CTA), s'inspirer, planifier gratuitement (une journée du voyage de démonstration, affichée par SimpleDay, lien vers /planner/demo), Biirbou, pass voyage, rappel ; ordre selon l'angle publicitaire ?angle= (lib/landing.ts)
+│   ├── Landing.tsx            # Sections de l'accueil : bandeau (h1 + CTA), s'inspirer, planifier gratuitement (une journée du voyage de démonstration, affichée par SimpleDay, lien vers /planner/demo), Biirbou, pass voyage, rappel ; ordre selon l'angle publicitaire ?angle= (lib/landing.ts : change, group, organized = import en action principale) ; connecté : bandeau et récits seulement (VisitorOnly)
 │   ├── SectionDots.tsx        # Points de navigation de l'accueil (client, grand écran) : un point par bloc, fixé à droite, bloc lu en corail, nom au survol, défilement au clic
 │   ├── StoryCarousel.tsx      # Carrousel des récits récents de l'accueil (client) : défilement natif (swipe, scroll-snap), flèches sur grand écran, sans défilement automatique
 │   ├── LandingCopilotDemo.tsx # Démo « Biirbou, ton copilote » de l'accueil (client) : Accepter / Refuser cliquables, Biirbou réfléchit puis répond (content ou déçu) comme dans le panneau du planning ; rien n'est envoyé, « Rejouer » remet la démo
@@ -162,6 +162,7 @@ src/
 │   ├── FeedFilterLink.tsx     # Lien de filtre du feed (type de récit, client) : ne remonte pas en haut de la page, revient au début du feed s'il est hors écran
 │   ├── BackToTop.tsx          # Bouton « Revenir en haut » de l'accueil (desktop, client : apparaît après défilement)
 │   ├── HomeShortcuts.tsx      # Raccourcis de la colonne de gauche : nouveau récit, planifier (client, connectés uniquement)
+│   ├── VisitorOnly.tsx        # Contenu réservé aux visiteurs (client, session du navigateur) : présentation de l'accueil, retirée pour un connecté ; jamais en haut de l'écran (rendu serveur pour tous)
 │   ├── NavbarLinks.tsx        # Liens principaux (page active), en ligne ou dans le menu mobile
 │   ├── NavbarMobileSearch.tsx # Loupe de la barre du haut (< md) : ouvre la recherche sous la barre (liens dans MobileTabBar)
 │   ├── MobileTabBar.tsx       # Barre d'onglets flottante en verre dépoli (écart avec les bords, coins xl, onglet actif : icône corail) en bas sur téléphone et dans l'app installée (< md, rendue par Navbar) : Accueil, Explorer, « + Planifier » au centre (bouton corail : carte « Nouveau voyage » ouverte, /planner?new=1), puis Mes voyages et Profil avec la photo de profil (connecté) ou Connexion ; la page garde sa place (globals.css), boutons flottants au-dessus (`above-tab-bar`)

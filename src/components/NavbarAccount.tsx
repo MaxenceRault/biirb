@@ -51,7 +51,7 @@ export function NavbarAccount() {
   const user = parseSessionUser(snapshot);
   if (!user) {
     return (
-      <LoginLink className={buttonClassName("sm", "max-md:hidden")}>
+      <LoginLink className={buttonClassName("sm", "max-md:hidden", "secondary")}>
         {t("login")}
       </LoginLink>
     );

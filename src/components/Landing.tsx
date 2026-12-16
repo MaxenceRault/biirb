@@ -9,6 +9,7 @@ import { SectionDots } from "@/components/SectionDots";
 import { StoryCarousel, type CarouselStory } from "@/components/StoryCarousel";
 import { SimpleDay } from "@/components/TripSimplePlan";
 import { TrackEvent } from "@/components/TrackEvent";
+import { VisitorOnly } from "@/components/VisitorOnly";
 import { Biirbou } from "@/components/ui/Biirbou";
 import { buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -39,6 +40,8 @@ const MIN_SHOWN_POST_COUNT = 3;
 export async function LandingHero({ angle, photos }: { angle: LandingAngle | null; photos: { slug: string; photo_url: string }[] }) {
   const t = await getTranslations("Landing");
   const copy = angle ? `angles.${angle}` : "hero";
+  // Pub « voyage déjà organisé » : l'import devient l'action principale (même formulaire de création), sans lien d'import en double.
+  const importFirst = angle === "organized";
 
   return (
     <HomeHero id={HERO_ID} photos={photos} label={t("hero.label")}>
@@ -49,8 +52,8 @@ export async function LandingHero({ angle, photos }: { angle: LandingAngle | nul
 
         <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
           <CreateTripLink placement="hero" className={buttonClassName("md", "w-full gap-2 sm:w-auto")}>
-            <Icon name="sparkles" className="size-4.5" />
-            {t("cta.create")}
+            <Icon name={importFirst ? "download" : "sparkles"} className={importFirst ? "size-4.5 rotate-180" : "size-4.5"} />
+            {t(importFirst ? "cta.import" : "cta.create")}
           </CreateTripLink>
           <Link href={EXPLORE_HREF} className={buttonClassName("md", "w-full gap-2 sm:w-auto", "inverse")}>
             <Icon name="book" className="size-4.5" />
@@ -58,16 +61,20 @@ export async function LandingHero({ angle, photos }: { angle: LandingAngle | nul
           </Link>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <p className="text-label-md text-surface/80">{t("hero.free")}</p>
+          <VisitorOnly>
+            <p className="text-label-md text-surface/80">{t("hero.free")}</p>
+          </VisitorOnly>
           {/* Voyage déjà organisé : l'import est dans le formulaire de création (« J'ai déjà mon voyage »). Lien discret, jamais un deuxième bouton corail. */}
-          <CreateTripLink
-            placement="hero_import"
-            className="flex items-center gap-1.5 rounded-full border border-surface/25 bg-ink/30 px-3 py-1 text-label-sm text-surface backdrop-blur-sm transition hover:bg-ink/50"
-          >
-            <Icon name="download" className="size-3.5 shrink-0 rotate-180" />
-            {t("hero.importLink")}
-            <Icon name="arrowBack" className="size-3.5 shrink-0 rotate-180" />
-          </CreateTripLink>
+          {!importFirst && (
+            <CreateTripLink
+              placement="hero_import"
+              className="flex items-center gap-1.5 rounded-full border border-surface/25 bg-ink/30 px-3 py-1 text-label-sm text-surface backdrop-blur-sm transition hover:bg-ink/50"
+            >
+              <Icon name="download" className="size-3.5 shrink-0 rotate-180" />
+              {t("hero.importLink")}
+              <Icon name="arrowBack" className="size-3.5 shrink-0 rotate-180" />
+            </CreateTripLink>
+          )}
         </div>
       </div>
     </HomeHero>
@@ -100,19 +107,25 @@ export async function LandingSections({
 
   return (
     <div className="mx-auto flex max-w-300 flex-col gap-16 px-4 md:gap-20 md:px-6">
-      {order.map((section) => (
+      {order.map((section) => {
         // scroll-mt : sous la barre de navigation fixe quand un point de navigation y mène.
-        <div key={section} id={sectionId(section)} className="scroll-mt-24">
-          {sections[section]}
-        </div>
-      ))}
-      <SectionDots
-        label={t("label")}
-        sections={[
-          { id: HERO_ID, label: t("hero") },
-          ...order.map((section) => ({ id: sectionId(section), label: t(section) })),
-        ]}
-      />
+        const block = (
+          <div key={section} id={sectionId(section)} className="scroll-mt-24">
+            {sections[section]}
+          </div>
+        );
+        // Connecté : les récits restent, la présentation de Biirb (qu'il connaît déjà) disparaît.
+        return section === "inspiration" ? block : <VisitorOnly key={section}>{block}</VisitorOnly>;
+      })}
+      <VisitorOnly>
+        <SectionDots
+          label={t("label")}
+          sections={[
+            { id: HERO_ID, label: t("hero") },
+            ...order.map((section) => ({ id: sectionId(section), label: t(section) })),
+          ]}
+        />
+      </VisitorOnly>
     </div>
   );
 }
@@ -219,7 +232,8 @@ async function Inspiration({
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        {/* Téléphone : les récits (ce qui donne envie) avant les puces de navigation. */}
+        <div className="order-first flex min-w-0 flex-col gap-4 lg:order-none">
           <h3 className="font-display text-label-lg text-ink">{t("recent")}</h3>
           <StoryCarousel stories={stories} />
           <div className="lg:hidden">
@@ -401,7 +415,8 @@ async function PassOffer({ offer }: { offer: LandingOffer }) {
           </ul>
         </Card>
       </div>
-      <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+      {/* Séparé des cartes : collé sous le prix, le bouton gratuit semblait acheter le pass. */}
+      <div className="mt-8 flex flex-col items-start gap-3 border-t border-line pt-6 sm:flex-row sm:items-center">
         <CreateTripLink placement="pass" className={buttonClassName("md", "gap-2")}>
           <Icon name="sparkles" className="size-4.5" />
           {t("cta")}
@@ -411,12 +426,6 @@ async function PassOffer({ offer }: { offer: LandingOffer }) {
     </section>
   );
 }
-
-const FINAL_STEPS = [
-  { key: "inspire", icon: "book" },
-  { key: "prepare", icon: "calendar" },
-  { key: "live", icon: "explore" },
-] as const satisfies readonly { key: string; icon: IconName }[];
 
 async function FinalCall() {
   const t = await getTranslations("Landing.final");
@@ -430,15 +439,6 @@ async function FinalCall() {
       <h2 id="landing-final" className="max-w-2xl font-display text-headline-xl-mobile text-balance md:text-headline-xl">
         {t("title")}
       </h2>
-      <ol className="grid w-full max-w-4xl gap-6 sm:grid-cols-3">
-        {FINAL_STEPS.map(({ key, icon }) => (
-          <li key={key} className="flex flex-col items-center gap-2">
-            <Icon name={icon} className="size-6 text-accent" />
-            <h3 className="font-display text-label-lg">{t(`steps.${key}.title`)}</h3>
-            <p className="text-body-sm text-surface/80">{t(`steps.${key}.text`)}</p>
-          </li>
-        ))}
-      </ol>
       <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
         <CreateTripLink placement="final" className={buttonClassName("md", "w-full gap-2 sm:w-auto")}>
           <Icon name="sparkles" className="size-4.5" />

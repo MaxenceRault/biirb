@@ -72,7 +72,7 @@
     "hero": {
       "label": "Bienvenue sur Biirb",
       "title": "Votre planning jour par jour en quelques minutes.",
-      "subtitle": "Composé à partir de vrais récits de voyageurs, puis Biirbou l'adapte avec vous sur place : pluie, fatigue, lieu fermé.",
+      "subtitle": "Composé à partir de vrais récits de voyageurs, puis votre copilote l'adapte avec vous sur place : pluie, fatigue, lieu fermé.",
       "free": "Gratuit, sans carte bancaire.",
       "importLink": "Voyage déjà organisé ? Importez-le (PDF, Excel, CSV)"
     },
@@ -84,10 +84,15 @@
       "group": {
         "title": "Un seul pass voyage pour toute la bande.",
         "subtitle": "Préparez le voyage gratuitement, invitez vos compagnons : un seul achat débloque Biirbou en grand pour tout le groupe."
+      },
+      "organized": {
+        "title": "Votre voyage est déjà organisé ? Importez-le tel quel.",
+        "subtitle": "PDF, Excel ou CSV : vos réservations deviennent un planning jour par jour, que votre copilote adapte avec vous sur place."
       }
     },
     "cta": {
       "create": "Créer mon voyage gratuitement",
+      "import": "Importer mon voyage gratuitement",
       "explore": "Explorer les récits"
     },
     "inspiration": {
@@ -207,21 +212,7 @@
       "how": "Vous l'achetez depuis votre voyage, seulement si vous en avez besoin."
     },
     "final": {
-      "title": "Inspirez-vous, préparez, profitez : Biirb vous accompagne jusqu'au retour.",
-      "steps": {
-        "inspire": {
-          "title": "S'inspirer",
-          "text": "Les récits et les destinations de la communauté."
-        },
-        "prepare": {
-          "title": "Préparer",
-          "text": "Un planning gratuit, composé par Biirbou et modifiable à volonté."
-        },
-        "live": {
-          "title": "Vivre",
-          "text": "Biirbou, le partage et les dépenses du groupe pendant le séjour."
-        }
-      },
+      "title": "Votre prochain voyage commence ici.",
       "cta": "Créer mon voyage gratuitement",
       "explore": "Explorer les récits"
     },

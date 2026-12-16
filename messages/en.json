@@ -72,7 +72,7 @@
     "hero": {
       "label": "Welcome to Biirb",
       "title": "Your day-by-day schedule in a few minutes.",
-      "subtitle": "Built from real travellers' stories, then Biirbou adapts it with you on the spot: rain, fatigue, closed venue.",
+      "subtitle": "Built from real travellers' stories, then your co-pilot adapts it with you on the spot: rain, fatigue, closed venue.",
       "free": "Free, no credit card needed.",
       "importLink": "Trip already planned? Import it (PDF, Excel, CSV)"
     },
@@ -84,10 +84,15 @@
       "group": {
         "title": "One trip pass for the whole group.",
         "subtitle": "Plan the trip for free, invite your companions: a single purchase unlocks Biirbou in full for the whole group."
+      },
+      "organized": {
+        "title": "Your trip is already planned? Import it as it is.",
+        "subtitle": "PDF, Excel or CSV: your bookings become a day-by-day schedule that your co-pilot adapts with you on the spot."
       }
     },
     "cta": {
       "create": "Create my trip for free",
+      "import": "Import my trip for free",
       "explore": "Explore stories"
     },
     "inspiration": {
@@ -207,21 +212,7 @@
       "how": "You buy it from your trip, only if you need it."
     },
     "final": {
-      "title": "Get inspired, plan, enjoy: Biirb is with you until you're home.",
-      "steps": {
-        "inspire": {
-          "title": "Get inspired",
-          "text": "The community's stories and destinations."
-        },
-        "prepare": {
-          "title": "Plan",
-          "text": "A free schedule, built by Biirbou and editable as much as you like."
-        },
-        "live": {
-          "title": "Live it",
-          "text": "Biirbou, sharing and group expenses during the stay."
-        }
-      },
+      "title": "Your next trip starts here.",
       "cta": "Create my trip for free",
       "explore": "Explore stories"
     },

@@ -43,8 +43,9 @@ export function HomeHero({
           className={`-z-10 object-cover transition-opacity duration-1000 ${position === index ? "opacity-100" : "opacity-0"}`}
         />
       ))}
-      {/* Plus sombre en bas : les boutons restent lisibles sur toutes les photos. */}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-b from-ink/45 via-ink/50 to-ink/75" />
+      {/* Plus sombre en bas : les boutons restent lisibles sur toutes les photos. Plus dense sur téléphone : le titre couvre
+          presque toute la photo, et une couverture peut contenir du texte (carte, panneau) qui concurrence le titre. */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-b from-ink/60 via-ink/65 to-ink/80 md:from-ink/45 md:via-ink/50 md:to-ink/75" />
       {children}
     </section>
   );
