@@ -1,7 +1,7 @@
 // Angles des pages d'arrivée (publicités Instagram, Facebook, TikTok) : /?angle=<angle>.
 // Un angle ne change que l'accroche du bandeau et la section mise en avant juste après : mêmes composants, aucun doublon.
-// organized (« ton voyage est déjà organisé ? ») repose sur l'import d'un itinéraire, pas encore disponible :
-// il n'est pas activé tant que l'import n'existe pas (l'adresse retombe sur l'accueil normal).
+// organized (« ton voyage est déjà organisé ? ») : l'import existe, mais l'angle n'a pas encore son accroche
+// (l'adresse retombe sur l'accueil normal, qui propose l'import sous ses boutons).
 export const LANDING_ANGLES = ["change", "group"] as const;
 export type LandingAngle = (typeof LANDING_ANGLES)[number];
 

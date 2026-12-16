@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { auth, createTrip, createUser, day, expectNoHorizontalScroll, login } from "./support";
+import { auth, createPost, createTrip, createUser, day, expectNoHorizontalScroll, login, sql } from "./support";
 
 test.describe("Parcours dans l'interface", () => {
   test("accueil et Explorer s'affichent sans défilement horizontal @mobile", async ({ page }) => {
@@ -8,6 +8,26 @@ test.describe("Parcours dans l'interface", () => {
     await expectNoHorizontalScroll(page);
     await page.goto("/explore");
     await expectNoHorizontalScroll(page);
+  });
+
+  test("accueil : l'import est proposé aux voyages déjà organisés, pas de compteur sous 3 récits", async ({ page, request }) => {
+    // Deux récits en Islande : la destination remonte dans la liste, mais « 2 récits » montrerait surtout le peu de récits.
+    const user = await createUser(request);
+    for (const title of ["Récit de test en Islande", "Second récit de test en Islande"]) {
+      const post = await createPost(request, user, title);
+      await sql("update post set destination_country_code = 'IS' where id = $1", [post.id]);
+    }
+
+    await page.goto("/");
+    // Visiteur : l'import est dans le formulaire de création, après l'inscription.
+    await expect(page.getByRole("link", { name: /Voyage déjà organisé \? Importez-le/ })).toHaveAttribute("href", /view=register.*next=%2Fplanner%3Fnew%3D1/);
+    await expect(page.getByText(/Bientôt/)).toHaveCount(0);
+
+    const destinations = page.getByRole("navigation", { name: "Déjà racontées par des voyageurs" });
+    await expect(destinations.getByRole("link", { name: "Islande", exact: true })).toBeVisible();
+    for (const count of await destinations.getByText(/\d+ récits?/).allTextContents()) {
+      expect(Number.parseInt(count, 10)).toBeGreaterThanOrEqual(3);
+    }
   });
 
   test("barre d'onglets du bas sur téléphone, toujours visible, sans cacher le bas de la page @mobile", async ({ page, request }, testInfo) => {

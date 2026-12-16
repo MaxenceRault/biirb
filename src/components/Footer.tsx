@@ -22,7 +22,7 @@ export async function Footer() {
 
         <div className="flex flex-col items-center gap-2 sm:ml-auto sm:flex-row">
           <span className="text-body-sm text-ink-soft">{t("patronPitch")}</span>
-          <Link href="/patron" className={buttonClassName("sm", "gap-1.5")}>
+          <Link href="/patron" className={buttonClassName("sm", "gap-1.5", "secondary")}>
             <Icon name="heartFilled" className="size-4" />
             {t("patron")}
           </Link>
