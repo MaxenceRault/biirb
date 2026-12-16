@@ -7,6 +7,7 @@ import { InstallAppButton } from "@/components/InstallAppButton";
 import { LandingCopilotDemo } from "@/components/LandingCopilotDemo";
 import { SectionDots } from "@/components/SectionDots";
 import { StoryCarousel, type CarouselStory } from "@/components/StoryCarousel";
+import { SimpleDay } from "@/components/TripSimplePlan";
 import { TrackEvent } from "@/components/TrackEvent";
 import { Biirbou } from "@/components/ui/Biirbou";
 import { buttonClassName } from "@/components/ui/Button";
@@ -14,8 +15,10 @@ import { Card } from "@/components/ui/Card";
 import { filterChipClassName } from "@/components/ui/FilterChip";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { countryName, flagEmoji, placeHref } from "@/lib/country";
+import { DEMO_ITEMS, demoDates } from "@/lib/demoTrip";
 import { landingSections, type LandingAngle, type LandingSection } from "@/lib/landing";
 import type { Archetype, TrendingDestination } from "@/lib/posts";
+import { addDays } from "@/lib/tripDates";
 import { TRIP_MAX_DAYS, TRIP_MAX_DESTINATIONS } from "@/schemas/trip.schema";
 import { TRIP_MAX_TRAVELERS } from "@/schemas/trip-share.schema";
 
@@ -124,15 +127,18 @@ function SectionHeader({ id, eyebrow, title, text }: { id: string; eyebrow?: Rea
   );
 }
 
-function FeatureCard({ icon, title, text }: { icon: IconName; title: string; text: string }) {
+// Une fonction ou une étape présentée à côté d'une démonstration (Préparer, Biirbou).
+function FeatureItem({ icon, title, text }: { icon: IconName; title: string; text: string }) {
   return (
-    <Card className="flex h-full flex-col gap-3 p-6 shadow-xs">
-      <span className="flex size-10 items-center justify-center rounded-lg bg-accent/10 text-accent">
-        <Icon name={icon} className="size-5" />
+    <div className="flex gap-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+        <Icon name={icon} className="size-4.5" />
       </span>
-      <h3 className="font-display text-headline-sm text-ink">{title}</h3>
-      <p className="text-body-md text-ink-soft">{text}</p>
-    </Card>
+      <div className="flex flex-col gap-0.5">
+        <h3 className="font-display text-label-lg text-ink">{title}</h3>
+        <p className="text-body-sm text-ink-soft">{text}</p>
+      </div>
+    </div>
   );
 }
 
@@ -232,9 +238,23 @@ const PLANNING_STEPS = [
   { key: "adjust", icon: "edit" },
 ] as const satisfies readonly { key: string; icon: IconName }[];
 
+// Journée du voyage de démonstration montrée sur l'accueil (index dans DEMO_ITEMS) : le planning se voit avant l'inscription.
+const EXAMPLE_DAY = 1;
+
 async function Planning() {
   const t = await getTranslations("Landing.planning");
+  const demo = await getTranslations("TripDemo");
   const values = { destinations: TRIP_MAX_DESTINATIONS, months: Math.floor(TRIP_MAX_DAYS / 30), travelers: TRIP_MAX_TRAVELERS };
+  // Mêmes dates que la page de démonstration (départ dans un mois) : la page est déjà dynamique (connection()).
+  const day = addDays(demoDates(new Date()).startDate, EXAMPLE_DAY);
+  const items = DEMO_ITEMS.filter((item) => item.day === EXAMPLE_DAY).map((item, index) => ({
+    id: index + 1,
+    start_time: item.time,
+    duration_minutes: item.duration,
+    title: demo(`items.${item.key}`),
+    category: item.category,
+    pinned: false,
+  }));
 
   return (
     <section aria-labelledby="landing-planning">
@@ -249,16 +269,26 @@ async function Planning() {
         title={t("title")}
         text={t("text")}
       />
-      <ol className="mb-8 grid gap-4 md:grid-cols-3">
-        {PLANNING_STEPS.map(({ key, icon }, position) => (
-          <li key={key} className="relative">
-            <span aria-hidden="true" className="absolute top-5 right-6 font-display text-headline-xl text-line">
-              {position + 1}
-            </span>
-            <FeatureCard icon={icon} title={t(`steps.${key}.title`)} text={t(`steps.${key}.text`, values)} />
-          </li>
-        ))}
-      </ol>
+      <div className="mb-8 grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        {/* Montrer plutôt que décrire : une vraie journée, affichée comme dans le planning (même composant). */}
+        <figure className="flex min-w-0 flex-col gap-2">
+          <SimpleDay number={EXAMPLE_DAY + 1} day={day} items={items} />
+          <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-body-sm text-ink-soft">
+            {t("example.caption")}
+            <Link href="/planner/demo" className="flex items-center gap-1.5 font-display text-label-md text-ink hover:underline">
+              {t("example.open")}
+              <Icon name="arrowBack" className="size-3.5 rotate-180" />
+            </Link>
+          </figcaption>
+        </figure>
+        <ol className="grid gap-5">
+          {PLANNING_STEPS.map(({ key, icon }) => (
+            <li key={key}>
+              <FeatureItem icon={icon} title={t(`steps.${key}.title`)} text={t(`steps.${key}.text`, values)} />
+            </li>
+          ))}
+        </ol>
+      </div>
       <CreateTripLink placement="planning" className={buttonClassName("md", "gap-2")}>
         <Icon name="sparkles" className="size-4.5" />
         {t("cta")}
@@ -286,14 +316,8 @@ async function Copilot() {
         <LandingCopilotDemo />
         <ul className="grid gap-4 sm:grid-cols-2">
           {COPILOT_FEATURES.map(({ key, icon }) => (
-            <li key={key} className="flex gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
-                <Icon name={icon} className="size-4.5" />
-              </span>
-              <div className="flex flex-col gap-0.5">
-                <h3 className="font-display text-label-lg text-ink">{t(`features.${key}.title`)}</h3>
-                <p className="text-body-sm text-ink-soft">{t(`features.${key}.text`)}</p>
-              </div>
+            <li key={key}>
+              <FeatureItem icon={icon} title={t(`features.${key}.title`)} text={t(`features.${key}.text`)} />
             </li>
           ))}
         </ul>

@@ -129,6 +129,10 @@
           "text": "Ajoutez, modifiez ou supprimez une activité, cochez votre checklist, invitez vos compagnons et partagez les dépenses."
         }
       },
+      "example": {
+        "caption": "Une journée du voyage d'exemple, composée par Biirbou.",
+        "open": "Voir tout le voyage d'exemple"
+      },
       "cta": "Créer mon voyage gratuitement"
     },
     "copilot": {
