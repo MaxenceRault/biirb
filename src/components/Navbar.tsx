@@ -10,6 +10,7 @@ import { NavbarAccount } from "@/components/NavbarAccount";
 import { NavbarLinks } from "@/components/NavbarLinks";
 import { NavbarMobileSearch } from "@/components/NavbarMobileSearch";
 import { MobileTabBar } from "@/components/MobileTabBar";
+import { FIELD_TOUCH_TEXT_CLASS_NAME } from "@/components/ui/Input";
 
 export async function Navbar() {
   const t = await getTranslations("Navbar");
@@ -71,7 +72,7 @@ async function SearchForm() {
           minLength={2}
           maxLength={100}
           required
-          className="w-full min-w-0 bg-transparent px-2 py-1 text-body-sm text-ink outline-none placeholder:text-ink-soft/60"
+          className={`w-full min-w-0 bg-transparent px-2 py-1 text-body-sm ${FIELD_TOUCH_TEXT_CLASS_NAME} text-ink outline-none placeholder:text-ink-soft/60`}
         />
         <button type="submit" className={buttonClassName("sm", "h-8 shrink-0")}>
           <Icon name="search" className="size-4" />
