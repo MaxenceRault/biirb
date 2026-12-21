@@ -9,6 +9,7 @@ import { FormError } from "@/components/ui/FormError";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { Archetype } from "@/lib/posts";
 import { usePlaceSearch, type Place } from "@/client/hooks/usePlaceSearch";
+import { FIELD_TOUCH_TEXT_CLASS_NAME } from "@/components/ui/Input";
 
 type TripContextBarProps = {
   idPrefix: string;
@@ -24,7 +25,7 @@ type TripContextBarProps = {
 };
 
 const CONTEXT_INPUT_CLASS_NAME =
-  "w-full min-w-0 bg-transparent text-body-md font-medium text-ink placeholder:text-ink-soft/50 focus:outline-none";
+  `w-full min-w-0 bg-transparent text-body-md ${FIELD_TOUCH_TEXT_CLASS_NAME} font-medium text-ink placeholder:text-ink-soft/50 focus:outline-none`;
 
 // Partagée par l'éditeur de récit et le planificateur ; les champs partent avec le formulaire parent.
 export function TripContextBar({ idPrefix, archetypes, maxDays, disablePast, maxDestinations, maxTravelers, initial }: TripContextBarProps) {

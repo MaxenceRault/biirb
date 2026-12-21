@@ -6,6 +6,7 @@ import { FeedFilterLink } from "@/components/FeedFilterLink";
 import { Icon } from "@/components/ui/Icon";
 import { SEGMENTED_TRACK_CLASS_NAME, segmentClassName } from "@/components/ui/segmented";
 import { exploreHref, FEED_SORTS, type FeedSort } from "@/lib/posts";
+import { FIELD_TOUCH_TEXT_CLASS_NAME } from "@/components/ui/Input";
 
 // Tri du fil d'Explorer : onglets sur tablette et ordinateur, liste native sur téléphone (compacte, au pouce). Le type de
 // récit choisi est gardé.
@@ -23,7 +24,7 @@ export function FeedSortControl({ sort, archetype }: { sort: FeedSort; archetype
           id="feed-sort"
           value={sort}
           onChange={(event) => router.push(exploreHref({ archetype, sort: event.target.value as FeedSort }), { scroll: false })}
-          className="h-10 w-full appearance-none rounded-lg border border-line bg-surface pr-9 pl-3 font-display text-label-lg text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none"
+          className={`h-10 w-full appearance-none rounded-lg border border-line bg-surface pr-9 pl-3 font-display text-label-lg ${FIELD_TOUCH_TEXT_CLASS_NAME} text-ink focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none`}
         >
           {FEED_SORTS.map((value) => (
             <option key={value} value={value}>

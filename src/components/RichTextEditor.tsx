@@ -11,6 +11,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { RICH_TEXT_CLASS_NAME } from "@/components/PostBody";
 import { BODY_FONT_SIZES, BODY_PHOTO_MAX, BODY_PHOTO_MAX_BYTES, BODY_UPLOAD_PREFIX } from "@/schemas/post.schema";
 import { shrinkPhoto } from "@/client/photo";
+import { FIELD_TOUCH_TEXT_CLASS_NAME } from "@/components/ui/Input";
 
 export type RichTextPayload = { body: string; photos: File[] };
 // replaceContent : remplace tout le texte (premier jet de Biirbou), photos insérées comprises.
@@ -155,7 +156,7 @@ export function RichTextEditor({
               event.currentTarget.blur();
               setFontSize(editor, event.currentTarget.value);
             }}
-            className="h-9 rounded-lg bg-transparent font-display text-label-md text-ink focus:outline-none"
+            className={`h-9 rounded-lg bg-transparent font-display text-label-md ${FIELD_TOUCH_TEXT_CLASS_NAME} text-ink focus:outline-none`}
           >
             <option value="">{t("sizes.normal")}</option>
             {BODY_FONT_SIZES.map((size) => (
@@ -181,7 +182,7 @@ export function RichTextEditor({
               event.currentTarget.blur();
               if (LAYOUTS.includes(layout)) editor.chain().focus().insertContent(layoutContent(layout, tt)).run();
             }}
-            className="h-9 rounded-lg bg-transparent font-display text-label-md text-ink focus:outline-none"
+            className={`h-9 rounded-lg bg-transparent font-display text-label-md ${FIELD_TOUCH_TEXT_CLASS_NAME} text-ink focus:outline-none`}
           >
             <option value="">{t("layouts.placeholder")}</option>
             {LAYOUTS.map((layout) => (

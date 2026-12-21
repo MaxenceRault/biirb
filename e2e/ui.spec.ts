@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { auth, createPost, createTrip, createUser, day, expectNoHorizontalScroll, login, sql } from "./support";
 
 test.describe("Parcours dans l'interface", () => {
@@ -99,6 +99,20 @@ test.describe("Parcours dans l'interface", () => {
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await page.waitForURL((url) => url.pathname === "/");
     await expect(tabs.getByRole("link", { name: "Connexion" })).toBeVisible();
+  });
+
+  test("champs en 16 px sur écran tactile : pas de zoom d'iOS à l'ouverture du clavier @mobile", async ({ page, request }, testInfo) => {
+    const fontSize = (locator: Locator) => locator.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    // Ordinateur : taille de texte inchangée (14 px).
+    const expected = testInfo.project.name === "mobile" ? 16 : 14;
+    await page.goto("/login");
+    expect(await fontSize(page.locator("#login-email"))).toBe(expected);
+    const user = await createUser(request);
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.goto(`/planner/${tripId}`);
+    await page.getByRole("button", { name: "Discuter avec Biirbou" }).first().click();
+    expect(await fontSize(page.getByLabel("Message pour Biirbou"))).toBe(expected);
   });
 
   test("page d'un voyage : fresque, compte à rebours, planning avec heures de fin @mobile", async ({ page, request }) => {
