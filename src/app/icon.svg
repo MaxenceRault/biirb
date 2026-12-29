@@ -1,21 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Favicon : trait encre, mais clair (color-canvas) quand le navigateur est en thème sombre, sinon invisible dans l'onglet. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <!-- Favicon : oiseau foncé, mais clair (color-canvas) quand le navigateur est en thème sombre, sinon invisible dans l'onglet. -->
   <style>
-    .line { stroke: #1a202c; }
-    .dot { fill: #1a202c; }
+    .bird { fill: #20232b; }
     @media (prefers-color-scheme: dark) {
-      .line { stroke: #f8f9fa; }
-      .dot { fill: #f8f9fa; }
+      .bird { fill: #f8f9fa; }
     }
   </style>
-  <g transform="translate(0 2)">
-    <!-- Oiseau : tête et dos, puis poitrine, en trait épais encre (token color-ink de globals.css). -->
-    <g class="line" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M46 18.5 A11 11 0 0 0 27.7 20.2 C 24 31 18 42 7 48"/>
-      <path d="M46 29.5 C 45 41 30 49 7 48"/>
-    </g>
-    <circle class="dot" cx="39" cy="23" r="2.6"/>
-    <!-- Bec : flèche de navigation GPS, couleur accent du site (token color-accent de globals.css). -->
-    <path d="M62.5 24 L50.5 18.5 L54.5 24 L50.5 29.5 Z" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="1.5" stroke-linejoin="round"/>
-  </g>
+  <path class="bird" fill-rule="evenodd" d="M22 30C44 33 65 46 79 66L84 47C87 35 96 29 107 30C116 30 123 35 126 43L112 49C110 75 96 98 72 110C55 119 35 121 15 115L47 91C34 77 25 58 22 30ZM108 39A3.5 3.5 0 1 0 108 46A3.5 3.5 0 1 0 108 39Z"/>
+  <path fill="#eb6465" d="M128 43L145 48L128 56L119 51Z"/>
 </svg>

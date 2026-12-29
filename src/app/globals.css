@@ -11,7 +11,9 @@
   --color-line: rgb(55 71 79 / 0.12); /* bordures fines */
   --color-accent: #ff5a5f; /* actions principales uniquement, jamais en grand fond */
   --color-on-accent: #ffffff; /* texte posé sur l'accent */
-  --color-logo: #868e96; /* gris doux : « z » de Biirbou endormi (le logo est en encre, color-ink) */
+  --color-logo: #868e96; /* gris doux : « z » de Biirbou endormi (le logo a ses couleurs : logo-ink, logo-beak) */
+  --color-logo-ink: #20232b; /* oiseau du logo */
+  --color-logo-beak: #eb6465; /* bec du logo */
   --color-error: #ba1a1a;
   /* Cases de la vue Tableau et des PDF (fond pâle + bande foncée) : clés de TRIP_ITEM_COLORS, valeurs reprises dans src/server/tripPdf.ts */
   --color-cell-coral: #ffe1dc;
