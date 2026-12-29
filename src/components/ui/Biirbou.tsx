@@ -32,7 +32,7 @@ const FRECKLES = [
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
-// Mascotte de Biirbou : hibou en œuf dessiné au trait encre comme le logo (intérieur blanc), yeux-points avec reflet,
+// Mascotte de Biirbou : hibou en œuf dessiné au trait encre (intérieur blanc), yeux-points avec reflet,
 // joues en points, bec en flèche GPS et écharpe nouée à l'accent ; partout le même, jamais d'autres couleurs.
 // Décoratif : son nom est toujours écrit à côté. Animations en SVG + Motion, aucune si l'utilisateur les réduit,
 // en pause quand l'onglet n'est pas visible.
@@ -215,7 +215,7 @@ export function Biirbou({
           animate={ruffles > 0 && !reduce ? { rotate: [0, -7, 6, -4, 2, 0] } : { rotate: 0 }}
           transition={{ duration: 0.7, ease: "easeInOut" }}
         >
-        {/* Corps en œuf au trait, comme le logo ; rempli de blanc pour rester lisible sur une photo ou du contenu. */}
+        {/* Corps en œuf au trait ; rempli de blanc pour rester lisible sur une photo ou du contenu. */}
         <g strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-ink">
           <path
             d="M24 55.5 C 15 52.5 11 44.5 11 35.5 C 11 23 15.5 14.5 21.5 11.5 C 24 14.5 27 16 32 16 C 37 16 40 14.5 42.5 11.5 C 48.5 14.5 53 23 53 35.5 C 53 44.5 49 52.5 40 55.5"
@@ -251,7 +251,7 @@ export function Biirbou({
         {FRECKLES.map(([cx, cy]) => (
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="0.95" className="fill-accent opacity-85" />
         ))}
-        {/* Bec : la flèche GPS du logo, pointée vers le bas. */}
+        {/* Bec : une flèche GPS, pointée vers le bas. */}
         <path d="M32 40 L28.5 33.5 L32 35.97 L35.5 33.5 Z" strokeWidth="1.3" strokeLinejoin="round" className="fill-accent stroke-accent" />
         {/* Écharpe de voyage nouée sur le côté ; les pans flottent doucement tant qu'il est éveillé. */}
         <g fill="none" strokeLinecap="round" className="stroke-accent">
