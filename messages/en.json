@@ -71,18 +71,36 @@
   "Landing": {
     "hero": {
       "label": "Welcome to Biirb",
-      "title": "Your day-by-day schedule in a few minutes.",
+      "eyebrow": "Free trip planner",
+      "title": "Your day-by-day schedule <accent>in a few minutes.</accent>",
       "subtitle": "Built from real travellers' stories, then Biirbou adapts it with you on the spot: rain, fatigue, closed venue.",
       "free": "Free, no credit card needed.",
-      "importLink": "Trip already planned? Import it (PDF, Excel, CSV)"
+      "importLink": "Trip already planned? Import it (PDF, Excel, CSV)",
+      "demo": "See a sample trip",
+      "card": {
+        "label": "Example: a suggestion from Biirbou during a trip",
+        "status": "Biirbou adapts your day",
+        "day": "Day 2 · Lisbon",
+        "example": "Example",
+        "message": "“It's raining this afternoon: I'm swapping the walk along the Tagus for the <mark>MAAT</mark>, just next door, and keeping dinner.”",
+        "accept": "Accept",
+        "accepted": "Added to the schedule",
+        "open": "See the sample trip"
+      },
+      "points": {
+        "label": "Why Biirb",
+        "free": "Free, no credit card needed",
+        "stories": "Built from real stories",
+        "approve": "Nothing changes without your OK"
+      }
     },
     "angles": {
       "change": {
-        "title": "Plans changed? Biirbou is with you during your trip.",
+        "title": "Plans changed? <accent>Biirbou is with you during your trip.</accent>",
         "subtitle": "Rain, fatigue, delay, closed venue: tell it what's happening, it reorganises your day and you approve."
       },
       "group": {
-        "title": "One trip pass for the whole group.",
+        "title": "One trip pass <accent>for the whole group.</accent>",
         "subtitle": "Plan the trip for free, invite your companions: a single purchase unlocks Biirbou in full for the whole group."
       }
     },

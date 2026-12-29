@@ -689,15 +689,3 @@ export async function findTrendingCountries(limit: number): Promise<{ country_co
   );
   return rows;
 }
-
-export type CoverPhoto = { slug: string; photo_url: string };
-
-// Couvertures de posts visibles tirées au hasard (bannière de l'accueil).
-export async function findRandomCoverPhotos(limit: number): Promise<CoverPhoto[]> {
-  const db = await getDb();
-  const { rows } = await db.query<CoverPhoto>(
-    "select slug, photo_url from post where not is_hidden order by random() limit $1",
-    [limit],
-  );
-  return rows;
-}

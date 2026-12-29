@@ -31,46 +31,69 @@ const sectionId = (section: LandingSection) => `landing-section-${section}`;
 
 // Tous les récits, filtres et recherche : page Explorer.
 const EXPLORE_HREF = "/explore";
+// Voyage d'exemple consultable sans compte.
+const DEMO_HREF = "/planner/demo";
 // Types les plus utilisés (liste déjà triée par le serveur) ; tous les autres sont sur la page Explorer.
 const LANDING_ARCHETYPES = 10;
 // Sous ce nombre, le compteur d'une destination montrerait le peu de récits plutôt que leur intérêt : nom seul.
 const MIN_SHOWN_POST_COUNT = 3;
 
-export async function LandingHero({ angle, photos }: { angle: LandingAngle | null; photos: { slug: string; photo_url: string }[] }) {
+// Bandeau d'arrivée sur le dégradé clair de la charte (lueur corail) : accroche, actions, exemple de Biirbou, points clés.
+export async function LandingHero({ angle }: { angle: LandingAngle | null }) {
   const t = await getTranslations("Landing");
   const copy = angle ? `angles.${angle}` : "hero";
+  const points = [
+    { key: "free", icon: "check" },
+    { key: "stories", icon: "book" },
+    { key: "approve", icon: "shield" },
+  ] as const;
 
   return (
-    <HomeHero id={HERO_ID} photos={photos} label={t("hero.label")}>
+    <section id={HERO_ID} aria-label={t("hero.label")} className="scroll-mt-24">
       <TrackEvent event="landing_viewed" data={{ angle: angle ?? "default" }} />
-      <div className="flex max-w-5xl flex-col items-center gap-4 text-center text-surface">
-        <h1 className="font-display text-display-lg-mobile text-balance md:text-display-lg">{t(`${copy}.title`)}</h1>
-        <p className="max-w-2xl text-body-lg text-balance text-surface/90">{t(`${copy}.subtitle`)}</p>
-
-        <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
-          <CreateTripLink placement="hero" className={buttonClassName("md", "w-full gap-2 sm:w-auto")}>
-            <Icon name="sparkles" className="size-4.5" />
-            {t("cta.create")}
-          </CreateTripLink>
-          <Link href={EXPLORE_HREF} className={buttonClassName("md", "w-full gap-2 sm:w-auto", "inverse")}>
-            <Icon name="book" className="size-4.5" />
-            {t("cta.explore")}
-          </Link>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <p className="text-label-md text-surface/80">{t("hero.free")}</p>
-          {/* Voyage déjà organisé : l'import est dans le formulaire de création (« J'ai déjà mon voyage »). Lien discret, jamais un deuxième bouton corail. */}
-          <CreateTripLink
-            placement="hero_import"
-            className="flex items-center gap-1.5 rounded-full border border-surface/25 bg-ink/30 px-3 py-1 text-label-sm text-surface backdrop-blur-sm transition hover:bg-ink/50"
-          >
-            <Icon name="download" className="size-3.5 shrink-0 rotate-180" />
-            {t("hero.importLink")}
-            <Icon name="arrowBack" className="size-3.5 shrink-0 rotate-180" />
-          </CreateTripLink>
-        </div>
-      </div>
-    </HomeHero>
+      <HomeHero
+        intro={
+          <>
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-label-sm text-ink">
+              <Icon name="sparkles" className="size-3.5" />
+              {t("hero.eyebrow")}
+            </p>
+            <h1 className="font-display text-display-lg-mobile text-balance text-ink md:text-display-lg">
+              {t.rich(`${copy}.title`, { accent: (chunks) => <span className="block text-accent">{chunks}</span> })}
+            </h1>
+            <p className="max-w-xl text-body-xl text-pretty text-ink-soft">{t(`${copy}.subtitle`)}</p>
+            <div className="mt-2 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+              <CreateTripLink placement="hero" className={buttonClassName("md", "w-full gap-2 sm:w-auto")}>
+                <Icon name="sparkles" className="size-4.5" />
+                {t("cta.create")}
+              </CreateTripLink>
+              <Link href={DEMO_HREF} className={buttonClassName("md", "w-full gap-2 sm:w-auto", "secondary")}>
+                <Icon name="calendar" className="size-4.5" />
+                {t("hero.demo")}
+              </Link>
+            </div>
+            {/* Voyage déjà organisé : l'import est dans le formulaire de création (« J'ai déjà mon voyage »). Lien discret, jamais un deuxième bouton corail. */}
+            <CreateTripLink
+              placement="hero_import"
+              className="text-label-md text-balance text-ink-soft underline decoration-ink/25 underline-offset-4 transition hover:text-ink hover:decoration-ink"
+            >
+              <Icon name="download" className="mr-1.5 inline size-4 rotate-180 align-[-3px]" />
+              {t("hero.importLink")}
+            </CreateTripLink>
+          </>
+        }
+        points={
+          <ul aria-label={t("hero.points.label")} className="flex flex-col items-center gap-x-10 gap-y-3 sm:flex-row sm:flex-wrap sm:justify-center">
+            {points.map(({ key, icon }) => (
+              <li key={key} className="flex items-center gap-2 font-display text-label-md text-ink">
+                <Icon name={icon} className="size-4.5 text-ink-soft" />
+                {t(`hero.points.${key}`)}
+              </li>
+            ))}
+          </ul>
+        }
+      />
+    </section>
   );
 }
 
@@ -277,7 +300,7 @@ async function Planning() {
           <SimpleDay number={EXAMPLE_DAY + 1} day={day} items={items} />
           <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-body-sm text-ink-soft">
             {t("example.caption")}
-            <Link href="/planner/demo" className="flex items-center gap-1.5 font-display text-label-md text-ink hover:underline">
+            <Link href={DEMO_HREF} className="flex items-center gap-1.5 font-display text-label-md text-ink hover:underline">
               {t("example.open")}
               <Icon name="arrowBack" className="size-3.5 rotate-180" />
             </Link>

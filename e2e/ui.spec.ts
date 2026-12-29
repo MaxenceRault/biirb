@@ -30,6 +30,31 @@ test.describe("Parcours dans l'interface", () => {
     }
   });
 
+  test("accueil : l'exemple de Biirbou du bandeau répond sans rien envoyer, puis mène au voyage d'exemple @mobile", async ({ page }) => {
+    const apiCalls: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/")) apiCalls.push(request.url());
+    });
+    await page.goto("/");
+    const hero = page.getByRole("region", { name: "Bienvenue sur Biirb" });
+    await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Votre planning jour par jour en quelques minutes.");
+    await expect(hero.getByRole("list", { name: "Pourquoi Biirb" }).getByRole("listitem")).toHaveText([
+      "Gratuit, sans carte bancaire",
+      "Composé à partir de vrais récits",
+      "Rien ne change sans votre accord",
+    ]);
+
+    const card = hero.getByRole("figure", { name: "Exemple : une proposition de Biirbou pendant un voyage" });
+    await expect(card).toContainText("MAAT");
+    await card.getByRole("button", { name: "Accepter" }).click();
+    await expect(card.getByRole("status")).toHaveText("Ajouté au programme");
+    await expect(card.getByRole("button", { name: "Accepter" })).toHaveCount(0);
+    expect(apiCalls).toEqual([]);
+
+    await card.getByRole("link", { name: "Voir le voyage d'exemple" }).click();
+    await expect(page.getByRole("heading", { name: "4 jours à Lisbonne et Sintra" })).toBeVisible();
+  });
+
   test("barre d'onglets du bas sur téléphone, toujours visible, sans cacher le bas de la page @mobile", async ({ page, request }, testInfo) => {
     const tabs = page.getByRole("navigation", { name: "Onglets" });
     await page.goto("/");

@@ -71,18 +71,36 @@
   "Landing": {
     "hero": {
       "label": "Bienvenue sur Biirb",
-      "title": "Votre planning jour par jour en quelques minutes.",
+      "eyebrow": "Planificateur de voyage gratuit",
+      "title": "Votre planning jour par jour <accent>en quelques minutes.</accent>",
       "subtitle": "Composé à partir de vrais récits de voyageurs, puis Biirbou l'adapte avec vous sur place : pluie, fatigue, lieu fermé.",
       "free": "Gratuit, sans carte bancaire.",
-      "importLink": "Voyage déjà organisé ? Importez-le (PDF, Excel, CSV)"
+      "importLink": "Voyage déjà organisé ? Importez-le (PDF, Excel, CSV)",
+      "demo": "Voir un exemple de voyage",
+      "card": {
+        "label": "Exemple : une proposition de Biirbou pendant un voyage",
+        "status": "Biirbou adapte votre journée",
+        "day": "Jour 2 · Lisbonne",
+        "example": "Exemple",
+        "message": "« Il pleut cet après-midi : je remplace la balade au bord du Tage par le <mark>MAAT</mark>, à deux pas, et je garde le dîner. »",
+        "accept": "Accepter",
+        "accepted": "Ajouté au programme",
+        "open": "Voir le voyage d'exemple"
+      },
+      "points": {
+        "label": "Pourquoi Biirb",
+        "free": "Gratuit, sans carte bancaire",
+        "stories": "Composé à partir de vrais récits",
+        "approve": "Rien ne change sans votre accord"
+      }
     },
     "angles": {
       "change": {
-        "title": "Le programme change ? Biirbou vous accompagne pendant votre voyage.",
+        "title": "Le programme change ? <accent>Biirbou vous accompagne pendant votre voyage.</accent>",
         "subtitle": "Pluie, fatigue, retard, lieu fermé : dites-lui ce qui se passe, il réorganise votre journée et vous validez."
       },
       "group": {
-        "title": "Un seul pass voyage pour toute la bande.",
+        "title": "Un seul pass voyage <accent>pour toute la bande.</accent>",
         "subtitle": "Préparez le voyage gratuitement, invitez vos compagnons : un seul achat débloque Biirbou en grand pour tout le groupe."
       }
     },

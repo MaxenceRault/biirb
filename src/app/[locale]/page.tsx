@@ -8,7 +8,7 @@ import { LandingHero, LandingSections } from "@/components/Landing";
 import type { CarouselStory } from "@/components/StoryCarousel";
 import type { LandingAngle } from "@/lib/landing";
 import { listActiveArchetypes } from "@/server/services/archetype.service";
-import { getFeedPage, getHeroPhotos, getTrendingDestinations } from "@/server/services/post.service";
+import { getFeedPage, getTrendingDestinations } from "@/server/services/post.service";
 import { getTripPassOffer } from "@/server/services/trip-pass.service";
 import { landingAngleSchema } from "@/schemas/landing.schema";
 
@@ -28,9 +28,10 @@ export default function Home({ searchParams }: PageProps<"/[locale]">) {
     <>
       <Navbar />
 
-      <main className="relative w-full flex-1 pt-24 pb-20">
-        {/* Connectés : le voyage en cours (programme du jour, Biirbou) ou le prochain, en premier. */}
-        <div className="mx-auto max-w-300 px-4 md:px-6">
+      {/* pt-16 : hauteur de la barre de navigation, le bandeau commence juste dessous. */}
+      <main className="relative w-full flex-1 pt-16 pb-20">
+        {/* Connectés : le voyage en cours (programme du jour, Biirbou) ou le prochain, en premier ; rien du tout sinon. */}
+        <div className="mx-auto max-w-300 px-4 pt-8 empty:hidden md:px-6">
           <CurrentTripCard className="mb-8" />
         </div>
         <Suspense fallback={<LandingSkeleton />}>
@@ -47,9 +48,8 @@ async function Landing({ searchParams }: Pick<PageProps<"/[locale]">, "searchPar
   await connection();
 
   // Sections secondaires : une panne les omet sans bloquer l'accueil.
-  const [angle, photos, destinations, archetypes, recent] = await Promise.all([
+  const [angle, destinations, archetypes, recent] = await Promise.all([
     resolveAngle(searchParams),
-    inPageLocale(() => getHeroPhotos()).catch(() => []),
     inPageLocale(() => getTrendingDestinations()).catch(() => []),
     inPageLocale(listActiveArchetypes).catch(() => []),
     inPageLocale(() => getFeedPage({ limit: LANDING_STORIES }))
@@ -69,9 +69,7 @@ async function Landing({ searchParams }: Pick<PageProps<"/[locale]">, "searchPar
 
   return (
     <>
-      <div className="mx-auto mb-8 max-w-300 px-4 md:mb-10 md:px-6">
-        <LandingHero angle={angle} photos={photos} />
-      </div>
+      <LandingHero angle={angle} />
       <LandingSections angle={angle} destinations={destinations} archetypes={archetypes} stories={stories} offer={getTripPassOffer()} />
     </>
   );
@@ -79,8 +77,8 @@ async function Landing({ searchParams }: Pick<PageProps<"/[locale]">, "searchPar
 
 function LandingSkeleton() {
   return (
-    <div className="mx-auto mb-8 max-w-300 px-4 md:px-6">
-      <div className="h-96 animate-pulse rounded-lg bg-surface-muted md:h-100" />
+    <div className="mx-auto mt-8 mb-8 max-w-300 px-4 md:px-6">
+      <div className="h-160 animate-pulse rounded-lg bg-surface-muted md:h-150" />
     </div>
   );
 }

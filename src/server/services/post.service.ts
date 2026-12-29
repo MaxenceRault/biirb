@@ -16,7 +16,6 @@ import {
   findRecommendedPosts,
   findPostOwnership,
   findPostDetail,
-  findRandomCoverPhotos,
   findTrendingCountries,
   findPostSlugById,
   findPostIdsByPlace,
@@ -441,12 +440,6 @@ export async function getRecommendedPosts(userId: string, { placeIds, archetypeI
 
 export function getPostSlug(id: number): Promise<string | null> {
   return findPostSlugById(id);
-}
-
-const HERO_PHOTOS = 6;
-
-export function getHeroPhotos() {
-  return findRandomCoverPhotos(HERO_PHOTOS);
 }
 
 const TRENDING_DESTINATIONS = 5;
