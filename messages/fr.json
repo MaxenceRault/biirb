@@ -724,6 +724,7 @@
       "save": "Enregistrer",
       "cancel": "Retour",
       "regenerate": "Réimaginer",
+      "regenerateHint": "Biirbou refait tout le planning (annulable pendant {hours} h)",
       "regenerating": "Biirbou réimagine…",
       "regenerateConfirm": {
         "title": "Réimaginer le planning ?",
@@ -731,13 +732,14 @@
         "action": "Réimaginer"
       },
       "delete": "Supprimer",
+      "more": "Plus d'actions",
       "deleteConfirm": {
         "title": "Supprimer ce voyage ?",
         "message": "Le planning, les dépenses et la discussion sont supprimés définitivement, pour tous les membres.",
         "action": "Supprimer le voyage"
       },
       "dates": "{start} – {end}",
-      "budgetChip": "Budget : {total} €",
+      "budgetChip": "Budget estimé : {total} €",
       "budgetChipTarget": "Budget : {total} € / {target} € prévus",
       "aiSynced": "Imaginé par Biirbou · {when}",
       "sources": "{count, plural, =0 {Aucun récit correspondant : planning général} one {Basé sur # récit de voyageur} other {Basé sur # récits de voyageurs}}",
@@ -746,6 +748,9 @@
       "notFound": "Ce voyage n'existe pas ou ne vous appartient pas.",
       "back": "Retour à mes voyages",
       "seasonTitle": "À cette période",
+      "knowsTitle": "Biirbou sait que…",
+      "knowsWishes": "vos envies",
+      "knowsNoWishes": "aucune envie notée",
       "wishesEdit": "Modifier",
       "wishesAdd": "Ajouter",
       "wishesEmpty": "Rien pour l'instant. Rythme, lieux à ne pas manquer, contraintes, réservations déjà faites : Biirbou s'en sert dans la discussion et quand il re-génère.",
@@ -757,6 +762,7 @@
       "label": "Jour {number}",
       "dayTab": "Jour {number} · {date}",
       "heading": "Jour {number} — {date}",
+      "toVerify": "Activités proposées par Biirbou : horaires, prix et accès à vérifier avant de réserver.",
       "count": "{count, plural, =0 {Aucune activité} one {# activité} other {# activités}}",
       "empty": "Aucune activité ce jour-là.",
       "regenerate": "Re-générer ce jour",
@@ -856,10 +862,25 @@
         "action": "Supprimer"
       }
     },
+    "prep": {
+      "title": "À préparer",
+      "progress": "{done} sur {total}",
+      "lodgingTitle": "Logements",
+      "lodgingMissing": "{count, plural, one {# nuit sans logement noté} other {# nuits sans logement noté}}",
+      "lodgingDone": "Toutes les nuits ont un logement",
+      "tasksTitle": "Checklist",
+      "tasksEmpty": "Aucune tâche : ajoutez vos rappels",
+      "tasksProgress": "{done} sur {total} faites",
+      "budgetTitle": "Budget",
+      "budgetMissing": "Estimé par Biirbou, pas encore fixé",
+      "budgetDone": "Fixé"
+    },
     "budget": {
-      "title": "Budget estimé",
+      "title": "Budget",
       "total": "{total} €",
       "totalWithTarget": "{total} € / {target} €",
+      "estimated": "Estimé par Biirbou pour {count, plural, one {# voyageur} other {# voyageurs}}. Fixez le vôtre pour suivre les dépenses.",
+      "withTarget": "Votre budget · estimé par Biirbou : {total} €",
       "target": "Budget prévu (€)",
       "targetPlaceholder": "Optionnel",
       "lodging": "Logement",
@@ -867,6 +888,9 @@
       "dining": "Repas",
       "activities": "Activités",
       "save": "Enregistrer le budget",
+      "set": "Fixer mon budget",
+      "edit": "Modifier",
+      "back": "Retour",
       "saved": "Budget enregistré."
     },
     "chat": {
@@ -1367,7 +1391,7 @@
       "panelLabel": "Biirbou, votre copilote de voyage",
       "close": "Fermer Biirbou",
       "askItem": "Demander à Biirbou à propos de {title}",
-      "askBudget": "Mon budget avec Biirbou",
+      "askBudget": "Ajuster avec Biirbou",
       "prefill": {
         "item": "À propos de « {title} » (jour {number}, {time}) : ",
         "budget": "Où en est mon budget et que me conseilles-tu pour la suite du voyage ?"

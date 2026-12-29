@@ -106,15 +106,46 @@ test.describe("Parcours dans l'interface", () => {
     const tripId = await createTrip(request, user);
     await login(page, user);
     await page.goto(`/planner/${tripId}`);
-    const phases = page.getByRole("navigation", { name: "Étapes du voyage" });
-    await expect(phases).toBeVisible();
-    await expect(phases.getByText(/Départ dans \d+ jours/)).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Étapes du voyage" })).toBeVisible();
+    // Compte à rebours dans l'en-tête du voyage.
+    await expect(page.getByText(/Départ dans \d+ jours/)).toBeVisible();
     // Faux Gemini : visite de 09:00 à 11:30.
     await expect(page.getByText("Visite du musée 1", { exact: true })).toBeVisible();
     await expect(page.getByText("11:30").first()).toBeVisible();
-    // Activités de Biirbou : « à vérifier » écrit en clair, jamais seulement en infobulle (invisible sur mobile).
-    await expect(page.getByText("Horaires, prix et accès à vérifier").first()).toBeVisible();
+    // Activités de Biirbou : « à vérifier » écrit en clair une fois par jour, jamais seulement en infobulle (invisible sur mobile).
+    await expect(page.getByText(/^Activités proposées par Biirbou : horaires, prix et accès à vérifier/)).toHaveCount(1);
     await expectNoHorizontalScroll(page);
+  });
+
+  test("étape Avant : « À préparer », actions de l'en-tête, budget fixé", async ({ page, request }) => {
+    const user = await createUser(request);
+    // Trois jours : deux nuits.
+    const tripId = await createTrip(request, user);
+    await login(page, user);
+    await page.getByRole("dialog").getByRole("button", { name: "Passer la visite" }).click();
+    await page.goto(`/planner/${tripId}`);
+
+    // Partager en avant ; réimaginer et supprimer à un geste de plus.
+    await expect(page.getByRole("button", { name: "Partager" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Réimaginer" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Plus d'actions" }).click();
+    await expect(page.getByRole("menuitem", { name: /Réimaginer/ })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Supprimer" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    const prep = page.getByRole("complementary").locator("section, div").filter({ has: page.getByRole("heading", { name: "À préparer" }) }).first();
+    await expect(prep).toContainText("0 sur 3");
+    await expect(prep).toContainText("2 nuits sans logement noté");
+    await expect(prep).toContainText("Estimé par Biirbou, pas encore fixé");
+
+    // Budget : un chiffre et sa répartition ; les champs s'ouvrent pour le fixer.
+    await expect(page.locator("#budget-target")).toHaveCount(0);
+    await page.getByRole("button", { name: "Fixer mon budget" }).click();
+    await page.locator("#budget-target").fill("900");
+    await page.getByRole("button", { name: "Enregistrer le budget" }).click();
+    await expect(page.getByText("Budget enregistré.")).toBeVisible();
+    await expect(prep).toContainText("1 sur 3");
+    await expect(prep).toContainText("Fixé");
   });
 
   test("planning simple : tous les jours d'un coup, puis un jour en détail @mobile", async ({ page, request }) => {
@@ -254,7 +285,7 @@ test.describe("Parcours dans l'interface", () => {
     await context.setOffline(true);
     await expect(page.getByRole("status").filter({ hasText: "Hors ligne" })).toBeVisible();
     await expect(page.getByText("Biirbou a besoin du réseau pour vous répondre")).toBeVisible();
-    for (const name of ["Réimaginer", "Ajouter une activité"]) {
+    for (const name of ["Plus d'actions", "Ajouter une activité"]) {
       await expect(page.getByRole("button", { name, exact: true })).toBeDisabled();
     }
     await page.getByRole("button", { name: "Exporter" }).click();

@@ -7,7 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { useFormatter, useNow, useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
-import { InfoTip, Tooltip } from "@/components/ui/Tooltip";
+import { InfoTip } from "@/components/ui/Tooltip";
 import { ReasoningText } from "@/components/ui/ReasoningText";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -49,6 +49,7 @@ import { LodgingBlock, type TripLodging } from "@/components/TripLodging";
 import { TripGroupVotes } from "@/components/TripGroupVotes";
 import { TripGroupCard, type TripGroupData } from "@/components/TripGroupPreferences";
 import { currentPhase, TripPhaseTimeline, type TripPhase } from "@/components/TripPhases";
+import { PREP_TARGETS, TripPrepCard } from "@/components/TripPrepCard";
 import {
   TRIP_PDF_TEMPLATES,
   TRIP_UNDO_HOURS,
@@ -58,7 +59,7 @@ import {
   type TripWeatherRisk,
 } from "@/schemas/trip.schema";
 import { useDismiss } from "@/client/hooks/useDismiss";
-import { endTime, localDay, parseDay, tripDays } from "@/lib/tripDates";
+import { endTime, localDay, parseDay, tripDays, tripMoment } from "@/lib/tripDates";
 import { TripJournal, type TripJournalData } from "@/components/TripJournal";
 import { TripWrapped } from "@/components/TripWrapped";
 import { TripFeedback } from "@/components/TripFeedback";
@@ -136,7 +137,8 @@ export type TripTask = { id: number; label: string; detail: string | null; done:
 const SM_UP = "(min-width: 40rem)";
 // Biirbou content après une re-génération réussie.
 const CHEER_MS = 1_500;
-const LOCKED_BUTTON = "text-ink-soft opacity-60 hover:opacity-90";
+// Jours avant le départ à partir desquels l'offre du pass passe en bouton plein.
+const PASS_SOON_DAYS = 7;
 
 export type TripDetail = {
   trip: Trip;
@@ -484,11 +486,17 @@ export function TripPlanner({ tripId }: { tripId: string }) {
   const canEdit = role !== "viewer" && !frozen;
   // Notes : pas le programme, modifiables par les éditeurs même après le voyage.
   const canNote = role !== "viewer";
+  const moment = tripMoment(trip, today);
+  // « À préparer » : seulement avant le départ, sur le planning.
+  const prepVisible = moment.kind === "before" && view === "plan";
+  // Pass en avant (bouton plein) dans la dernière semaine avant le départ : exports, itinéraires du jour.
+  const passSoon = moment.kind === "before" && moment.days <= PASS_SOON_DAYS;
 
   return (
     <div className="flex flex-col gap-6">
       <TripHeader
         trip={trip}
+        today={today}
         items={items}
         role={role}
         frozen={frozen}
@@ -562,35 +570,38 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         </p>
       )}
 
-      <TripPhaseTimeline
-        trip={trip}
-        today={today}
-        phase={phase}
-        onChange={(value) => {
-          setChosenPhase(value);
-          setChosenView(null);
-        }}
-      />
+      {/* Étapes et vues sur une ligne dès le grand écran : le planning remonte dans le premier écran. */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <TripPhaseTimeline
+          trip={trip}
+          today={today}
+          phase={phase}
+          onChange={(value) => {
+            setChosenPhase(value);
+            setChosenView(null);
+          }}
+        />
 
-      <SegmentedControl
-        mode="tabs"
-        label={t("views.label")}
-        size="fluid"
-        className={`grid sm:flex sm:self-start ${PHASE_VIEWS[phase].length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
-        value={view}
-        onChange={setChosenView}
-        tabId={(value) => `trip-view-${value}`}
-        panelId="trip-view-panel"
-        options={PHASE_VIEWS[phase].map((value) => ({
-          value,
-          label: (
-            <>
-              <Icon name={VIEW_ICONS[value]} className="size-4.5" />
-              {t(`views.${value}`)}
-            </>
-          ),
-        }))}
-      />
+        <SegmentedControl
+          mode="tabs"
+          label={t("views.label")}
+          size="fluid"
+          className={`grid sm:flex sm:self-start ${PHASE_VIEWS[phase].length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+          value={view}
+          onChange={setChosenView}
+          tabId={(value) => `trip-view-${value}`}
+          panelId="trip-view-panel"
+          options={PHASE_VIEWS[phase].map((value) => ({
+            value,
+            label: (
+              <>
+                <Icon name={VIEW_ICONS[value]} className="size-4.5" />
+                {t(`views.${value}`)}
+              </>
+            ),
+          }))}
+        />
+      </div>
 
       <div role="tabpanel" id="trip-view-panel" aria-labelledby={`trip-view-${view}`}>
         {view === "expenses" ? (
@@ -672,6 +683,8 @@ export function TripPlanner({ tripId }: { tripId: string }) {
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_var(--spacing-trip-aside)]">
             <div className="flex min-w-0 flex-col gap-6">
+              {/* Téléphone : ce qui reste à préparer avant le planning (grand écran : en tête de la colonne). */}
+              {prepVisible && <TripPrepCard trip={trip} lodgings={state.data.lodgings} tasks={tasks} className="lg:hidden" />}
               {state.data.group && state.data.group.votes.length > 0 && (
                 <OnlineOnly>
                   <TripGroupVotes
@@ -683,6 +696,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
                   />
                 </OnlineOnly>
               )}
+              <div id={PREP_TARGETS.days} className="scroll-mt-24">
               <DayPlanner
                 group={state.data.group !== null}
                 voting={new Set(state.data.group?.votes.flatMap((vote) => (vote.status === "pending" && vote.target ? [vote.target.id] : [])))}
@@ -702,24 +716,24 @@ export function TripPlanner({ tripId }: { tripId: string }) {
                 onBusyChange={setDayBusy}
                 onDone={celebrate}
               />
+              </div>
               <RouteWarnings map={map} lastDay={trip.end_date} />
               <TripMap map={map} />
             </div>
             <aside className="flex flex-col gap-6">
+              {/* Avant le départ : ce qui reste à faire d'abord, Biirbou ensuite, le pass en bas (plus visible à l'approche
+                  du départ), le bloc-notes en dernier. Pendant : seulement ce qui sert sur place. */}
+              {prepVisible && <TripPrepCard trip={trip} lodgings={state.data.lodgings} tasks={tasks} className="max-lg:hidden" />}
               <OnlineOnly>
                 <CopilotCard detail={state.data} onOpen={openCopilot} />
               </OnlineOnly>
-              <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
-              {/* Avant le départ : préparer (pass, checklist, budget) ; pendant : seulement ce qui sert sur place. */}
-              {view === "plan" && !pass.active && <TripPassCard pass={pass} onOpen={() => setPassFeature("info")} />}
               {view === "plan" && (
                 <OnlineOnly>
-                  <TaskChecklist tasks={tasks} mutate={mutate} canEdit={canEdit} />
+                  <div id={PREP_TARGETS.tasks} className="scroll-mt-24">
+                    <TaskChecklist tasks={tasks} mutate={mutate} canEdit={canEdit} />
+                  </div>
                 </OnlineOnly>
               )}
-              <TransportLinksCard
-                countries={[...new Set([trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)])]}
-              />
               {view === "plan" && state.data.group && (
                 <OnlineOnly>
                   <TripGroupCard group={state.data.group} mutate={mutate} />
@@ -727,9 +741,16 @@ export function TripPlanner({ tripId }: { tripId: string }) {
               )}
               {view === "plan" && (
                 <OnlineOnly>
-                  <BudgetCard trip={trip} mutate={mutate} canEdit={canEdit} onAsk={() => openCopilot({ kind: "chat", draft: t("copilot.prefill.budget") })} />
+                  <div id={PREP_TARGETS.budget} className="scroll-mt-24">
+                    <BudgetCard trip={trip} mutate={mutate} canEdit={canEdit} onAsk={() => openCopilot({ kind: "chat", draft: t("copilot.prefill.budget") })} />
+                  </div>
                 </OnlineOnly>
               )}
+              <TransportLinksCard
+                countries={[...new Set([trip.destination_country_code, ...trip.destinations.map((place) => place.country_code)])]}
+              />
+              {view === "plan" && !pass.active && <TripPassCard pass={pass} prominent={passSoon} onOpen={() => setPassFeature("info")} />}
+              <TripNotepad notes={trip.notes} canEdit={canNote} mutate={mutate} />
             </aside>
           </div>
         )}
@@ -775,6 +796,7 @@ export function TripPlanner({ tripId }: { tripId: string }) {
 
 function TripHeader({
   trip,
+  today,
   items,
   role,
   frozen,
@@ -789,6 +811,8 @@ function TripHeader({
   onDelete,
 }: {
   trip: Trip;
+  // Jour du voyage calculé par le serveur (compte à rebours du départ).
+  today: string;
   items: TripItem[];
   role: TripRole;
   // Voyage terminé : programme figé, plus de réimagination.
@@ -825,6 +849,12 @@ function TripHeader({
   const [exportMenu, setExportMenu] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   useDismiss(exportMenuRef, exportMenu, () => setExportMenu(false));
+  // « ⋯ » : réimaginer et supprimer, à un geste de plus que les actions du quotidien (toujours confirmés).
+  const [moreMenu, setMoreMenu] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  useDismiss(moreMenuRef, moreMenu, () => setMoreMenu(false));
+  const canRegenerate = role !== "viewer" && !frozen;
+  const moment = tripMoment(trip, today);
 
   // Pass voyage : fichier généré par le serveur, qui vérifie lui-même le pass.
   async function download(kind: "pdf" | "calendar", template?: TripPdfTemplate) {
@@ -891,10 +921,6 @@ function TripHeader({
           <OnlineOnly>
             <TripNotificationSettings tripId={trip.id} compact />
           </OnlineOnly>
-          <Button variant="secondary" size="sm" onClick={onOpenSharing} aria-haspopup="dialog" aria-expanded={sharing} aria-label={t("share.open")} className="gap-1.5 max-sm:px-2.5">
-            <Icon name="share" className="size-4" />
-            <span className="max-sm:sr-only">{t("share.open")}</span>
-          </Button>
           {/* Un seul menu pour les exports : CSV (navigateur, hors ligne compris), PDF et calendrier (pass voyage, serveur). */}
           <div ref={exportMenuRef} className="relative">
             <Button
@@ -945,27 +971,75 @@ function TripHeader({
               </ul>
             )}
           </div>
-          <OnlineOnly>
-            {role === "owner" && (
-              <Tooltip content={t("trip.delete")}>
-                <button
-                  type="button"
-                  onClick={onDelete}
+          {/* Partager : l'action qui fait avancer un voyage à plusieurs, en avant pour le propriétaire. */}
+          <Button
+            variant={role === "owner" && !frozen ? "primary" : "secondary"}
+            size="sm"
+            onClick={onOpenSharing}
+            aria-haspopup="dialog"
+            aria-expanded={sharing}
+            className="gap-1.5 max-sm:flex-1"
+          >
+            <Icon name="share" className="size-4" />
+            {t("share.open")}
+          </Button>
+          {(canRegenerate || role === "owner") && (
+            <OnlineOnly>
+              <div ref={moreMenuRef} className="relative">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setMoreMenu((open) => !open)}
                   disabled={regenerating}
-                  aria-label={t("trip.delete")}
-                  className={buttonClassName("sm", "px-2.5 hover:text-error", "secondary")}
+                  aria-expanded={moreMenu}
+                  aria-haspopup="menu"
+                  aria-label={t("trip.more")}
+                  className="px-2.5"
                 >
-                  <Icon name="delete" className="size-4" />
-                </button>
-              </Tooltip>
-            )}
-            {role !== "viewer" && !frozen && (
-              <Button size="sm" onClick={onRegenerate} disabled={regenerating} className="gap-1.5">
-                <Icon name="sparkles" className="size-4" />
-                {regenerating ? t("trip.regenerating") : t("trip.regenerate")}
-              </Button>
-            )}
-          </OnlineOnly>
+                  <Icon name="more" className="size-4" />
+                </Button>
+                {moreMenu && (
+                  <ul role="menu" aria-label={t("trip.more")} className={`absolute right-0 z-20 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col p-1 ${POPOVER_CLASS_NAME}`}>
+                    {canRegenerate && (
+                      <li role="none">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMoreMenu(false);
+                            onRegenerate();
+                          }}
+                          className={`${MENU_ITEM_CLASS_NAME} items-start gap-2 rounded-lg px-3 py-2`}
+                        >
+                          <Icon name="sparkles" className="mt-0.5 size-4 shrink-0" />
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="font-display text-label-lg text-ink">{t("trip.regenerate")}</span>
+                            <span className="text-label-sm text-ink-soft">{t("trip.regenerateHint", { hours: TRIP_UNDO_HOURS })}</span>
+                          </span>
+                        </button>
+                      </li>
+                    )}
+                    {role === "owner" && (
+                      <li role="none">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMoreMenu(false);
+                            onDelete();
+                          }}
+                          className={`${MENU_ITEM_CLASS_NAME} items-center gap-2 rounded-lg px-3 py-2 text-error`}
+                        >
+                          <Icon name="delete" className="size-4 shrink-0" />
+                          <span className="font-display text-label-lg">{t("trip.delete")}</span>
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </div>
+            </OnlineOnly>
+          )}
         </div>
       </div>
 
@@ -977,6 +1051,13 @@ function TripHeader({
           <Meta icon="calendar">
             {format.dateTimeRange(parseDay(trip.start_date), parseDay(trip.end_date), { day: "numeric", month: "short", year: "numeric" })}
           </Meta>
+          {moment.kind === "before" && (
+            <li>
+              <Badge tone="ink" className="tabular-nums">
+                {t("phases.countdown", { days: moment.days })}
+              </Badge>
+            </li>
+          )}
           {trip.destinations.length > 1 && (
             <Meta icon="pin">
               <span className="sr-only">{t("trip.route")} </span>
@@ -1015,17 +1096,30 @@ function TripHeader({
         {trip.source_post && <SourcePostLine post={trip.source_post} />}
       </div>
 
-      {/* Voyage terminé : envies et saison ne servent plus (programme figé). */}
-      {!frozen && <TripWishesEditor wishes={trip.instructions} canEdit={role !== "viewer"} mutate={mutate} />}
-
-      {trip.season_note && !frozen && (
-        <div className="flex gap-3 rounded-lg bg-surface-muted p-4">
-          <Icon name="calendar" className="mt-0.5 size-5 shrink-0 text-accent" />
-          <div className="flex flex-col gap-0.5">
-            <p className="font-display text-label-lg text-ink">{t("trip.seasonTitle")}</p>
-            <p className="text-body-sm text-ink-soft">{trip.season_note}</p>
+      {/* Envies et saison repliées sur une ligne (voyage terminé : elles ne servent plus, programme figé). */}
+      {!frozen && (
+        <details className="group rounded-lg border border-line">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-3 text-body-sm text-ink-soft transition hover:bg-surface-muted/60 focus-visible:ring-2 focus-visible:ring-accent/25 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            <Icon name="sparkles" className="size-4 shrink-0" />
+            <span className="shrink-0 font-display text-label-md text-ink">{t("trip.knowsTitle")}</span>
+            <span className="min-w-0 truncate">
+              {[trip.instructions ? t("trip.knowsWishes") : t("trip.knowsNoWishes"), trip.season_note && t("trip.seasonTitle")].filter(Boolean).join(" · ")}
+            </span>
+            <Icon name="chevronDown" className="ml-auto size-4 shrink-0 transition group-open:rotate-180" />
+          </summary>
+          <div className="flex flex-col gap-3 border-t border-line p-3">
+            <TripWishesEditor wishes={trip.instructions} canEdit={role !== "viewer"} mutate={mutate} />
+            {trip.season_note && (
+              <div className="flex gap-3 rounded-lg bg-surface-muted p-4">
+                <Icon name="calendar" className="mt-0.5 size-5 shrink-0 text-ink-soft" />
+                <div className="flex flex-col gap-0.5">
+                  <p className="font-display text-label-lg text-ink">{t("trip.seasonTitle")}</p>
+                  <p className="text-body-sm text-ink-soft">{trip.season_note}</p>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
+        </details>
       )}
     </Card>
   );
@@ -1269,6 +1363,13 @@ function DayPlanner({
           </span>
         </div>
         <DayWeatherLine weather={weather} day={day} horizon={inForecast} />
+        {/* Rien n'est vérifié en direct (#69) : une mention par jour, visible (pas en infobulle), au lieu d'une par activité. */}
+        {dayItems.some((item) => item.origin === "ai") && (
+          <p className="flex items-start gap-1.5 text-body-sm text-ink-soft">
+            <Icon name="info" className="mt-0.5 size-4 shrink-0" />
+            {t("days.toVerify")}
+          </p>
+        )}
 
         {/* Téléphone : les trois actions côte à côte en libellés courts ; dès la tablette, libellés complets. */}
         <div className="grid grid-cols-3 gap-2 max-sm:[&_:is(a,button)]:px-2 sm:flex sm:flex-wrap">
@@ -1292,9 +1393,9 @@ function DayPlanner({
               onClick={() => void regenerateDay()}
               disabled={regeneratingDay}
               title={passActive ? undefined : t("pass.locked", { feature: t("days.regenerate") })}
-              className={`gap-1.5 ${passActive ? "" : LOCKED_BUTTON}`}
+              className="gap-1.5"
             >
-              <Icon name={passActive ? "refresh" : "lock"} className="size-4" />
+              <Icon name="refresh" className="size-4" />
               {regeneratingDay ? t("days.regenerating") : <ShortLabel short={t("days.regenerateShort")} long={t("days.regenerate")} />}
             </Button>
           )}
@@ -1318,9 +1419,9 @@ function DayPlanner({
                 onClick={() => onLocked("maps")}
                 title={t("pass.locked", { feature: t("days.maps") })}
                 aria-label={t("days.maps")}
-                className={`gap-1.5 ${LOCKED_BUTTON}`}
+                className="gap-1.5"
               >
-                <Icon name="lock" className="size-4" />
+                <Icon name="pin" className="size-4" />
                 <ShortLabel short={t("days.mapsShort")} long={t("days.maps")} />
               </Button>
             )
@@ -1646,17 +1747,10 @@ function ItemRow({
   );
 }
 
-// Provenance (#39) : récit de la communauté, proposition de Biirbou ou saisie à la main. Rien n'est vérifié en direct
-// (#69) : la mention reste visible sous une activité de Biirbou, même tirée d'un récit (jamais en infobulle : invisible
-// sur mobile et au lecteur d'écran). Saisie à la main : le voyageur sait d'où elle vient.
+// Provenance (#39) : récit de la communauté, proposition de Biirbou ou saisie à la main. La mention « à vérifier » (#69)
+// est donnée une fois par jour, sous le titre de la journée (DayPlanner).
 function ItemOrigin({ item }: { item: TripItem }) {
   const t = useTranslations("Planner");
-  const toVerify = item.origin === "ai" && (
-    <span className="flex items-center gap-1 text-label-sm text-ink-soft">
-      <Icon name="info" className="size-3.5 shrink-0" />
-      {t("origin.toVerify")}
-    </span>
-  );
   if (item.source_post) {
     return (
       <p className="flex flex-wrap items-center gap-1.5 text-body-sm text-ink-soft">
@@ -1664,14 +1758,12 @@ function ItemOrigin({ item }: { item: TripItem }) {
         <Link href={`/post/${item.source_post.slug}`} className="font-medium text-accent hover:underline">
           {item.source_post.title}
         </Link>
-        {toVerify}
       </p>
     );
   }
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-body-sm">
       <Badge>{t(item.origin === "ai" ? "origin.ai" : "origin.manual")}</Badge>
-      {toVerify}
     </p>
   );
 }
@@ -1881,9 +1973,12 @@ function TaskChecklist({ tasks, mutate, canEdit }: { tasks: TripTask[]; mutate: 
   );
 }
 
+// Budget : un seul chiffre (le vôtre s'il est fixé, sinon l'estimation de Biirbou, dite comme telle) et la répartition.
+// Les champs ne s'ouvrent que pour fixer ou modifier.
 function BudgetCard({ trip, mutate, canEdit, onAsk }: { trip: Trip; mutate: Mutate; canEdit: boolean; onAsk: () => void }) {
   const t = useTranslations("Planner");
   const [saved, setSaved] = useState(false);
+  const [editing, setEditing] = useState(false);
   const total = budgetTotal(trip);
   const target = trip.budget_target;
   const progress = target ? Math.min(100, Math.round((total / target) * 100)) : 100;
@@ -1908,17 +2003,23 @@ function BudgetCard({ trip, mutate, canEdit, onAsk }: { trip: Trip; mutate: Muta
       },
       draft?.version ?? trip.version,
     );
-    if (ok) setDraft(null);
+    if (ok) {
+      setDraft(null);
+      setEditing(false);
+    }
     setSaved(ok);
   }
 
   return (
     <Card className="flex flex-col gap-4 p-6">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-headline-sm text-ink">{t("budget.title")}</h2>
-        <span className="font-display text-label-lg text-ink">
-          {target === null ? t("budget.total", { total }) : t("budget.totalWithTarget", { total, target })}
-        </span>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-headline-sm text-ink">{t("budget.title")}</h2>
+          <span className="font-display text-headline-sm text-ink">{t("budget.total", { total: target ?? total })}</span>
+        </div>
+        <p className="text-body-sm text-ink-soft">
+          {target === null ? t("budget.estimated", { count: trip.traveler_count }) : t("budget.withTarget", { total })}
+        </p>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
         <div
@@ -1927,17 +2028,17 @@ function BudgetCard({ trip, mutate, canEdit, onAsk }: { trip: Trip; mutate: Muta
         />
       </div>
 
-      {/* key : repart des valeurs à jour (régénération, autre membre), sauf pendant une saisie. */}
-      <form
-        key={draft?.key ?? liveKey}
-        onSubmit={handleSubmit}
-        onChange={() => {
-          setSaved(false);
-          if (!draft) setDraft({ version: trip.version, key: liveKey });
-        }}
-        className="flex flex-col gap-3"
-      >
-        <fieldset disabled={!canEdit} className="contents">
+      {editing ? (
+        // key : repart des valeurs à jour (régénération, autre membre), sauf pendant une saisie.
+        <form
+          key={draft?.key ?? liveKey}
+          onSubmit={handleSubmit}
+          onChange={() => {
+            setSaved(false);
+            if (!draft) setDraft({ version: trip.version, key: liveKey });
+          }}
+          className="flex flex-col gap-3"
+        >
           <div className="grid grid-cols-2 gap-3">
             {BUDGET_FIELDS.map(({ key, body, label }) => (
               <Field key={key} id={`budget-${label}`} label={t(`budget.${label}`)}>
@@ -1957,24 +2058,50 @@ function BudgetCard({ trip, mutate, canEdit, onAsk }: { trip: Trip; mutate: Muta
               placeholder={t("budget.targetPlaceholder")}
             />
           </Field>
-        </fieldset>
-        {canEdit && (
-          <div className="flex items-center justify-end gap-3">
-            <button type="button" onClick={onAsk} className="mr-auto flex items-center gap-1 text-label-md font-medium text-accent hover:underline">
-              <Icon name="sparkles" className="size-4" />
-              {t("copilot.askBudget")}
-            </button>
-            {saved && (
-              <span role="status" className="text-body-sm text-ink-soft">
-                {t("budget.saved")}
-              </span>
+          <div className="flex justify-end gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setDraft(null);
+                setEditing(false);
+              }}
+            >
+              {t("budget.back")}
+            </Button>
+            <Button type="submit" size="sm">
+              {t("budget.save")}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-body-sm">
+            {BUDGET_FIELDS.map(({ key, label }) => (
+              <div key={key} className="flex justify-between gap-2">
+                <dt className="text-ink-soft">{t(`budget.${label}`)}</dt>
+                <dd className="text-ink tabular-nums">{t("budget.total", { total: trip[key] })}</dd>
+              </div>
+            ))}
+          </dl>
+          {saved && (
+            <p role="status" className="text-body-sm text-ink-soft">
+              {t("budget.saved")}
+            </p>
           )}
-          <Button type="submit" variant="secondary" size="sm">
-            {t("budget.save")}
-          </Button>
-        </div>
-        )}
-      </form>
+          {canEdit && (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setEditing(true)} className="flex-1">
+                {t(target === null ? "budget.set" : "budget.edit")}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={onAsk} className="flex-1 gap-1.5">
+                <Icon name="sparkles" className="size-4" />
+                {t("copilot.askBudget")}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
     </Card>
   );
 }

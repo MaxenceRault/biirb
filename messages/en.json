@@ -724,6 +724,7 @@
       "save": "Save",
       "cancel": "Back",
       "regenerate": "Reimagine",
+      "regenerateHint": "Biirbou redoes the whole schedule (can be undone for {hours} h)",
       "regenerating": "Biirbou is reimagining…",
       "regenerateConfirm": {
         "title": "Reimagine the schedule?",
@@ -731,13 +732,14 @@
         "action": "Reimagine"
       },
       "delete": "Delete",
+      "more": "More actions",
       "deleteConfirm": {
         "title": "Delete this trip?",
         "message": "The schedule, expenses and chat are permanently deleted, for all members.",
         "action": "Delete the trip"
       },
       "dates": "{start} – {end}",
-      "budgetChip": "Budget: €{total}",
+      "budgetChip": "Estimated budget: €{total}",
       "budgetChipTarget": "Budget: €{total} / €{target} planned",
       "aiSynced": "Imagined by Biirbou · {when}",
       "sources": "{count, plural, =0 {No matching stories: general schedule} one {Based on # traveller's story} other {Based on # travellers' stories}}",
@@ -746,6 +748,9 @@
       "notFound": "This trip doesn't exist or doesn't belong to you.",
       "back": "Back to my trips",
       "seasonTitle": "At this time of year",
+      "knowsTitle": "Biirbou knows that…",
+      "knowsWishes": "your wishes",
+      "knowsNoWishes": "no wishes noted",
       "wishesEdit": "Edit",
       "wishesAdd": "Add",
       "wishesEmpty": "Nothing yet. Pace, places not to miss, constraints, bookings already made: Biirbou uses them in the chat and when it regenerates.",
@@ -757,6 +762,7 @@
       "label": "Day {number}",
       "dayTab": "Day {number} · {date}",
       "heading": "Day {number} — {date}",
+      "toVerify": "Activities suggested by Biirbou: check opening hours, prices and access before booking.",
       "count": "{count, plural, =0 {No activities} one {# activity} other {# activities}}",
       "empty": "No activities that day.",
       "regenerate": "Regenerate this day",
@@ -856,10 +862,25 @@
         "action": "Delete"
       }
     },
+    "prep": {
+      "title": "To prepare",
+      "progress": "{done} of {total}",
+      "lodgingTitle": "Accommodation",
+      "lodgingMissing": "{count, plural, one {# night without accommodation} other {# nights without accommodation}}",
+      "lodgingDone": "Every night has accommodation",
+      "tasksTitle": "Checklist",
+      "tasksEmpty": "No tasks: add your reminders",
+      "tasksProgress": "{done} of {total} done",
+      "budgetTitle": "Budget",
+      "budgetMissing": "Estimated by Biirbou, not set yet",
+      "budgetDone": "Set"
+    },
     "budget": {
-      "title": "Estimated budget",
+      "title": "Budget",
       "total": "€{total}",
       "totalWithTarget": "€{total} / €{target}",
+      "estimated": "Estimated by Biirbou for {count, plural, one {# traveller} other {# travellers}}. Set yours to track spending.",
+      "withTarget": "Your budget · estimated by Biirbou: €{total}",
       "target": "Planned budget (€)",
       "targetPlaceholder": "Optional",
       "lodging": "Accommodation",
@@ -867,6 +888,9 @@
       "dining": "Meals",
       "activities": "Activities",
       "save": "Save the budget",
+      "set": "Set my budget",
+      "edit": "Edit",
+      "back": "Back",
       "saved": "Budget saved."
     },
     "chat": {
@@ -1367,7 +1391,7 @@
       "panelLabel": "Biirbou, your travel co-pilot",
       "close": "Close Biirbou",
       "askItem": "Ask Biirbou about {title}",
-      "askBudget": "My budget with Biirbou",
+      "askBudget": "Adjust with Biirbou",
       "prefill": {
         "item": "About “{title}” (day {number}, {time}): ",
         "budget": "How is my budget doing and what do you advise for the rest of the trip?"

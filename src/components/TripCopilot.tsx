@@ -137,7 +137,8 @@ export function CopilotCard({ detail, onOpen }: { detail: TripDetail; onOpen: (r
             {t("whatNow.open")}
           </Button>
         )}
-        <Button size="sm" variant={detail.live ? "secondary" : "primary"} onClick={() => onOpen({ kind: "chat" })} className="gap-1.5">
+        {/* Secondaire : la mascotte flottante est l'entrée principale vers Biirbou ; le corail reste à l'action de la page. */}
+        <Button size="sm" variant="secondary" onClick={() => onOpen({ kind: "chat" })} className="gap-1.5">
           <Icon name="send" className="size-4" />
           {t("copilot.open")}
         </Button>
@@ -866,7 +867,7 @@ export function TripWishesEditor({ wishes, canEdit, mutate }: { wishes: string |
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="shrink-0 text-label-md font-medium text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+              className="shrink-0 text-label-md font-medium text-ink underline decoration-ink-soft/40 underline-offset-2 hover:decoration-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
             >
               {wishes ? t("trip.wishesEdit") : t("trip.wishesAdd")}
             </button>

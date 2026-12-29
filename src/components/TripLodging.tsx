@@ -90,7 +90,7 @@ export function LodgingBlock({
             </a>
           )}
           {lodging.url && (
-            <a href={lodging.url} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1.5 font-medium text-accent hover:underline">
+            <a href={lodging.url} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1.5 font-medium text-ink underline decoration-ink-soft/40 underline-offset-2 hover:decoration-ink">
               <Icon name="book" className="size-4 shrink-0" />
               {t("booking")}
             </a>
@@ -101,7 +101,7 @@ export function LodgingBlock({
       )}
       {canEdit && (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          <button type="button" onClick={() => setEditing(true)} className="text-label-md font-medium text-accent hover:underline">
+          <button type="button" onClick={() => setEditing(true)} className="text-label-md font-medium text-ink underline decoration-ink-soft/40 underline-offset-2 hover:decoration-ink">
             {lodging ? t("edit") : t("add")}
           </button>
           {!lodging && previous && (

@@ -36,17 +36,19 @@ function usePrice(pass: TripPass) {
 }
 
 // Carte courte de la colonne de droite (voyage sans pass) : le détail et l'achat sont dans la fenêtre.
-export function TripPassCard({ pass, onOpen }: { pass: TripPass; onOpen: () => void }) {
+// prominent : dans la dernière semaine avant le départ (exports, itinéraires du jour) ; sinon bouton secondaire, pour
+// que l'offre ne devienne pas un décor qu'on ne voit plus.
+export function TripPassCard({ pass, prominent = false, onOpen }: { pass: TripPass; prominent?: boolean; onOpen: () => void }) {
   const t = useTranslations("Planner");
   const price = usePrice(pass);
   return (
     <Card className="flex flex-col gap-3 p-6">
       <h2 className="flex items-center gap-2 font-display text-headline-sm text-ink">
-        <Icon name="sparkles" className="size-5 text-accent" />
+        <Icon name="ticket" className={`size-5 ${prominent ? "text-accent" : "text-ink-soft"}`} />
         {t("pass.title")}
       </h2>
       <p className="text-body-sm text-ink-soft">{pass.wallet.count > 0 ? t("pass.walletTeaser", { count: pass.wallet.count }) : t("pass.teaser")}</p>
-      <Button onClick={onOpen} className="gap-1.5">
+      <Button onClick={onOpen} variant={prominent ? "primary" : "secondary"} className="gap-1.5">
         {pass.wallet.count > 0 ? t("pass.walletOpen") : price && pass.available ? t("pass.discoverPrice", { price }) : t("pass.discover")}
       </Button>
     </Card>

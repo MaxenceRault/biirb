@@ -25,7 +25,7 @@ export function TransportLinksCard({ countries }: { countries: string[] }) {
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-body-sm font-medium text-accent hover:underline"
+              className="flex items-center gap-2 text-body-sm font-medium text-ink underline decoration-ink-soft/40 underline-offset-2 hover:decoration-ink"
             >
               <Icon name={link.kind === "bus" ? "car" : "train"} className="size-4 shrink-0 text-ink-soft" />
               <span>
